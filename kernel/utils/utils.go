@@ -1,6 +1,5 @@
 package utils
 
-
 import (
 	"encoding/json"
 	"net/http"
@@ -64,8 +63,8 @@ func IniciarServer(port int, mux *http.ServeMux) {
 		return
 	}
 }
-func IniciarConfiguracion(filePath string) *globals.MemoriaConfig {
-	var config *globals.MemoriaConfig
+func IniciarConfiguracion(filePath string) *globals.ConfigKernel{
+	var config *globals.ConfigKernel
 	configFile, err := os.Open(filePath) // Abrimos el .json y lo guardamos en la variable "configFile".
 
 	if err != nil {

@@ -5,13 +5,10 @@ import (
 	"bytes"
 	"fmt"
 	"io"
-	"io/globals"
 	"log"
 	"log/slog"
 	"net/http"
 	"os"
-	"strconv"
-
 	//"globals"
 	"encoding/json"
 )
@@ -34,8 +31,8 @@ func ConfigurarLogger(ruta_log string, log_level string) {
 	}
 
 	// Usa io.MultiWriter para escribir a múltiples destinos: consola y archivo.
+	//mW := io.MultiWriter(os.Stdout, logFile)
 	mW := io.MultiWriter(os.Stdout, logFile)
-
 	// Convertir el Log_Level del config al tipo slog.Level.
 	level, err := convertirLogLevelDeConfig(log_level)
 
@@ -167,12 +164,4 @@ func EnviarPaquete(ip string, puerto int, paquete Paquete) {
 	}
 
 	log.Printf("respuesta del servidor: %s", resp.Status)
-}
-
-func IniciarServer(port int, mux *http.ServeMux) {
-	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
-	if err != nil {
-		slog.Error(err.Error())
-		return
-	}
 }
