@@ -27,4 +27,8 @@ func main() {
 	// generamos un paquete y lo enviamos al servidor
 	general.GenerarYEnviarPaquete(globals.ClientConfig.Ip_memory, globals.ClientConfig.Port_memory)
 
+	go func() {
+
+	}()
+	select {} // Bloqueamos el programa para que no termine
 }

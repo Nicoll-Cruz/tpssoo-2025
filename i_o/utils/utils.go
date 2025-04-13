@@ -3,7 +3,7 @@ package utils
 import (
 	"bufio"
 	"bytes"
-	"io/globals"
+	"i_o/globals"
 	"encoding/json"
 	"fmt"
 	"log/slog"

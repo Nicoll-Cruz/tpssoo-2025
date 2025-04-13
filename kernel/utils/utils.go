@@ -9,7 +9,8 @@ import (
 	//"io"
 	"os"
 	"strconv"
-	//"bytes"
+	"bytes"
+	
 )
 
 type Mensaje struct {
@@ -77,3 +78,27 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel{
 
 	return config
 }
+func GenerarYEnviarPaquete() {
+	paquete := Paquete{}
+	// Leemos y cargamos el paquete
+
+	slog.Info("paqute a enviar: %+v", paquete)
+	// Enviamos el paqute
+}
+
+func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
+	mensaje := Mensaje{Mensaje: mensajeTxt}
+	body, err := json.Marshal(mensaje)
+	if err != nil {
+		slog.Info("error codificando mensaje: %s", err.Error())
+	}
+
+	url := fmt.Sprintf("http://%s:%d/mensaje", ip, puerto)
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	if err != nil {
+		slog.Info("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
+	}
+
+	slog.Info("respuesta del servidor: %s", resp.Status)
+}
+

@@ -9,6 +9,7 @@ type ConfigKernel struct {
 	Suspension_time    int    `json:"suspension_time"`
 	Log_level          string `json:"log_level"`
 	Port_kernel        int    `json:"port_kernel"`
+	Mensaje			   string `json:"mensaje"`
 }
 
 var ServerConfig *ConfigKernel

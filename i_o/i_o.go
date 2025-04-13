@@ -1,10 +1,10 @@
 package main
 
 import(
-	"io/utils"
-	"io/globals"
+	"i_o/utils"
+	"i_o/globals"
 	"general"
-	"net/http"
+	//"net/http"
 	"log/slog"
 	
 
@@ -13,10 +13,10 @@ import(
 
 func main() {
 	
-		globals.ClientConfig = utils.IniciarConfiguracion("cpuConfig.json")
+		globals.ClientConfig = utils.IniciarConfiguracion("ioConfig.json")
 	
 		//Confuración del logger
-		general.ConfigurarLogger("cpu.log",globals.ClientConfig.Log_level)
+		general.ConfigurarLogger("entradaSalida.log",globals.ClientConfig.Log_level)
 	
 		slog.AnyValue(globals.ClientConfig) //loggeamos el valor de la config
 	
@@ -27,7 +27,7 @@ func main() {
 		//utils.LeerConsola()
 	
 		// generamos un paquete y lo enviamos al servidor
-		general.GenerarYEnviarPaquete(globals.ClientConfig.Ip_memory, globals.ClientConfig.Port_memory)
+		general.GenerarYEnviarPaquete(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel)
 	
 	}
 	
