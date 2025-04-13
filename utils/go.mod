@@ -1,3 +1,3 @@
-module github.com/sisoputnfrba/tp-golang/utils
+module general
 
 go 1.24

@@ -1,3 +1,3 @@
-module github.com/sisoputnfrba/tp-golang/io
+module io
 
 go 1.24
