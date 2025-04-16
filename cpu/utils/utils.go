@@ -1,13 +1,13 @@
 package utils
 
 import (
-	"bufio"
-	"bytes"
+	//"bufio"
+	//"bytes"
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
-	"log/slog"
-	"net/http"
+	//"log/slog"
+	//"net/http"
 	"os"
 	//"general"
     //"io"
@@ -37,13 +37,13 @@ func IniciarConfiguracion(filePath string) *globals.ConfigCpu {
 	return config
 }
 
-func LeerConsola() Paquete {
+/* func LeerConsola() Paquete {
 	reader := bufio.NewReader(os.Stdin)
 	paquete := Paquete{}
 
 	for {
 		text, _ := reader.ReadString('\n')
-		//text = text[:len(text)-1] // Eliminamos el salto de línea
+		text = text[:len(text)-1] // Eliminamos el salto de línea
 
 		if text == "\n" { // Si no se ingresa texto, salimos
 			break
@@ -54,43 +54,45 @@ func LeerConsola() Paquete {
 
 	return paquete
 }
-
-func GenerarYEnviarPaquete() {
+ */
+/* func GenerarYEnviarPaquete() {
 	paquete := Paquete{}
 	// Leemos y cargamos el paquete
 
-	slog.Info("paqute a enviar: %+v", paquete)
+	slog.Info("Paquete a enviar",paquete)
 	// Enviamos el paqute
-}
+} */
 
-func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
+ /* func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
 	mensaje := Mensaje{Mensaje: mensajeTxt}
 	body, err := json.Marshal(mensaje)
 	if err != nil {
-		slog.Info("error codificando mensaje: %s", err.Error())
+		slog.Error("Error codificando mensaje", err.Error())
+		//fmt.Println(err.Error())
 	}
 
 	url := fmt.Sprintf("http://%s:%d/mensaje", ip, puerto)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
-		slog.Info("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
+		slog.Info("Error enviando mensaje a ip:%s puerto:%d", ip, puerto)
 	}
 
-	slog.Info("respuesta del servidor: %s", resp.Status)
+	slog.Info("Respuesta del servidor a MENSAJE", resp.Status,"")
 }
 
 func EnviarPaquete(ip string, puerto int, paquete Paquete) {
 	body, err := json.Marshal(paquete)
 	if err != nil {
-		slog.Info("error codificando mensajes: %s", err.Error())
+		slog.Error("Error codificando mensajes", err.Error())
 	}
 
 	url := fmt.Sprintf("http://%s:%d/paquetes", ip, puerto)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
-		slog.Info("error enviando mensajes a ip:%s puerto:%d", ip, puerto)
+		slog.Info("Error enviando mensajes a ip:%s puerto:%d", ip, puerto)
 	}
 
-	slog.Info("respuesta del servidor: %s", resp.Status)
+	slog.Info("Respuesta del servidor a PAQUETE",resp.Status)
 }
 
+ */

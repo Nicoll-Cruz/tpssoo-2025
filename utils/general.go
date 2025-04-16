@@ -128,15 +128,15 @@ func LeerConsola() Paquete {
 	return paquete
 }
 
-func GenerarYEnviarPaquete(ip string, puerto int) {
+ func GenerarYEnviarPaquete(ip string, puerto int) {
 	paquete := LeerConsola()
 	// Leemos y cargamos el paquete
-	slog.Info("paquete a enviar: ","", paquete)
+	slog.Info("Paquete a enviar:" , paquete)
 	// Enviamos el paquete
 	EnviarPaquete(ip, puerto, paquete)
 }
 
-func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
+ func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
 	mensaje := Mensaje{Mensaje: mensajeTxt}
 	body, err := json.Marshal(mensaje)
 	if err != nil {
@@ -149,10 +149,10 @@ func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
 		log.Printf("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
 	}
 
-	log.Printf("respuesta del servidor: %s", resp.Status)
+	log.Printf("Respuesta del servidor del MENSAJE: %s", resp.Status)
 }
 
-func EnviarPaquete(ip string, puerto int, paquete Paquete) {
+ func EnviarPaquete(ip string, puerto int, paquete Paquete) {
 	body, err := json.Marshal(paquete)
 	if err != nil {
 		log.Printf("error codificando mensajes: %s", err.Error())
@@ -164,5 +164,5 @@ func EnviarPaquete(ip string, puerto int, paquete Paquete) {
 		log.Printf("error enviando mensajes a ip:%s puerto:%d", ip, puerto)
 	}
 
-	log.Printf("respuesta del servidor: %s", resp.Status)
+	log.Printf("Respuesta del servidor del PAQUETE: %s", resp.Status)
 }

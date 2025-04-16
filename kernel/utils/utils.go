@@ -9,7 +9,7 @@ import (
 	//"io"
 	"os"
 	"strconv"
-	"bytes"
+	//"bytes"
 	
 )
 
@@ -26,14 +26,14 @@ func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 	var paquete Paquete
 	err := decoder.Decode(&paquete)
 	if err != nil {
-		slog.Info("error al decodificar mensaje: %s\n", err.Error())
+		slog.Info("error al decodificar mensaje: ", err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("error al decodificar mensaje"))
 		return
 	}
 
 	slog.Info("me llego un paquete de un cliente")
-	slog.Info("%+v\n", paquete)
+	slog.Info("Paquete", paquete)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -44,14 +44,14 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	var mensaje Mensaje
 	err := decoder.Decode(&mensaje)
 	if err != nil {
-		slog.Info("Error al decodificar mensaje: %s\n", err.Error())
+		slog.Error("Error al decodificar mensaje: ", err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("Error al decodificar mensaje"))
 		return
 	}
 
 	slog.Info("Me llego un mensaje de un cliente")
-	slog.Info("%+v\n", mensaje)
+	slog.Info("Mensaje:", mensaje)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -78,11 +78,11 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel{
 
 	return config
 }
-func GenerarYEnviarPaquete() {
+/* func GenerarYEnviarPaquete() {
 	paquete := Paquete{}
 	// Leemos y cargamos el paquete
 
-	slog.Info("paqute a enviar: %+v", paquete)
+	slog.Info("Paqute a enviar: ", paquete)
 	// Enviamos el paqute
 }
 
@@ -101,4 +101,4 @@ func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
 
 	slog.Info("respuesta del servidor: %s", resp.Status)
 }
-
+ */

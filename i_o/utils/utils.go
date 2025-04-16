@@ -1,13 +1,13 @@
 package utils
 
 import (
-	"bufio"
-	"bytes"
+	//"bufio"
+	//"bytes"
 	"i_o/globals"
 	"encoding/json"
 	"fmt"
-	"log/slog"
-	"net/http"
+	//"log/slog"
+	//"net/http"
 	"os"
 	//"general"
     //"io"
@@ -36,7 +36,7 @@ func IniciarConfiguracion(filePath string) *globals.ConfigIO{
 
 	return config
 }
-
+/* 
 func LeerConsola() Paquete {
 	reader := bufio.NewReader(os.Stdin)
 	paquete := Paquete{}
@@ -53,17 +53,17 @@ func LeerConsola() Paquete {
 	}
 
 	return paquete
-}
-
+} */
+/* 
 func GenerarYEnviarPaquete() {
 	paquete := Paquete{}
 	// Leemos y cargamos el paquete
 
 	slog.Info("paqute a enviar: %+v", paquete)
 	// Enviamos el paqute
-}
+} */
 
-func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
+/* func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
 	mensaje := Mensaje{Mensaje: mensajeTxt}
 	body, err := json.Marshal(mensaje)
 	if err != nil {
@@ -93,4 +93,4 @@ func EnviarPaquete(ip string, puerto int, paquete Paquete) {
 
 	slog.Info("respuesta del servidor: %s", resp.Status)
 }
-
+ */
