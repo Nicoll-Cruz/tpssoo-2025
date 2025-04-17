@@ -2,15 +2,15 @@ package utils
 
 import (
 	"encoding/json"
-	"net/http"
+	"fmt"
 	"kernel/globals"
 	"log/slog"
-	"fmt"
+	"net/http"
+
 	//"io"
 	"os"
 	"strconv"
 	//"bytes"
-	
 )
 
 type Mensaje struct {
@@ -58,13 +58,13 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 }
 
 func IniciarServer(port int, mux *http.ServeMux) {
-	err := http.ListenAndServe(":" + strconv.Itoa(port), mux) // Levantamos el servidor.
+	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
 	if err != nil {
 		slog.Error(err.Error())
 		return
 	}
 }
-func IniciarConfiguracion(filePath string) *globals.ConfigKernel{
+func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 	var config *globals.ConfigKernel
 	configFile, err := os.Open(filePath) // Abrimos el .json y lo guardamos en la variable "configFile".
 
@@ -78,27 +78,3 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel{
 
 	return config
 }
-/* func GenerarYEnviarPaquete() {
-	paquete := Paquete{}
-	// Leemos y cargamos el paquete
-
-	slog.Info("Paqute a enviar: ", paquete)
-	// Enviamos el paqute
-}
-
-func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
-	mensaje := Mensaje{Mensaje: mensajeTxt}
-	body, err := json.Marshal(mensaje)
-	if err != nil {
-		slog.Info("error codificando mensaje: %s", err.Error())
-	}
-
-	url := fmt.Sprintf("http://%s:%d/mensaje", ip, puerto)
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
-	if err != nil {
-		slog.Info("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
-	}
-
-	slog.Info("respuesta del servidor: %s", resp.Status)
-}
- */

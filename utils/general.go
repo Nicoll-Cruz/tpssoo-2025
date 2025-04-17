@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+
 	//"globals"
 	"encoding/json"
 )
@@ -74,7 +75,7 @@ func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 	var paquete Paquete
 	err := decoder.Decode(&paquete)
 	if err != nil {
-		slog.Info("error al decodificar mensaje:","Error: ", err.Error())
+		slog.Info("error al decodificar mensaje:", "Error: ", err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("error al decodificar mensaje"))
 		return
@@ -82,7 +83,7 @@ func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 
 	slog.Info("me llego un paquete de un cliente\n")
 	//slog.Info("%+v\n", paquete)
-	slog.Info(" ","", paquete)
+	slog.Info(" ", "", paquete)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -93,14 +94,14 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	var mensaje Mensaje
 	err := decoder.Decode(&mensaje)
 	if err != nil {
-		slog.Info("error al decodificar mensaje:","Error: ", err.Error())
+		slog.Info("error al decodificar mensaje:", "Error: ", err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("Error al decodificar mensaje"))
 		return
 	}
 
 	slog.Info("Me llego un mensaje de un cliente")
-	slog.Info(" "," ", mensaje) //REVISARRRR
+	slog.Info(" ", " ", mensaje) //REVISARRRR
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -128,19 +129,19 @@ func LeerConsola() Paquete {
 	return paquete
 }
 
- func GenerarYEnviarPaquete(ip string, puerto int) {
+func GenerarYEnviarPaquete(ip string, puerto int) {
 	paquete := LeerConsola()
 	// Leemos y cargamos el paquete
-	slog.Info("Paquete a enviar:" , paquete)
+	slog.Info("Paquete a enviar:", paquete)
 	// Enviamos el paquete
 	EnviarPaquete(ip, puerto, paquete)
 }
 
- func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
+func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
 	mensaje := Mensaje{Mensaje: mensajeTxt}
 	body, err := json.Marshal(mensaje)
 	if err != nil {
-		slog.Info("error codificando mensaje: ","Error", err.Error())
+		slog.Info("error codificando mensaje: ", "Error", err.Error())
 	}
 
 	url := fmt.Sprintf("http://%s:%d/mensaje", ip, puerto)
@@ -152,7 +153,7 @@ func LeerConsola() Paquete {
 	log.Printf("Respuesta del servidor del MENSAJE: %s", resp.Status)
 }
 
- func EnviarPaquete(ip string, puerto int, paquete Paquete) {
+func EnviarPaquete(ip string, puerto int, paquete Paquete) {
 	body, err := json.Marshal(paquete)
 	if err != nil {
 		log.Printf("error codificando mensajes: %s", err.Error())

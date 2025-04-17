@@ -6,11 +6,12 @@ import (
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
+
 	//"log/slog"
 	//"net/http"
 	"os"
 	//"general"
-    //"io"
+	//"io"
 )
 
 type Mensaje struct {
@@ -36,63 +37,3 @@ func IniciarConfiguracion(filePath string) *globals.ConfigCpu {
 
 	return config
 }
-
-/* func LeerConsola() Paquete {
-	reader := bufio.NewReader(os.Stdin)
-	paquete := Paquete{}
-
-	for {
-		text, _ := reader.ReadString('\n')
-		text = text[:len(text)-1] // Eliminamos el salto de línea
-
-		if text == "\n" { // Si no se ingresa texto, salimos
-			break
-		}
-
-		paquete.Valores = append(paquete.Valores, text) // Añadimos al Paquete
-	}
-
-	return paquete
-}
- */
-/* func GenerarYEnviarPaquete() {
-	paquete := Paquete{}
-	// Leemos y cargamos el paquete
-
-	slog.Info("Paquete a enviar",paquete)
-	// Enviamos el paqute
-} */
-
- /* func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
-	mensaje := Mensaje{Mensaje: mensajeTxt}
-	body, err := json.Marshal(mensaje)
-	if err != nil {
-		slog.Error("Error codificando mensaje", err.Error())
-		//fmt.Println(err.Error())
-	}
-
-	url := fmt.Sprintf("http://%s:%d/mensaje", ip, puerto)
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
-	if err != nil {
-		slog.Info("Error enviando mensaje a ip:%s puerto:%d", ip, puerto)
-	}
-
-	slog.Info("Respuesta del servidor a MENSAJE", resp.Status,"")
-}
-
-func EnviarPaquete(ip string, puerto int, paquete Paquete) {
-	body, err := json.Marshal(paquete)
-	if err != nil {
-		slog.Error("Error codificando mensajes", err.Error())
-	}
-
-	url := fmt.Sprintf("http://%s:%d/paquetes", ip, puerto)
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
-	if err != nil {
-		slog.Info("Error enviando mensajes a ip:%s puerto:%d", ip, puerto)
-	}
-
-	slog.Info("Respuesta del servidor a PAQUETE",resp.Status)
-}
-
- */
