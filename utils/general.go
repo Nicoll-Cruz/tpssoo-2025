@@ -22,20 +22,26 @@ type Paquete struct {
 	Valores []string `json:"valores"`
 }
 
-func ConfigurarLogger(ruta_log string, log_level string) {
+func ConfigurarLogger(ruta_log string, log_level string) error {
 
 	//Crear el archivo modulo.log en modo escritura, si ocurre algún error finalizamos con panic.
 	logFile, err := os.OpenFile(ruta_log, os.O_CREATE|os.O_APPEND|os.O_RDWR, 0666)
 
 	if err != nil {
-		panic(err)
+		//panic(err)
+		return fmt.Errorf("error al abrir archivo de log: %w", err)
+
 	}
 
 	// Usa io.MultiWriter para escribir a múltiples destinos: consola y archivo.
-	//mW := io.MultiWriter(os.Stdout, logFile)
 	mW := io.MultiWriter(os.Stdout, logFile)
 	// Convertir el Log_Level del config al tipo slog.Level.
 	level, err := convertirLogLevelDeConfig(log_level)
+
+	if err != nil {
+        slog.Warn("Nivel de log inválido, se usará INFO por defecto")
+        level = slog.LevelInfo
+    }
 
 	// Crear un nuevo manejador de registros (handler) para colocar.
 	handler := slog.NewTextHandler(mW, &slog.HandlerOptions{
@@ -51,6 +57,7 @@ func ConfigurarLogger(ruta_log string, log_level string) {
 	}
 
 	slog.Debug("Se ha configurado correctamente el logger y el archivo de configuración")
+	return nil
 }
 
 // El objetivo de esta función es seterar dinámicamente el nivel de log que deseamos tener en el sistema.
@@ -69,58 +76,25 @@ func convertirLogLevelDeConfig(levelStr string) (slog.Level, error) {
 	}
 }
 
-// ------server---
-func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
-	decoder := json.NewDecoder(r.Body)
-	var paquete Paquete
-	err := decoder.Decode(&paquete)
-	if err != nil {
-		slog.Info("error al decodificar mensaje:", "Error: ", err.Error())
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("error al decodificar mensaje"))
-		return
-	}
-
-	slog.Info("me llego un paquete de un cliente\n")
-	//slog.Info("%+v\n", paquete)
-	slog.Info(" ", "", paquete)
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("ok"))
-}
-
-func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
-	decoder := json.NewDecoder(r.Body)
-	var mensaje Mensaje
-	err := decoder.Decode(&mensaje)
-	if err != nil {
-		slog.Info("error al decodificar mensaje:", "Error: ", err.Error())
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("Error al decodificar mensaje"))
-		return
-	}
-
-	slog.Info("Me llego un mensaje de un cliente")
-	slog.Info(" ", " ", mensaje) //REVISARRRR
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("ok"))
-}
-
 //------------cliente-------------
 
 func LeerConsola() Paquete {
 	// Leer de la consola
 	reader := bufio.NewReader(os.Stdin)
-	log.Println("Ingrese los mensajes:")
 	paquete := Paquete{}
+	log.Println("Ingrese los mensajes (ENTER vacío para finalizar):")
+	
 
 	for {
-		text, _ := reader.ReadString('\n')
-		//text = text[:len(text)-1] // Eliminamos el salto de línea
+		text, err := reader.ReadString('\n')
+		if err != nil {
+            slog.Error("Error al leer desde consola:", slog.String("error", err.Error()))
+            break
+        }
+		text = text[:len(text)-1] // Eliminamos el salto de línea
 
-		if text == "\n" { // Si no se ingresa texto, salimos
-			break
+		if text == "" { // Si no se ingresa texto, salimos
+			break 
 		}
 
 		paquete.Valores = append(paquete.Valores, text) // Añadimos al Paquete
@@ -129,41 +103,53 @@ func LeerConsola() Paquete {
 	return paquete
 }
 
-func GenerarYEnviarPaquete(ip string, puerto int) {
-	paquete := LeerConsola()
-	// Leemos y cargamos el paquete
-	slog.Info("Paquete a enviar:", paquete)
-	// Enviamos el paquete
-	EnviarPaquete(ip, puerto, paquete)
-}
 
-func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
+func EnviarMensaje(ip string, puerto int, mensajeTxt string) error {
 	mensaje := Mensaje{Mensaje: mensajeTxt}
 	body, err := json.Marshal(mensaje)
 	if err != nil {
-		slog.Info("error codificando mensaje: ", "Error", err.Error())
+		return fmt.Errorf("error codificando mensaje: %w", err)
 	}
 
 	url := fmt.Sprintf("http://%s:%d/mensaje", ip, puerto)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
-		log.Printf("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
-	}
+		return fmt.Errorf("error enviando mensaje a %s:%d - %w", ip, puerto, err)
+	} 
+	defer resp.Body.Close()
 
-	log.Printf("Respuesta del servidor del MENSAJE: %s", resp.Status)
+	slog.Info("Mensaje enviado con éxito:", slog.String("estado", resp.Status))
+    return nil
 }
 
-func EnviarPaquete(ip string, puerto int, paquete Paquete) {
+func GenerarYEnviarPaquete(ip string, puerto int){
+	paquete := LeerConsola()
+	// Leemos y cargamos el paquete
+	slog.Info("Paquete generado:", slog.Any("contenido", paquete.Valores))
+	
+	// Enviamos el paquete
+	err := EnviarPaquete(ip, puerto, paquete)
+    if err != nil {
+        slog.Error("No se pudo enviar el paquete", slog.String("error", err.Error()))
+        return // Evita que el programa siga sin haber enviado correctamente el paquete
+    }
+
+    slog.Info("Paquete enviado exitosamente al ", slog.String("ip", ip), slog.Int("puerto", puerto))
+}
+
+func EnviarPaquete(ip string, puerto int, paquete Paquete) error {
 	body, err := json.Marshal(paquete)
 	if err != nil {
-		log.Printf("error codificando mensajes: %s", err.Error())
+		return fmt.Errorf("Error codificando paquete: %w", err) // Retorna el error y no sigue ejecutando
 	}
 
 	url := fmt.Sprintf("http://%s:%d/paquetes", ip, puerto)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
-		log.Printf("error enviando mensajes a ip:%s puerto:%d", ip, puerto)
+		return fmt.Errorf("Error enviando paquete a %s:%d - %w", ip, puerto, err) // Captura error de conexión
 	}
+	defer resp.Body.Close()
 
-	log.Printf("Respuesta del servidor del PAQUETE: %s", resp.Status)
+	slog.Info("Paquete enviado con éxito:", slog.Any("estado", resp.Status))
+    return nil
 }
