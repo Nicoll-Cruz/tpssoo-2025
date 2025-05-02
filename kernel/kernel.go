@@ -24,6 +24,11 @@ func main() {
 
 	slog.AnyValue(globals.ServerConfig) //loggeamos el valor de la config
 	
+	// verificamos que se hayan pasado los argumentos necesarios
+	if len(os.Args)	< 3 {
+		slog.Error("NO se enviaron la cantidad de argumentos necesarios")
+	}
+
 	go func() {
 		//Iniciamos el servidor
 		utils.IniciarServer(globals.ServerConfig.Port_kernel, mux)

@@ -1,11 +1,13 @@
 {
     "ip_memory": "127.0.0.1",
     "port_memory": 8002,
-    "sheduler_algorithm": "CMN",
-    "new_algorithm": "FIFO",
-    "alpha": 200,
+    "sheduler_algorithm": "FIFO",
+    "ready_ingress_algorithm": "FIFO",
+    "alpha": 0.5,
+    "initial_estimate": 10000,
     "suspension_time": 100,
-    "log_level": "INFO",
+    "log_level": "DEBUG",
     "port_kernel": 8001,
+    "ip_kernel" : "127.0.0.1",
     "mensaje": "Hola, soy KERNEL"
 }
