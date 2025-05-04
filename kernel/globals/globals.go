@@ -1,18 +1,18 @@
 package globals
 
 type ConfigKernel struct {
-	Ip_memory          		string `json:"ip_memory"`
-	Port_memory       		int    `json:"port_memory"`
-	Sheduler_algorithm 		string `json:"sheduler_algorithm"`
+	Ip_memory               string `json:"ip_memory"`
+	Port_memory             int    `json:"port_memory"`
+	Sheduler_algorithm      string `json:"sheduler_algorithm"`
 	Ready_ingress_algorithm string `json:"ready_ingress_algorithm"`
-	New_algorithm      		string `json:"new_algorithm"`
-	Alpha              		int    `json:"alpha"`
+	New_algorithm           string `json:"new_algorithm"`
+	Alpha                   int    `json:"alpha"`
 	Initial_estimate        int    `json:"initial_estimate"`
-	Suspension_time    		int    `json:"suspension_time"`
-	Log_level          		string `json:"log_level"`
-	Port_kernel        		int    `json:"port_kernel"`
-	Ip_kernel				string `json:"ip_kernel"`
-	Mensaje			   		string `json:"mensaje"`
+	Suspension_time         int    `json:"suspension_time"`
+	Log_level               string `json:"log_level"`
+	Port_kernel             int    `json:"port_kernel"`
+	Ip_kernel               string `json:"ip_kernel"`
+	Mensaje                 string `json:"mensaje"`
 }
 
 var ServerConfig *ConfigKernel
@@ -22,22 +22,23 @@ var ServerConfig *ConfigKernel
 type Estado int // para diferenciar a los estados de los procesos
 
 type PCB struct {
-	PID int
-	PC int
-	MEyMT []metEstadoYTiempo  
+	PID          int
+	PC           int
+	MEyMT        []MetEstadoYTiempo
 	EstadoActual Estado
+	Tamanio      int
 }
 
 // Struct de metricas de estado y tiempo
-type metEstadoYTiempoE struct {
-	Estado Estado
-	Tiempo int
-	CantVeces int 
+type MetEstadoYTiempo struct {
+	Estado    Estado
+	Tiempo    int
+	CantVeces int
 }
 
 // iota le asigna un valor incremental desde New hasta SuspBlocked
-const(
-	New   Estado = iota
+const (
+	New Estado = iota
 	Ready
 	Exec
 	Blocked
@@ -48,9 +49,9 @@ const(
 
 ////////////////////////* COLAS DE ESTADOS *////////////////////////
 
-type colaProcesos struct{
+type ColaProcesos struct {
 	Procesos []*PCB
-	Nombre string
+	Nombre   string
 }
 
 var ProcesosNew = ColaProcesos{
@@ -66,11 +67,6 @@ var ProcesosReady = ColaProcesos{
 var ProcesosExec = ColaProcesos{
 	Procesos: []*PCB{},
 	Nombre:   "PROCESOS_EXEC",
-}
-
-var ProcesosBlocked = ColaProcesos{
-	Procesos: []*PCB{},
-	Nombre:   "PROCESOS_BLOCKED",
 }
 
 var ProcesosBlocked = ColaProcesos{

@@ -78,3 +78,10 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 
 	return config
 }
+
+func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
+	PCB := CrearProceso(0, tamanioProceso)
+
+	//instrucciones, _ := cargarCodigoDesdeArchivo(rutaArchivoInstrucciones)
+
+}
