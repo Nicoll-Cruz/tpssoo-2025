@@ -82,6 +82,51 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
 	PCB := CrearProceso(0, tamanioProceso)
 
-	//instrucciones, _ := cargarCodigoDesdeArchivo(rutaArchivoInstrucciones)
+	//Agregar proceso a la cola NEW y a la cola de procesos
+	AgregarACola(PCB, globals.New)
 
+	// Parsear y cargar instrucciones del archivo de pseudocodigo
+	// instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo)
+
+}
+
+func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
+	switch estado {
+	case globals.New:
+		globals.TodosLosProcesos.Procesos = append(globals.TodosLosProcesos.Procesos, proceso)
+		globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
+		proceso.EstadoActual = globals.New
+		slog.Info("## (<" + strconv.Itoa(proceso.PID) + ">:0) Se crea el proceso - Estado: NEW")
+
+	case globals.Exec:
+		proceso.EstadoActual = globals.Exec
+		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
+		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: EXEC")
+
+	case globals.Exit:
+		proceso.EstadoActual = globals.Exit
+		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
+		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: EXIT")
+
+	case globals.Ready:
+		proceso.EstadoActual = globals.Ready
+		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
+		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: READY")
+
+	case globals.Blocked:
+		proceso.EstadoActual = globals.Blocked
+		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
+		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: BLOCKED")
+
+	case globals.SuspBlocked:
+		proceso.EstadoActual = globals.SuspBlocked
+		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
+		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: SUSPBLOCKED")
+
+	case globals.SuspReady:
+		proceso.EstadoActual = globals.SuspReady
+		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
+		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: SUSPREADY")
+
+	}
 }

@@ -10,21 +10,21 @@ import (
 	//"strconv"
 )
 
-func CrearProceso(nuevoPID int, tamanio int) {
-	PBC := &globals.PCB{
+func CrearProceso(nuevoPID int, tamanio int) *globals.PCB {
+	PCB := &globals.PCB{
 		PID:          nuevoPID,
 		PC:           0,
 		EstadoActual: globals.New,
 		Tamanio:      tamanio,
-		MEyMT: []globals.MetEstadoYTiempo{
-			{
+		MEyMT: [7]globals.MetEstadoYTiempo{
+			0: {
 				Estado:    globals.New,
 				Tiempo:    0,
 				CantVeces: 1,
 			},
+			// Los otros 6 elementos quedan con valores por defecto (Estado: "", Tiempo: 0, CantVeces: 0)
 		},
 	}
-
 	return PCB
 }
 

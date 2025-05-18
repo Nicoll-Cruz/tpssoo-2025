@@ -24,7 +24,7 @@ type Estado int // para diferenciar a los estados de los procesos
 type PCB struct {
 	PID          int
 	PC           int
-	MEyMT        []MetEstadoYTiempo
+	MEyMT        [7]MetEstadoYTiempo
 	EstadoActual Estado
 	Tamanio      int
 }
@@ -52,6 +52,11 @@ const (
 type ColaProcesos struct {
 	Procesos []*PCB
 	Nombre   string
+}
+
+var TodosLosProcesos = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "TODOS_LOS_PROCESOS",
 }
 
 var ProcesosNew = ColaProcesos{
