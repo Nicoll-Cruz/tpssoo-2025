@@ -88,3 +88,5 @@ var ProcesosSuspReady = ColaProcesos{
 	Procesos: []*PCB{},
 	Nombre:   "PROCESOS_SUSP_READY",
 }
+
+var PlaniLargoPlazoPausado bool = true

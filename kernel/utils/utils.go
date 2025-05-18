@@ -88,8 +88,9 @@ func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
 	AgregarACola(PCB, globals.New)
 
 	// Parsear y cargar instrucciones del archivo de pseudocodigo
-	// instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo)
+	// instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo
 
+	//validarNew()
 }
 
 func AgregarACola(proceso *globals.PCB, estado globals.Estado) {

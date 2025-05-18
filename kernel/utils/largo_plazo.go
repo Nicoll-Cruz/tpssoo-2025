@@ -3,11 +3,12 @@ package utils
 import (
 	//"encoding/json"
 	//"fmt"
+	"bufio"
 	"kernel/globals"
-	//"log/slog"
+	"log/slog"
+
 	//"net/http"
-	//"os"
-	//"strconv"
+	"os"
 )
 
 func CrearProceso(nuevoPID int, tamanio int) *globals.PCB {
@@ -31,5 +32,21 @@ func CrearProceso(nuevoPID int, tamanio int) *globals.PCB {
 func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 	proceso.EstadoActual = nuevoEstado
 	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
+	//slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
+}
+
+func IniciarPlanificadorLargoPlazo() {
+
+	globals.PlaniLargoPlazoPausado = true
+	slog.Debug("El Planificador de largo plazo frenado")
+
+	bufio.NewReader(os.Stdin).ReadBytes('\n') // espera Enter para iniciar planificador
+
+	globals.PlaniLargoPlazoPausado = false
+	slog.Debug("El Planificador de largo plazo iniciado")
+
+}
+
+func ValidarNew() {
 
 }
