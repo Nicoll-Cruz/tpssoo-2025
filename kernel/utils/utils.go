@@ -79,6 +79,8 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 	return config
 }
 
+////////////////////////* CREACION PROCESO *////////////////////////
+
 func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
 	PCB := CrearProceso(0, tamanioProceso)
 

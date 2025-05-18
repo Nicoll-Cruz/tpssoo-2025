@@ -29,7 +29,7 @@ func main() {
 	tamanioProceso, error := strconv.Atoi(os.Args[2])    // segundo argumento pasado por consola, tamanio proceso
 
 	if error != nil {
-		slog.Error("El tamaño del proceso es inválido")
+		slog.Error("Tamaño del proceso inválido")
 	}
 
 	// crear proceso inicial
