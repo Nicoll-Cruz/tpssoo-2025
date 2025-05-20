@@ -88,7 +88,7 @@ func RecibirPaquetesIO(w http.ResponseWriter, r *http.Request) {
 	
 	IniciarsimulacionIO(paquete.TiempoIO)
 
-	slog.Info("## PID <", strconv.Itoa(paquete.PID) ,"> - Fin de IO")
+	slog.Info("## PID <" + strconv.Itoa(paquete.PID) + "> - Fin de IO")
 	
 	// Construir la respuesta para el Kernel con el PID y estado "finalizado"
     respuesta := map[string]interface{}{
