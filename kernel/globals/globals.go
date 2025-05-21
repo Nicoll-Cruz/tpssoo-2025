@@ -19,7 +19,7 @@ var ServerConfig *ConfigKernel
 
 ////////////////////////* ESTRCUTURAS *////////////////////////
 
-type Estado int // para diferenciar a los estados de los procesos
+type Estado int
 
 type PCB struct {
 	PID          int
@@ -90,3 +90,31 @@ var ProcesosSuspReady = ColaProcesos{
 }
 
 var PlaniLargoPlazoPausado bool = true
+
+// Método String() para el tipo Estado (Esto es para los logs)
+func (estado Estado) String() string {
+	switch estado {
+	case New:
+		return "New"
+	case Ready:
+		return "Ready"
+	case Exec:
+		return "Exec"
+	case Blocked:
+		return "Blocked"
+	case Exit:
+		return "Exit"
+	case SuspReady:
+		return "SuspReady"
+	case SuspBlocked:
+		return "SuspBlocked"
+	default:
+		return "Desconocido"	
+	}
+}
+
+//Estructura para enviar proceso a memoria x espacio de memoria
+type ProcesoMemoria struct{
+	PID int
+	Tamanio int
+}

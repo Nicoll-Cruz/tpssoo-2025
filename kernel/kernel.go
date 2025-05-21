@@ -35,11 +35,12 @@ func main() {
 	// crear proceso inicial
 	utils.CrearProcesoInicial(rutaArcPseudo, tamanioProceso)
 
-	//
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
+	mux.HandleFunc("/loggearIO", utils.RecibirEntradasSalida)
+	
 
 	go func() {
 		//Iniciamos el servidor
@@ -47,7 +48,7 @@ func main() {
 	}()
 
 	// enviar un mensaje al servidor con el valor de la config
-	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, globals.ServerConfig.Mensaje)
+	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, []byte(globals.ServerConfig.Mensaje),"/mensaje")
 
 	go func() {
 		// leer de la consola el mensaje

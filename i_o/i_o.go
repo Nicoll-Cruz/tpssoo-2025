@@ -21,7 +21,7 @@ func main() {
 	slog.AnyValue(globals.ClientConfig) //loggeamos el valor de la config
 	
 	// enviar un mensaje al servidor con el valor de la config
-	general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, globals.ClientConfig.Mensaje)
+	general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, []byte(globals.ClientConfig.Mensaje),"/mensaje")
 	
 	// leer de la consola el mensaje
 	//utils.LeerConsola()

@@ -18,6 +18,7 @@ func main() {
 
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
+	mux.HandleFunc("/memoriaDisponible", utils.VerificarMemoria)
 	
 
 	go func() {

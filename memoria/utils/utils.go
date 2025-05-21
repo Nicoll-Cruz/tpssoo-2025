@@ -25,7 +25,7 @@ func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 	var paquete Paquete
 	err := decoder.Decode(&paquete)
 	if err != nil {
-		slog.Info("Error al decodificar mensaje", err.Error())
+		slog.Info("Error al decodificar mensaje"+ err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("error al decodificar mensaje"))
 		return
@@ -59,7 +59,7 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 func IniciarServer(port int, mux *http.ServeMux) {
 	err := http.ListenAndServe(":" + strconv.Itoa(port), mux) // Levantamos el servidor.
 	if err != nil {
-		slog.Error("Error al Iniciar Servidor", err.Error())
+		slog.Error("Error al Iniciar Servidor"+ err.Error())
 		return
 	}
 }
@@ -76,4 +76,9 @@ func IniciarConfiguracion(filePath string) *globals.MemoriaConfig {
 	jsonParser.Decode(&config)                // Decodifica y convierte los datos leídos del .json en la estructura definida para el manejo de configs.
 
 	return config
+}
+
+//--------------------
+func VerificarMemoria(w http.ResponseWriter, r *http.Request){
+
 }

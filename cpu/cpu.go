@@ -175,6 +175,7 @@ func execute(p Proceso, instruccion string) bool {
 func checkInterrupt(p Proceso) bool {
 	return false
 }
+
 func syscallIO(p Proceso, tiempo int) {
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
