@@ -13,11 +13,12 @@ func main() {
 
 	// Configuramos el logger
 	general.ConfigurarLogger("memoria.log", globals.ServerConfig.Log_level)
-	// Inicializamos el logger
+	
+	//	
 	mux := http.NewServeMux()
-
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
+	mux.HandleFunc("/memoriaDisponible", utils.VerificarMemoria)
 	
 
 	go func() {

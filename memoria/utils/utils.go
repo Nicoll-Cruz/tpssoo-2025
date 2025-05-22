@@ -9,30 +9,21 @@ import (
 	//"io"
 	"os"
 	"strconv"
-	//"bytes"
+	//"byte"
 )
-
-type Mensaje struct {
-	Mensaje string `json:"mensaje"`
-}
-
-type Paquete struct {
-	Valores []string `json:"valores"`
-}
 
 func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
-	var paquete Paquete
+	var paquete globals.Paquete
 	err := decoder.Decode(&paquete)
 	if err != nil {
-		slog.Info("Error al decodificar mensaje", err.Error())
+		slog.Info("Error al decodificar mensaje" + err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("error al decodificar mensaje"))
 		return
 	}
 
-	slog.Info("Me llego un paquete de un cliente")
-	slog.Info("Paquete", paquete)
+	slog.Info("Me llego un paquete de un cliente","Paquete", paquete)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -40,17 +31,16 @@ func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 
 func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
-	var mensaje Mensaje
+	var mensaje globals.Mensaje
 	err := decoder.Decode(&mensaje)
 	if err != nil {
-		slog.Info("Error al decodificar mensaje", err.Error())
+		slog.Info("Error al decodificar mensaje" + err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("Error al decodificar mensaje"))
 		return
 	}
 
-	slog.Info("Me llego un mensaje de un cliente")
-	slog.Info("Mensaje:", mensaje)
+	slog.Info("Me llego un mensaje de un cliente","Mensaje:", mensaje)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -59,7 +49,7 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 func IniciarServer(port int, mux *http.ServeMux) {
 	err := http.ListenAndServe(":" + strconv.Itoa(port), mux) // Levantamos el servidor.
 	if err != nil {
-		slog.Error("Error al Iniciar Servidor", err.Error())
+		slog.Error("Error al Iniciar Servidor"+ err.Error())
 		return
 	}
 }

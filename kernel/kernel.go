@@ -30,7 +30,7 @@ func main() {
 	}()
 	
 	// enviar un mensaje al servidor con el valor de la config
-	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, globals.ServerConfig.Mensaje)
+	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, []byte(globals.ServerConfig.Mensaje), "/mensaje")
 
 
 	go func () {

@@ -15,7 +15,7 @@ import (
 )
 
 type Mensaje struct {
-	Mensaje string `json:"mensaje"`
+	Mensaje []byte `json:"mensaje"` //contiene un slice de bytes
 }
 
 type Paquete struct {
@@ -132,25 +132,37 @@ func LeerConsola() Paquete {
 func GenerarYEnviarPaquete(ip string, puerto int) {
 	paquete := LeerConsola()
 	// Leemos y cargamos el paquete
-	slog.Info("Paquete a enviar:", paquete)
+	slog.Info("Paquete a enviar:" ,"paquete", paquete)
 	// Enviamos el paquete
 	EnviarPaquete(ip, puerto, paquete)
 }
 
-func EnviarMensaje(ip string, puerto int, mensajeTxt string) {
+func EnviarMensaje(ip string, puerto int, mensajeTxt []byte, endpoint string)([]byte, error)  { //endpoint: define la ruta o el punto final específico en el servidor al que se enviará el mensaje.
 	mensaje := Mensaje{Mensaje: mensajeTxt}
 	body, err := json.Marshal(mensaje)
 	if err != nil {
 		slog.Info("error codificando mensaje: ", "Error", err.Error())
+		return nil, err
 	}
 
-	url := fmt.Sprintf("http://%s:%d/mensaje", ip, puerto)
+	url := fmt.Sprintf("http://%s:%d/%s", ip, puerto, endpoint)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
 		log.Printf("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
+		return nil, err
 	}
+	defer resp.Body.Close()
 
-	log.Printf("Respuesta del servidor del MENSAJE: %s", resp.Status)
+	log.Printf("Estado de la respuesta del servidor del MENSAJE: %s", resp.Status)//Para saber si la solicitud fue exitosa o fallida a nivel HTTP
+	
+	respBody, err := io.ReadAll(resp.Body) //Lee todo el contenido del cuerpo de la respuesta HTTP (resp.Body) utilizando la función io.ReadAll() del paquete io.
+	if err != nil {
+		log.Printf("error leyendo la respuesta del servidor: %v", err)
+		return nil, err
+	}
+	
+	log.Printf("Cuerpo de la respuesta del servidor del MENSAJE: %s", string(respBody))//Para ver el contenido que devolvió el servidor
+	return respBody, nil
 }
 
 func EnviarPaquete(ip string, puerto int, paquete Paquete) {
