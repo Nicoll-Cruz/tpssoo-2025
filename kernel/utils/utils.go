@@ -14,7 +14,7 @@ import (
 	//"bytes"
 )
 
-//Constantes de Algoritmos de Planificación
+// Constantes de Algoritmos de Planificación
 const FIFO = "FIFO"
 const PMCP = "PMCP"
 
@@ -37,7 +37,7 @@ func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info("me llego un paquete de un cliente","Paquete", paquete)
+	slog.Info("me llego un paquete de un cliente", "Paquete", paquete)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -48,13 +48,13 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	var mensaje Mensaje
 	err := decoder.Decode(&mensaje)
 	if err != nil {
-		slog.Error("Error al decodificar mensaje: "+ err.Error())
+		slog.Error("Error al decodificar mensaje: " + err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("Error al decodificar mensaje"))
 		return
 	}
 
-	slog.Info("Me llego un mensaje de un cliente","Mensaje:" , mensaje)
+	slog.Info("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -82,19 +82,16 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 	return config
 }
 
-////////////////////////* CREACION PROCESO *////////////////////////
+////////////////////////* CREACION PROCESO INICIAL *////////////////////////
 
 func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
 	PCB := CrearProceso(0, tamanioProceso)
-	
+
 	IniciarPlanificadorLargoPlazo()
 
-	//Agregar proceso a la cola NEW y a la cola de procesos
-	AgregarACola(PCB, globals.New)
-
 	// Parsear y cargar instrucciones del archivo de pseudocodigo
-	// instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo
-	
+	//instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo)
+
 	ChequeoMemoria()
 }
 
@@ -104,50 +101,56 @@ func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
 		globals.TodosLosProcesos.Procesos = append(globals.TodosLosProcesos.Procesos, proceso)
 		globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
 		proceso.EstadoActual = globals.New
+		// Comenzar metricas EyT TODO
 		slog.Info("## (<" + strconv.Itoa(proceso.PID) + ">:0) Se crea el proceso - Estado: NEW")
 
 	case globals.Exec:
-		proceso.EstadoActual = globals.Exec
+		CambiarEstadoProceso(proceso, globals.Exec)
+		//proceso.EstadoActual = globals.Exec
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: EXEC")
 
 	case globals.Exit:
-		proceso.EstadoActual = globals.Exit
+		CambiarEstadoProceso(proceso, globals.Exit)
+		//proceso.EstadoActual = globals.exit
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: EXIT")
 
 	case globals.Ready:
-		proceso.EstadoActual = globals.Ready
+		CambiarEstadoProceso(proceso, globals.Ready)
+		//proceso.EstadoActual = globals.Ready
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: READY")
 
 	case globals.Blocked:
-		proceso.EstadoActual = globals.Blocked
+		CambiarEstadoProceso(proceso, globals.Blocked)
+		//proceso.EstadoActual = globals.Blocked
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: BLOCKED")
 
 	case globals.SuspBlocked:
-		proceso.EstadoActual = globals.SuspBlocked
+		CambiarEstadoProceso(proceso, globals.SuspBlocked)
+		//proceso.EstadoActual = globals.SuspBlocked
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: SUSPBLOCKED")
 
 	case globals.SuspReady:
-		proceso.EstadoActual = globals.SuspReady
+		CambiarEstadoProceso(proceso, globals.SuspReady)
+		//proceso.EstadoActual = globals.SuspReady
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: SUSPREADY")
-	
+
 	default:
 		slog.Error("No se logro encolar al proceso")
 	}
 }
 
-
 // Esta funcion Valida el espacio Libre en memoria para pasar los procesos de NEW a READY
-func ChequeoMemoria(){
-	if len(globals.ProcesosNew.Procesos) > 0 && !globals.PlaniLargoPlazoPausado{ // cuando es el primer proceso
-		
+func ChequeoMemoria() {
+	if len(globals.ProcesosNew.Procesos) > 0 && !globals.PlaniLargoPlazoPausado { // cuando es el primer proceso
+
 		proceso := globals.ProcesosNew.Procesos[0]
-		
+
 		var procesoAEnviarAMemoria globals.ProcesoMemoria
 		procesoAEnviarAMemoria.PID = proceso.PID
 		procesoAEnviarAMemoria.Tamanio = proceso.Tamanio
@@ -155,58 +158,71 @@ func ChequeoMemoria(){
 		// validar que hay espacio disponible en memoria
 		hayEspacioDisponible := ValidarEspacioMemoria(procesoAEnviarAMemoria)
 
-		switch globals.ServerConfig.Ready_ingress_algorithm{
-			case FIFO:
-				// Si hay espacio disponible
-				if(hayEspacioDisponible){
-					// Sacar de cola NEW
+		switch globals.ServerConfig.Ready_ingress_algorithm {
+		case FIFO:
+			// Si hay espacio disponible
+			if hayEspacioDisponible {
+				// Sacar de cola NEW el proceso
+				globals.ProcesosNew.Procesos = globals.ProcesosNew.Procesos[1:]
+				slog.Info("El proceso con el PID " + strconv.Itoa(proceso.PID) + "fue sacado de la cola NEW")
 
-					// Encolar en READY
-					AgregarACola(proceso, globals.Ready) 
+				// Encolar en READY
+				AgregarACola(proceso, globals.Ready)
 
-					slog.Debug("El proceso con PID " + strconv.Itoa(proceso.PID) + "fue removido de NEW y pasado a READY")
-				}else {
-					slog.Debug("No hay espacio suficiente para que el proceso pase a READY")
-				}
-			case PMCP:
-				
-		} 
+				slog.Debug("El proceso con PID " + strconv.Itoa(proceso.PID) + "fue removido de NEW y pasado a READY")
+			} else {
+				slog.Debug("No hay espacio suficiente para que el proceso pase a READY")
+			}
+		case PMCP: // TODO
 
-		
-	}else {}
+		}
+
+	} else {
+	}
 
 }
 
-func ValidarEspacioMemoria(proceso globals.ProcesoMemoria)(bool){
-	mensaje, err := json.Marshal(proceso)
+func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
+	mensaje, err := json.Marshal(proceso) // codifica para mandar el espacio a memoria
 	if err != nil {
 		slog.Error("Error codificando mensaje.")
 		return false
 	}
 
-	respMemoriaJson, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory,globals.ServerConfig.Port_memory, mensaje,"/memoriaDisponible")
+	respMemoriaJson, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, mensaje, "/memoriaDisponible")
 
 	if err != nil {
-		slog.Debug("No hay espacio suficiente en memoria para almacenar al proceso PID:","pid" ,proceso.PID)
+		slog.Debug("No hay espacio suficiente en memoria para almacenar al proceso PID:", "pid", proceso.PID)
 		return false
 	}
-	
+
 	var respuesta struct {
 		Status string `json:"status"`
 	}
 
 	err = json.Unmarshal(respMemoriaJson, &respuesta)
 	if err != nil {
-		slog.Error("Fallo al decodificar la respuesta de memoria para crear el proceso con PID:", "pid",proceso.PID)
+		slog.Error("Fallo al decodificar la respuesta de memoria para crear el proceso con PID:", "pid", proceso.PID)
 		return false
 	}
-	
+
 	if respuesta.Status == "OK" {
-		slog.Debug("Memoria disponible confirmada para el proceso PID:", "pid",proceso.PID)
+		slog.Debug("Memoria disponible confirmada para el proceso PID:", "pid", proceso.PID)
 		return true
 	} else {
-		slog.Warn("No hay memoria suficiente para el proceso PID:", "pid",proceso.PID)
+		slog.Warn("No hay memoria suficiente para el proceso PID:", "pid", proceso.PID)
 		return false
 	}
-	
+
 }
+
+func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
+
+	//Actuallizar métricas EyT
+
+	proceso.EstadoActual = nuevoEstado
+	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
+	slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
+}
+
+//cargarCodigoDesdeArchivo(rutaArcPseudo)

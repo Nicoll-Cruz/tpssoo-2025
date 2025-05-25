@@ -4,9 +4,9 @@ import (
 	//"encoding/json"
 	//"fmt"
 	"bufio"
-	"strconv"
 	"kernel/globals"
 	"log/slog"
+
 	//"net/http"
 	"os"
 )
@@ -26,15 +26,12 @@ func CrearProceso(nuevoPID int, tamanio int) *globals.PCB {
 			// Los otros 6 elementos quedan con valores por defecto (Estado: "", Tiempo: 0, CantVeces: 0)
 		},
 	}
+
+	//Agregar proceso a la cola NEW y a la cola de procesos
+	AgregarACola(PCB, globals.New)
+
 	return PCB
 }
-
-func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
-	proceso.EstadoActual = nuevoEstado
-	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
-	slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
-}
-
 
 func IniciarPlanificadorLargoPlazo() {
 
@@ -45,10 +42,5 @@ func IniciarPlanificadorLargoPlazo() {
 
 	globals.PlaniLargoPlazoPausado = false
 	slog.Debug("El Planificador de largo plazo iniciado")
-
-}
-
-
-func ValidarNew() {
 
 }
