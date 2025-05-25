@@ -8,10 +8,14 @@ import (
 	"log/slog"
 	"net/http"
 
+	//"path/filepath"
+	"bufio"
 	//"io"
 	"os"
 	"strconv"
+
 	//"bytes"
+	"strings"
 )
 
 // Constantes de Algoritmos de Planificación
@@ -90,7 +94,7 @@ func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
 	IniciarPlanificadorLargoPlazo()
 
 	// Parsear y cargar instrucciones del archivo de pseudocodigo
-	//instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo)
+	instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo)
 
 	ChequeoMemoria()
 }
@@ -225,4 +229,46 @@ func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 	slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
 }
 
-//cargarCodigoDesdeArchivo(rutaArcPseudo)
+func ParsearInstruccionesDesdeArchivo(path string) ([]globals.Instruccion, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("error abriendo el archivo: %w", err)
+	}
+	defer file.Close()
+
+	var instrucciones []globals.Instruccion
+	scanner := bufio.NewScanner(file)
+
+	lineaNum := 1
+	for scanner.Scan() {
+		linea := strings.TrimSpace(scanner.Text())
+
+		// Ignorar líneas vacías o con solo espacios
+		if linea == "" {
+			lineaNum++
+			continue
+		}
+
+		// Separar por espacios
+		tokens := strings.Fields(linea)
+		if len(tokens) == 0 {
+			lineaNum++
+			continue
+		}
+
+		inst := globals.Instruccion{
+			Operacion:  tokens[0],
+			Parametros: tokens[1:], // El resto son los parámetros
+		}
+
+		instrucciones = append(instrucciones, inst)
+		lineaNum++
+	}
+
+	// Chequear error durante el escaneo
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("error leyendo archivo línea por línea: %w", err)
+	}
+
+	return instrucciones, nil
+}

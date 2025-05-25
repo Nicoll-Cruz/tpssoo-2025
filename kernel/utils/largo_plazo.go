@@ -44,3 +44,7 @@ func IniciarPlanificadorLargoPlazo() {
 	slog.Debug("El Planificador de largo plazo iniciado")
 
 }
+
+func FinalizarProceso(proceso *globals.PCB) {
+
+}

@@ -119,3 +119,8 @@ type ProcesoMemoria struct {
 	Tamanio    int
 	NombreArch string
 }
+
+type Instruccion struct {
+	Operacion  string   `json:"Operacion"`
+	Parametros []string `json:"Parametros"`
+}
