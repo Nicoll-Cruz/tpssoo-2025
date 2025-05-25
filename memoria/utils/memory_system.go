@@ -1,17 +1,19 @@
 package utils
 
 import (
-	"encoding/json"
-	"net/http"
+	//"encoding/json"
+	//"net/http"
 	"memoria/globals"
-	"log/slog"
+	//"log/slog"
 	"fmt"
-	"io"
+	//"io"
 	"os"
-	"strconv"
+	//"strconv"
+    "strings"
+    "errors"
 ) 
 
-func RegistrarProceso(proceso *Proceso) {
+func RegistrarProceso(proceso *globals.Proceso) {
     procesos[proceso.PID] = proceso
 }
 
@@ -21,7 +23,7 @@ func crearEstructuraProceso(proceso globals.EspacioMemoriaProceso) error{
         return fmt.Errorf("Error al cargar pseudocodigo para PID %d: %v", proceso.PID, err)
     }
 
-	newProceso := &Proceso{
+	newProceso := &globals.Proceso{
         PID:          proceso.PID,
         TablaPaginas: nil ,//GenerarTablaPaginas(pid),
         MemoriaUsada: nil, //make([]byte, tamanioMemoria),
@@ -29,7 +31,7 @@ func crearEstructuraProceso(proceso globals.EspacioMemoriaProceso) error{
 		//Estado:       "Activo", // Se agrega estado del proceso
     }
 
-    RegistrarProceso(proceso) // Guardamos el proceso en el sistema
+    RegistrarProceso(newProceso) // Guardamos el proceso en el sistema
     return nil
 }
 
@@ -45,7 +47,7 @@ func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
 }
 
 
-func ObtenerProceso(pid int) (*Proceso, bool) {
+func ObtenerProceso(pid int) (*globals.Proceso, bool) {
     proceso, existe := procesos[pid]
     return proceso, existe
 }

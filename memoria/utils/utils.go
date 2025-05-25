@@ -2,17 +2,18 @@ package utils
 
 import (
 	"encoding/json"
-	"net/http"
-	"memoria/globals"
-	"log/slog"
 	"fmt"
+	"general"
+	"log/slog"
+	"memoria/globals"
+	"net/http"
 	//"io"
 	"os"
 	"strconv"
 	//"byte"
 )
 
-func instruccion(w http.ResponseWriter, r *http.Request) {
+func Instruccion(w http.ResponseWriter, r *http.Request) {
     var pedido globals.PedidoDeInstruccion
 
     // Decodificamos el JSON que envia la CPU
@@ -39,16 +40,16 @@ func instruccion(w http.ResponseWriter, r *http.Request) {
     // Devolvemos la instruccion como JSON
     w.Header().Set("Content-Type", "application/json")
     w.WriteHeader(http.StatusOK)
-    json.Write(respJson) // Enviamos la instrucción
+    w.Write(respJson) // Enviamos la instrucción
 
     // Log obligatorio 
-    slog.Info("Obtener instruccion: ## PID:", pedido.PID, "PC:", pedido.PC, "-> Instruccion:", instruccion)
+    slog.Info(fmt.Sprintf("Obtener instruccion: ## PID:%d PC: %d -> Instruccion:%s", pedido.PID, pedido.PC, instruccion))
 
 }
 
 func RecibirPaquetes(respuesta http.ResponseWriter, solicitud *http.Request) {
 	decoder := json.NewDecoder(solicitud.Body)
-	var paquete globals.Paquete
+	var paquete general.Paquete
 	err := decoder.Decode(&paquete)
 	if err != nil {
 		slog.Info("Error al decodificar mensaje" + err.Error())
@@ -65,7 +66,7 @@ func RecibirPaquetes(respuesta http.ResponseWriter, solicitud *http.Request) {
 
 func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
-	var mensaje globals.Mensaje
+	var mensaje general.Mensaje
 	err := decoder.Decode(&mensaje)
 	if err != nil {
 		slog.Info("Error al decodificar mensaje" + err.Error())

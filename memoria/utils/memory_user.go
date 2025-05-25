@@ -2,14 +2,19 @@ package utils
 
 import (
 	"encoding/json"
-	"net/http"
-	"memoria/globals"
-	"log/slog"
 	"fmt"
-	"io"
-	"os"
-	"strconv"
+	"log/slog"
+	"memoria/globals"
+	"net/http"
+	//"fmt"
+	//"io"
+	//"os"
+	//"strconv"
 )
+
+//crear lista de procesos
+	var procesos = make(map[int]*globals.Proceso)
+
 //------------Conexion con Kernel ---------
 
 //funcion donde kernel envia json y verifica si hay espacio libre o no 
@@ -19,18 +24,18 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
     // Decodificar el JSON recibido
     err := json.NewDecoder(solicitud.Body).Decode(&proceso)
     if err != nil {
-        slog.Error("Error al decodificar solicitud de memoria:", err)
+        slog.Error("Error al decodificar solicitud de memoria:" ,"error",err.Error())
         http.Error(peticion, "Error al procesar solicitud", http.StatusBadRequest)
         return
     }
 
     
 	//falta crear las estructuras del proceso que llegó de kernel.
-    if(espacioDisponible(proceso.TAMANIO)) {
+    if(EspacioDisponible(proceso.TAMANIO)) {
 
         err := crearEstructuraProceso(proceso)
         if err != nil {
-            slog.Error("Error al crear estructura del proceso PID:", proceso.PID, err)
+            slog.Error("Error al crear estructura del proceso", "error",err.Error())
             http.Error(peticion, "Error interno al asignar memoria", http.StatusInternalServerError)
             return
         }
@@ -52,7 +57,7 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
         peticion.Write(respJson)
 
         // Log obligatorio 
-        slog.Info("Creacion de Proceso: ## PID: ", proceso.PID,"- Proceso Creado - Tamanio:", proceso.TAMANIO)
+        slog.Info(fmt.Sprintf("Creacion de Proceso: ## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
     } else{
         respuesta := globals.Respuesta{
             Status: "ERROR", // Simulación de memoria siempre disponible
@@ -73,7 +78,7 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
     }
 }
 
-func espacioDisponible(tamanio int) (bool){
+func EspacioDisponible(tamanio int) (bool){
     //TODO: calcular el tamaño del proceso para alojarse en memoria
     return true
 }

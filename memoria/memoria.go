@@ -14,15 +14,14 @@ func main() {
 	// Configuramos el logger
 	general.ConfigurarLogger("memoria.log", globals.ServerConfig.Log_level)
 	
-	//crear lista de procesos
-	var procesos = make(map[int]*Proceso)
+
 
 	//	Crea un multiplexor HTTP para gestionar rutas
 	mux := http.NewServeMux()
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
 	mux.HandleFunc("/memoriaDisponible", utils.VerificarMemoria)
-	mux.HandleFunc("/instruccion", )
+	mux.HandleFunc("/instruccion", utils.Instruccion)
 	
 
 	go func() {
