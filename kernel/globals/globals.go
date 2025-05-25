@@ -109,12 +109,13 @@ func (estado Estado) String() string {
 	case SuspBlocked:
 		return "SuspBlocked"
 	default:
-		return "Desconocido"	
+		return "Desconocido"
 	}
 }
 
-//Estructura para enviar proceso a memoria x espacio de memoria
-type ProcesoMemoria struct{
-	PID int
-	Tamanio int
+// Estructura para enviar proceso a memoria x espacio de memoria
+type ProcesoMemoria struct {
+	PID        int
+	Tamanio    int
+	NombreArch string
 }
