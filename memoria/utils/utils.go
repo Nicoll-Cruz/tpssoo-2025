@@ -19,6 +19,10 @@ type Mensaje struct {
 type Paquete struct {
 	Valores []string `json:"valores"`
 }
+type PedidoInstruccion struct {
+	PID int `json:"pid"`
+	PC  int `json:"pc"`
+}
 
 func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
@@ -77,3 +81,33 @@ func IniciarConfiguracion(filePath string) *globals.MemoriaConfig {
 
 	return config
 }
+
+var instrucciones = map[int][]string{
+	1: {"NOOP", "WRITE 0 data", "EXIT"},
+	2: {"READ 0 20", "EXIT"},
+} //va en otro archivo
+
+func RecibirInstruccion(w http.ResponseWriter, r *http.Request) {
+	var pedido PedidoInstruccion
+	err := json.NewDecoder(r.Body).Decode(&pedido)
+
+	if err != nil {
+		slog.Info("Error al decodificar pedido de instrucción", err.Error())
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("error al decodificar pedido"))
+		return
+	}
+	instr := "NOOP" // sino encuentra nada, devuelvepor defecto
+
+	if lista, ok := instrucciones[pedido.PID]; ok && pedido.PC < len(lista) {
+		instr = lista[pedido.PC]
+	} //si existe proceso y el PC esta dentro de los limites 
+
+	slog.Info("PID:", "pid", pedido.PID, "PC", pedido.PC, "Instrucción", instr)
+
+	json.NewEncoder(w).Encode(map[string]string{
+		"instruccion": instr,
+	}) //devuelve una respuesta json
+}
+
+

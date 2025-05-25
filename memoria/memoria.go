@@ -3,10 +3,10 @@ package main
 import (
 	"general"
 	"memoria/globals"
-	"net/http"
 	"memoria/utils"
+	"net/http"
 )
-	
+
 func main() {
 	// Inicializamos el archivo de configuración .json para el seteo de variables globales.
 	globals.ServerConfig = utils.IniciarConfiguracion("memoriaConfig.json")
@@ -18,11 +18,12 @@ func main() {
 
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
-	
+
+	mux.HandleFunc("/instruccion", utils.RecibirInstruccion)
 
 	go func() {
 		//Iniciamos el servidor
 		utils.IniciarServer(globals.ServerConfig.Port_memory, mux)
 	}()
-	select {} 
+	select {}
 }
