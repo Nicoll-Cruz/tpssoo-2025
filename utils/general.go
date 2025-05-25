@@ -69,44 +69,6 @@ func convertirLogLevelDeConfig(levelStr string) (slog.Level, error) {
 	}
 }
 
-// ------server---
-func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
-	decoder := json.NewDecoder(r.Body)
-	var paquete Paquete
-	err := decoder.Decode(&paquete)
-	if err != nil {
-		slog.Info("error al decodificar mensaje:", "Error: ", err.Error())
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("error al decodificar mensaje"))
-		return
-	}
-
-	slog.Info("me llego un paquete de un cliente\n")
-	//slog.Info("%+v\n", paquete)
-	slog.Info(" ", "", paquete)
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("ok"))
-}
-
-func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
-	decoder := json.NewDecoder(r.Body)
-	var mensaje Mensaje
-	err := decoder.Decode(&mensaje)
-	if err != nil {
-		slog.Info("error al decodificar mensaje:", "Error: ", err.Error())
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("Error al decodificar mensaje"))
-		return
-	}
-
-	slog.Info("Me llego un mensaje de un cliente")
-	slog.Info(" ", " ", mensaje) //REVISARRRR
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("ok"))
-}
-
 //------------cliente-------------
 
 func LeerConsola() Paquete {
