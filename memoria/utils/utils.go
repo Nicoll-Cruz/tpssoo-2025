@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"memoria/globals"
 	"net/http"
+
 	//"io"
 	"os"
 	"strconv"
@@ -14,36 +15,36 @@ import (
 )
 
 func Instruccion(w http.ResponseWriter, r *http.Request) {
-    var pedido globals.PedidoDeInstruccion
+	var pedido globals.PedidoDeInstruccion
 
-    // Decodificamos el JSON que envia la CPU
-    err := json.NewDecoder(r.Body).Decode(&pedido)
-    if err != nil {
-        http.Error(w, "JSON invalido", http.StatusBadRequest)
-        return
-    }
+	// Decodificamos el JSON que envia la CPU
+	err := json.NewDecoder(r.Body).Decode(&pedido)
+	if err != nil {
+		http.Error(w, "JSON invalido", http.StatusBadRequest)
+		return
+	}
 
 	// Buscamos las instrucciones del proceso en nuestra "memoria"
-	instruccion,err := ObtenerInstruccion(pedido.PID, pedido.PC)
-    if err != nil  {
-        http.Error(w, "PID o PC invalido", http.StatusNotFound)
-        return
-    }
-	
-    // Codificar y enviar respuesta
-    respJson, err := json.Marshal(instruccion)
-    if err != nil {
-        http.Error(w, "Error al generar respuesta", http.StatusInternalServerError)
-        return
-    }
+	instruccion, err := ObtenerInstruccion(pedido.PID, pedido.PC)
+	if err != nil {
+		http.Error(w, "PID o PC invalido", http.StatusNotFound)
+		return
+	}
 
-    // Devolvemos la instruccion como JSON
-    w.Header().Set("Content-Type", "application/json")
-    w.WriteHeader(http.StatusOK)
-    w.Write(respJson) // Enviamos la instrucción
+	// Codificar y enviar respuesta
+	respJson, err := json.Marshal(instruccion)
+	if err != nil {
+		http.Error(w, "Error al generar respuesta", http.StatusInternalServerError)
+		return
+	}
 
-    // Log obligatorio 
-    slog.Info(fmt.Sprintf("Obtener instruccion: ## PID:%d PC: %d -> Instruccion:%s", pedido.PID, pedido.PC, instruccion))
+	// Devolvemos la instruccion como JSON
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(respJson) // Enviamos la instrucción
+
+	// Log obligatorio
+	slog.Info(fmt.Sprintf("Obtener instruccion: ## PID:%d PC: %d -> Instruccion:%s", pedido.PID, pedido.PC, instruccion))
 
 }
 
@@ -53,13 +54,14 @@ func RecibirPaquetes(respuesta http.ResponseWriter, solicitud *http.Request) {
 
 	err := decoder.Decode(&paquete)
 	if err != nil {
+
 		slog.Info("Error al decodificar mensaje" + err.Error())
 		respuesta.WriteHeader(http.StatusBadRequest)
 		respuesta.Write([]byte("error al decodificar mensaje"))
 		return
 	}
 
-	slog.Info("Me llego un paquete de un cliente","Paquete", paquete)
+	slog.Info("Me llego un paquete de un cliente", "Paquete", paquete)
 
 	respuesta.WriteHeader(http.StatusOK)
 	respuesta.Write([]byte("ok"))
@@ -76,16 +78,16 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info("Me llego un mensaje de un cliente","Mensaje:", mensaje)
+	slog.Info("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
 }
 
 func IniciarServer(port int, mux *http.ServeMux) {
-	err := http.ListenAndServe(":" + strconv.Itoa(port), mux) // Levantamos el servidor.
+	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
 	if err != nil {
-		slog.Error("Error al Iniciar Servidor"+ err.Error())
+		slog.Error("Error al Iniciar Servidor" + err.Error())
 		return
 	}
 }

@@ -1,15 +1,120 @@
 package globals
 
 type ConfigKernel struct {
-	Ip_memory          string `json:"ip_memory"`
-	Port_memory        int    `json:"port_memory"`
-	Sheduler_algorithm string `json:"sheduler_algorithm"`
-	New_algorithm      string `json:"new_algorithm"`
-	Alpha              int    `json:"alpha"`
-	Suspension_time    int    `json:"suspension_time"`
-	Log_level          string `json:"log_level"`
-	Port_kernel        int    `json:"port_kernel"`
-	Mensaje			   string `json:"mensaje"`
+	Ip_memory               string `json:"ip_memory"`
+	Port_memory             int    `json:"port_memory"`
+	Sheduler_algorithm      string `json:"sheduler_algorithm"`
+	Ready_ingress_algorithm string `json:"ready_ingress_algorithm"`
+	New_algorithm           string `json:"new_algorithm"`
+	Alpha                   int    `json:"alpha"`
+	Initial_estimate        int    `json:"initial_estimate"`
+	Suspension_time         int    `json:"suspension_time"`
+	Log_level               string `json:"log_level"`
+	Port_kernel             int    `json:"port_kernel"`
+	Ip_kernel               string `json:"ip_kernel"`
+	Mensaje                 string `json:"mensaje"`
 }
 
 var ServerConfig *ConfigKernel
+
+////////////////////////* ESTRCUTURAS *////////////////////////
+
+type Estado int
+
+type PCB struct {
+	PID          int
+	PC           int
+	MEyMT        [7]MetEstadoYTiempo
+	EstadoActual Estado
+	Tamanio      int
+}
+
+// Struct de metricas de estado y tiempo
+type MetEstadoYTiempo struct {
+	Estado    Estado
+	Tiempo    int
+	CantVeces int
+}
+
+// iota le asigna un valor incremental desde New hasta SuspBlocked
+const (
+	New Estado = iota
+	Ready
+	Exec
+	Blocked
+	Exit
+	SuspReady
+	SuspBlocked
+)
+
+////////////////////////* COLAS DE ESTADOS *////////////////////////
+
+type ColaProcesos struct {
+	Procesos []*PCB
+	Nombre   string
+}
+
+var TodosLosProcesos = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "TODOS_LOS_PROCESOS",
+}
+
+var ProcesosNew = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "PROCESOS_NEW",
+}
+
+var ProcesosReady = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "PROCESOS_READY",
+}
+
+var ProcesosExec = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "PROCESOS_EXEC",
+}
+
+var ProcesosBlocked = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "PROCESOS_BLOCKED",
+}
+
+var ProcesosSuspBlocked = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "PROCESOS_SUSP_BLOCKED",
+}
+
+var ProcesosSuspReady = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "PROCESOS_SUSP_READY",
+}
+
+var PlaniLargoPlazoPausado bool = true
+
+// Método String() para el tipo Estado (Esto es para los logs)
+func (estado Estado) String() string {
+	switch estado {
+	case New:
+		return "New"
+	case Ready:
+		return "Ready"
+	case Exec:
+		return "Exec"
+	case Blocked:
+		return "Blocked"
+	case Exit:
+		return "Exit"
+	case SuspReady:
+		return "SuspReady"
+	case SuspBlocked:
+		return "SuspBlocked"
+	default:
+		return "Desconocido"	
+	}
+}
+
+//Estructura para enviar proceso a memoria x espacio de memoria
+type ProcesoMemoria struct{
+	PID int
+	Tamanio int
+}

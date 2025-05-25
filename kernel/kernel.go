@@ -1,47 +1,63 @@
 package main
 
-import(
+import (
 	"general"
 	"kernel/globals"
 	"kernel/utils"
 	"log/slog"
 	"net/http"
+	"os"
+	"strconv"
 	"time"
-
 )
-	
+
 func main() {
 	// Inicializamos el archivo de configuración .json para el seteo de variables globales.
 	globals.ServerConfig = utils.IniciarConfiguracion("kernelConfig.json")
 
 	// Configuramos el logger
 	general.ConfigurarLogger("kernel.log", globals.ServerConfig.Log_level)
-	// Inicializamos el logger
+
+	slog.AnyValue(globals.ServerConfig) //loggeamos el valor de la config
+
+	// verificamos que se hayan pasado los argumentos necesarios
+	if len(os.Args) < 3 {
+		slog.Error("NO se enviaron la cantidad de argumentos necesarios")
+	}
+
+	var rutaArcPseudo = "../instrucciones/" + os.Args[1] // primer argumento pasado por consola, archivo pseudocodigo
+	tamanioProceso, error := strconv.Atoi(os.Args[2])    // segundo argumento pasado por consola, tamanio proceso
+
+	if error != nil {
+		slog.Error("Tamaño del proceso inválido")
+	}
+
+	// crear proceso inicial
+	utils.CrearProcesoInicial(rutaArcPseudo, tamanioProceso)
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
+	mux.HandleFunc("/loggearIO", utils.RecibirEntradasSalida)
 
-	slog.AnyValue(globals.ServerConfig) //loggeamos el valor de la config
-	
 	go func() {
 		//Iniciamos el servidor
 		utils.IniciarServer(globals.ServerConfig.Port_kernel, mux)
 	}()
-	
+
 	// enviar un mensaje al servidor con el valor de la config
 	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, []byte(globals.ServerConfig.Mensaje), "/mensaje")
 
-
-	go func () {
+	go func() {
 		// leer de la consola el mensaje
 		//utils.LeerConsola()
 		for {
-		// generamos un paquete y lo enviamos al servidor
-		general.GenerarYEnviarPaquete(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory)
-		time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
+			// generamos un paquete y lo enviamos al servidor
+			general.GenerarYEnviarPaquete(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory)
+			time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
 		}
 	}()
 	select {} // Bloqueamos el programa para que no termine
-	
+
 }
