@@ -1,3 +1,21 @@
+package utils
+
+import (
+	//"bufio"
+	//"bytes"
+	"cpu/globals"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+
+	//"os"
+
+	//"io"
+	"log/slog"
+	"strconv"
+	"strings"
+)
 
 // Simula pedirle a la memoria la instrucción actual según el PC del proceso
 // Por ahora lo devolvemos fijo para probar
@@ -6,7 +24,7 @@ func Fetch(p Proceso) string {
 	// Armamos la URL de la petición
 	ip := globals.ClientConfig.Ip_memory
 	port := strconv.Itoa(globals.ClientConfig.Port_memory)
-	url := fmt.Sprintf("http://%s:%s/instruccion?pid=%d&pc=%d", ip, port, p.PID, p.PC)//no deberia enviarse de esta manera
+	url := fmt.Sprintf("http://%s:%s/instruccion?pid=%d&pc=%d", ip, port, p.PID, p.PC) //no deberia enviarse de esta manera
 
 	// Hacemos la petición GET
 	resp, err := http.Get(url)
