@@ -107,7 +107,7 @@ func EnviarMensaje(ip string, puerto int, mensajeTxt []byte, endpoint string) ([
 		return nil, err
 	}
 
-	url := fmt.Sprintf("http://%s:%d/%s", ip, puerto, endpoint)
+	url := fmt.Sprintf("http://%s:%d%s", ip, puerto, endpoint)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
 		log.Printf("error enviando mensaje a ip:%s puerto:%d", ip, puerto)

@@ -25,7 +25,7 @@ func main() {
 		slog.Error("NO se enviaron la cantidad de argumentos necesarios")
 	}
 
-	var rutaArcPseudo = "../instrucciones/" + os.Args[1] // primer argumento pasado por consola, archivo pseudocodigo
+	var rutaArcPseudo = os.Args[1] // primer argumento pasado por consola, archivo pseudocodigo
 	tamanioProceso, error := strconv.Atoi(os.Args[2])    // segundo argumento pasado por consola, tamanio proceso
 
 	if error != nil {

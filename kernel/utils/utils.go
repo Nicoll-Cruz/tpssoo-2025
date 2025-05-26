@@ -8,10 +8,14 @@ import (
 	"log/slog"
 	"net/http"
 
+	//"path/filepath"
+	"bufio"
 	//"io"
 	"os"
 	"strconv"
+
 	//"bytes"
+	"strings"
 )
 
 // Constantes de Algoritmos de Planificación
@@ -82,18 +86,15 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 	return config
 }
 
-////////////////////////* CREACION PROCESO *////////////////////////
+////////////////////////* CREACION PROCESO INICIAL *////////////////////////
 
 func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
-	PCB := CrearProceso(0, tamanioProceso)
-
 	IniciarPlanificadorLargoPlazo()
-
-	//Agregar proceso a la cola NEW y a la cola de procesos
-	AgregarACola(PCB, globals.New)
+	
+	CrearProceso(0, tamanioProceso)
 
 	// Parsear y cargar instrucciones del archivo de pseudocodigo
-	// instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo
+	// instrucciones, _ := parsearInstrucciones(rutaArchivo)
 
 	ChequeoMemoria()
 }
@@ -104,35 +105,42 @@ func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
 		globals.TodosLosProcesos.Procesos = append(globals.TodosLosProcesos.Procesos, proceso)
 		globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
 		proceso.EstadoActual = globals.New
+		// Comenzar metricas EyT TODO
 		slog.Info("## (<" + strconv.Itoa(proceso.PID) + ">:0) Se crea el proceso - Estado: NEW")
 
 	case globals.Exec:
-		proceso.EstadoActual = globals.Exec
+		CambiarEstadoProceso(proceso, globals.Exec)
+		//proceso.EstadoActual = globals.Exec
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: EXEC")
 
 	case globals.Exit:
-		proceso.EstadoActual = globals.Exit
+		CambiarEstadoProceso(proceso, globals.Exit)
+		//proceso.EstadoActual = globals.exit
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: EXIT")
 
 	case globals.Ready:
-		proceso.EstadoActual = globals.Ready
+		CambiarEstadoProceso(proceso, globals.Ready)
+		//proceso.EstadoActual = globals.Ready
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: READY")
 
 	case globals.Blocked:
-		proceso.EstadoActual = globals.Blocked
+		CambiarEstadoProceso(proceso, globals.Blocked)
+		//proceso.EstadoActual = globals.Blocked
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: BLOCKED")
 
 	case globals.SuspBlocked:
-		proceso.EstadoActual = globals.SuspBlocked
+		CambiarEstadoProceso(proceso, globals.SuspBlocked)
+		//proceso.EstadoActual = globals.SuspBlocked
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: SUSPBLOCKED")
 
 	case globals.SuspReady:
-		proceso.EstadoActual = globals.SuspReady
+		CambiarEstadoProceso(proceso, globals.SuspReady)
+		//proceso.EstadoActual = globals.SuspReady
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
 		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: SUSPREADY")
 
@@ -158,7 +166,9 @@ func ChequeoMemoria() {
 		case FIFO:
 			// Si hay espacio disponible
 			if hayEspacioDisponible {
-				// Sacar de cola NEW
+				// Sacar de cola NEW el proceso
+				globals.ProcesosNew.Procesos = globals.ProcesosNew.Procesos[1:]
+				slog.Info("El proceso con el PID " + strconv.Itoa(proceso.PID) + "fue sacado de la cola NEW")
 
 				// Encolar en READY
 				AgregarACola(proceso, globals.Ready)
@@ -167,7 +177,7 @@ func ChequeoMemoria() {
 			} else {
 				slog.Debug("No hay espacio suficiente para que el proceso pase a READY")
 			}
-		case PMCP:
+		case PMCP: // TODO
 
 		}
 
@@ -177,7 +187,7 @@ func ChequeoMemoria() {
 }
 
 func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
-	mensaje, err := json.Marshal(proceso)
+	mensaje, err := json.Marshal(proceso) // codifica para mandar el espacio a memoria
 	if err != nil {
 		slog.Error("Error codificando mensaje.")
 		return false
@@ -209,3 +219,57 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 	}
 
 }
+
+func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
+
+	//Actuallizar métricas EyT
+
+	proceso.EstadoActual = nuevoEstado
+	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
+	slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
+}
+
+func ParsearInstruccionesDesdeArchivo(path string) ([]globals.Instruccion, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("error abriendo el archivo: %w", err)
+	}
+	defer file.Close()
+
+	var instrucciones []globals.Instruccion
+	scanner := bufio.NewScanner(file)
+
+	lineaNum := 1
+	for scanner.Scan() {
+		linea := strings.TrimSpace(scanner.Text())
+
+		// Ignorar líneas vacías o con solo espacios
+		if linea == "" {
+			lineaNum++
+			continue
+		}
+
+		// Separar por espacios
+		tokens := strings.Fields(linea)
+		if len(tokens) == 0 {
+			lineaNum++
+			continue
+		}
+
+		inst := globals.Instruccion{
+			Operacion:  tokens[0],
+			Parametros: tokens[1:], // El resto son los parámetros
+		}
+
+		instrucciones = append(instrucciones, inst)
+		lineaNum++
+	}
+
+	// Chequear error durante el escaneo
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("error leyendo archivo línea por línea: %w", err)
+	}
+
+	return instrucciones, nil
+}
+

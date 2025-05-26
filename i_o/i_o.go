@@ -17,7 +17,6 @@ func main() {
 	globals.ClientConfig = utils.IniciarConfiguracion("ioConfig.json")
 	
 	//Confuración del logger
-	//general.ConfigurarLogger("entradaSalida.log",globals.ClientConfig.Log_level)
 	general.ConfigurarLogger("entradaSalida.log", globals.ClientConfig.Log_level)
 	
 	// Crear enrutador HTTP para manejar múltiples endpoints.

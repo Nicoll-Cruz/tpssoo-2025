@@ -50,10 +50,11 @@ func FinalizarProceso(proceso *globals.PCB) {
 	if LiberaProcesoMemoria(proceso.PID) {
 		// desencolar proceso
 
-		//
+		
 	}
 }
-
+*/
+/*
 func LiberaProcesoMemoria(proceso int) bool {
 
 }

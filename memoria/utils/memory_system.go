@@ -36,6 +36,8 @@ func crearEstructuraProceso(proceso globals.EspacioMemoriaProceso) error{
 }
 
 func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
+    
+    //creamos ruta de archivo del proceso
     rutaArchivo := globals.ServerConfig.Scripts_path + nombreArchivo
     contenido, err := os.ReadFile(rutaArchivo)
     if err != nil {

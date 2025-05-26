@@ -1,5 +1,5 @@
 package main
-
+/* 
 import (
 	"encoding/json"
 	"fmt"
@@ -26,3 +26,4 @@ func main() {
 	fmt.Println("✅ Mock del Kernel escuchando en http://localhost:8001")
 	http.ListenAndServe(":8001", nil)
 }
+ */

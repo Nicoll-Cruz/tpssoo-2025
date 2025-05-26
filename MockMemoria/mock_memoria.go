@@ -1,5 +1,5 @@
 package main
-
+/* 
 import (
 	"encoding/json"
 	"net/http"
@@ -30,3 +30,4 @@ func main() {
 	println("✅ Mock de Memoria escuchando en http://localhost:8002")
 	http.ListenAndServe(":8002", nil)
 }
+ */

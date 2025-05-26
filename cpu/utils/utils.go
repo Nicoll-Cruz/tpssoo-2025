@@ -6,20 +6,14 @@ import (
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
-	//"log/slog"
-	//"net/http"
+	"net/http"
 	"os"
-	//"general"
+	"general"
 	//"io"
+	"strconv"
+	"log/slog"
 )
 
-type Mensaje struct {
-	Mensaje string `json:"mensaje"`
-}
-
-type Paquete struct {
-	Valores []string `json:"valores"`
-}
 
 // Función que recibe cómo parámetro la ubicación del .json con las configuraciones
 func IniciarConfiguracion(filePath string) *globals.ConfigCpu {
@@ -35,4 +29,46 @@ func IniciarConfiguracion(filePath string) *globals.ConfigCpu {
 	jsonParser.Decode(&config)                // Decodifica y convierte los datos leídos del .json en la estructura definida para el manejo de configs.
 
 	return config
+}
+func IniciarServer(port int, mux *http.ServeMux) {
+	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
+	if err != nil {
+		slog.Error(err.Error())
+		return
+	}
+}
+func RecibirPaquetes(respuesta http.ResponseWriter, solicitud *http.Request) {
+	decoder := json.NewDecoder(solicitud.Body)
+	var paquete general.Paquete
+
+	err := decoder.Decode(&paquete)
+	if err != nil {
+
+		slog.Info("Error al decodificar mensaje" + err.Error())
+		respuesta.WriteHeader(http.StatusBadRequest)
+		respuesta.Write([]byte("error al decodificar mensaje"))
+		return
+	}
+
+	slog.Info("Me llego un paquete de un cliente", "Paquete", paquete)
+
+	respuesta.WriteHeader(http.StatusOK)
+	respuesta.Write([]byte("ok"))
+}
+
+func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
+	decoder := json.NewDecoder(r.Body)
+	var mensaje general.Mensaje
+	err := decoder.Decode(&mensaje)
+	if err != nil {
+		slog.Info("Error al decodificar mensaje" + err.Error())
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Error al decodificar mensaje"))
+		return
+	}
+
+	slog.Info("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("ok"))
 }
