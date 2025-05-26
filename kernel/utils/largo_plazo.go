@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"kernel/globals"
 	"log/slog"
+	"time"
 
 	//"net/http"
 	"os"
@@ -13,10 +14,11 @@ import (
 
 func CrearProceso(nuevoPID int, tamanio int) *globals.PCB {
 	PCB := &globals.PCB{
-		PID:          nuevoPID,
-		PC:           0,
-		EstadoActual: globals.New,
-		Tamanio:      tamanio,
+		PID:                 nuevoPID,
+		PC:                  0,
+		EstadoActual:        globals.New,
+		Tamanio:             tamanio,
+		TiempoEntradaEstado: time.Now().UnixMilli(),
 		MEyMT: [7]globals.MetEstadoYTiempo{
 			0: {
 				Estado:    globals.New,
@@ -50,7 +52,7 @@ func FinalizarProceso(proceso *globals.PCB) {
 	if LiberaProcesoMemoria(proceso.PID) {
 		// desencolar proceso
 
-		
+
 	}
 }
 */
