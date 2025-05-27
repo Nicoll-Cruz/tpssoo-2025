@@ -6,14 +6,14 @@ import (
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
+	"general"
 	"net/http"
 	"os"
-	"general"
-	//"io"
-	"strconv"
-	"log/slog"
-)
 
+	//"io"
+	"log/slog"
+	"strconv"
+)
 
 // Función que recibe cómo parámetro la ubicación del .json con las configuraciones
 func IniciarConfiguracion(filePath string) *globals.ConfigCpu {

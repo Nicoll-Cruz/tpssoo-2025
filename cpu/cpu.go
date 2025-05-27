@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cpu/ciclo_instruccion"
 	"cpu/globals"
 	"cpu/utils"
 	"general"
@@ -26,8 +25,10 @@ func main() {
 	// Crear enrutador HTTP para manejar múltiples endpoints.
 	mux := http.NewServeMux()
 
-	// Este handler se encargará de procesar solicitudes relacionadas con el envío y recepción de paquetes.
-	mux.HandleFunc("/recibirPIDyPC", ciclo_instruccion.Fetch)
+	// Este handler se encarga de procesar solicitudes relacionadas con el envío y recepción de paquetes.
+	//mux.HandleFunc("/recibirPIDyPC", func(w http.ResponseWriter, r *http.Request) {
+	// decodificar el PCB y arrancar el ciclo
+	//})
 
 	// Este handler se encargará de procesar mensajes simples enviados por el cliente.
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
@@ -54,7 +55,7 @@ func main() {
 		//time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
 	}()
 
-	//go CicloInstruccion(globals.Proceso{PID: 1, PC: 0})
+	go utils.CicloInstruccion(globals.Proceso{PID: 1, PC: 0})
 
 	select {} // Bloqueamos el programa para que no termine
 }
