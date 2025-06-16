@@ -22,11 +22,12 @@ var ServerConfig *ConfigKernel
 type Estado int
 
 type PCB struct {
-	PID          int
-	PC           int
-	MEyMT        [7]MetEstadoYTiempo
-	EstadoActual Estado
-	Tamanio      int
+	PID                 int
+	PC                  int
+	MEyMT               [7]MetEstadoYTiempo
+	EstadoActual        Estado
+	Tamanio             int
+	TiempoEntradaEstado int64 // Tiempo en el que entró al estado actual
 }
 
 // Struct de metricas de estado y tiempo

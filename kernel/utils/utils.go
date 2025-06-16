@@ -13,6 +13,7 @@ import (
 	//"io"
 	"os"
 	"strconv"
+	"time"
 
 	//"bytes"
 	"strings"
@@ -89,12 +90,12 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 ////////////////////////* CREACION PROCESO INICIAL *////////////////////////
 
 func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
-	PCB := CrearProceso(0, tamanioProceso)
 
 	IniciarPlanificadorLargoPlazo()
+	CrearProceso(0, tamanioProceso)
 
 	// Parsear y cargar instrucciones del archivo de pseudocodigo
-	instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo)
+	//instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo)
 
 	ChequeoMemoria()
 }
@@ -223,10 +224,19 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
 	//Actuallizar métricas EyT
+	tiempoActualMilisegundos := time.Now().UnixMilli()
+	duracionEstado := tiempoActualMilisegundos - proceso.TiempoEntradaEstado
 
+	proceso.MEyMT[proceso.EstadoActual].Estado = proceso.EstadoActual
+	proceso.MEyMT[proceso.EstadoActual].Tiempo += int(duracionEstado)
+
+	proceso.EstadoActual = nuevoEstado                     // Actualizar el estado actual del proceso
+	proceso.TiempoEntradaEstado = tiempoActualMilisegundos // Actualizar el tiempo de entrada al nuevo estado
 	proceso.EstadoActual = nuevoEstado
 	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
 	slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
+
+	//if proceso.EstadoActual == globals.Exit {?????????}
 }
 
 func ParsearInstruccionesDesdeArchivo(path string) ([]globals.Instruccion, error) {

@@ -46,13 +46,13 @@ func IniciarPlanificadorLargoPlazo() {
 }
 
 func FinalizarProceso(proceso *globals.PCB) {
-	if LiberaProcesoMemoria(proceso.PID) {
+	if LiberarProcesoMemoria(proceso.PID) {
 		// desencolar proceso
 
 		//
 	}
 }
 
-func LiberaProcesoMemoria(proceso int) bool {
+func LiberarProcesoMemoria(proceso int) bool {
 
 }
