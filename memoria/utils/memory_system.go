@@ -14,7 +14,7 @@ import (
 ) 
 
 func RegistrarProceso(proceso *globals.Proceso) {
-    procesos[proceso.PID] = proceso
+    globals.Procesos[proceso.PID] = proceso
 }
 
 func crearEstructuraProceso(proceso globals.EspacioMemoriaProceso) error{
@@ -48,13 +48,13 @@ func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
 
 
 func ObtenerProceso(pid int) (*globals.Proceso, bool) {
-    proceso, existe := procesos[pid]
+    proceso, existe := globals.Procesos[pid]
     return proceso, existe
 }
 
 //-------------------comunicacion CPU
 func ObtenerInstruccion(pid int, pc int) (string, error) {
-    proceso, existe := procesos[pid]
+    proceso, existe := globals.Procesos[pid]
     if !existe {
         return "", fmt.Errorf("Proceso PID %d no encontrado", pid)
     }

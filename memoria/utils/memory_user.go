@@ -12,8 +12,36 @@ import (
 	//"strconv"
 )
 
-//crear lista de procesos
-	var procesos = make(map[int]*globals.Proceso)
+func InicializarMemoriaUsuario(){
+    globals.EspacioDeMemoria = make([]byte, globals.ServerConfig.Memory_size)
+}
+
+func CrearEsquemaMemoria(){
+    //me parece que hay que hacer uno por cada proceso y no una tabla jerarquica en comun entre los procesos
+    //CrearTablaJerarquica(globals.ServerConfig.Number_of_levels,globals.ServerConfig.Entries_per_page)
+}
+func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPaginas {
+	tabla := make(globals.TablaPaginas, entradasPorNivel)
+
+	if cantNiveles > 1 {
+		for i := 0; i < entradasPorNivel; i++ {
+			tabla[i] = &globals.EntradaPagina{
+				Presente: true, // creamos todo como presente por ahora (podés ajustar luego)
+				Subtabla: CrearTablaJerarquica(cantNiveles -1, entradasPorNivel),
+			}
+		}
+	} else {
+		// Último nivel: inicializar sin subtabla
+		for i := 0; i < globals.ServerConfig.Entries_per_page; i++ {
+			tabla[i] = &globals.EntradaPagina{
+				Presente: false,
+				Marco:    -1, // sin asignar aún
+			}
+		}
+	}
+
+	return tabla
+}
 
 //------------Conexion con Kernel ---------
 

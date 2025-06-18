@@ -27,10 +27,14 @@ type EspacioMemoriaProceso struct{
 	NOMBREARCHIVO string `json:"nombrearchivo"`
 }
 
+//para recibir de CPU
 type PedidoDeInstruccion struct{
 	PID int `json:"pid"`
 	PC int `json:"pc"` 
 }
+
+//lista de procesos
+var Procesos = make(map[int]*Proceso)
 
 type Proceso struct {
     PID         int            // Identificador único del proceso
@@ -44,4 +48,17 @@ type Pagina struct {
     Marco  int        // Ubicación en memoria física (-1 si está en SWAP)
     Presente bool     // Indica si está en memoria principal o en SWAP
 }
+
+// representará el espacio de usuario de la misma, donde los procesos podrán leer y/o escribir.
+var EspacioDeMemoria []byte
+
+
+//esquema de memoria jerárquica
+type EntradaPagina struct {
+	Presente  bool
+	Marco     int           // Solo en el último nivel
+	Subtabla  TablaPaginas  // Solo en niveles intermedios
+}
+
+type TablaPaginas []*EntradaPagina
 
