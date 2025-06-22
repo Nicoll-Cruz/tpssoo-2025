@@ -12,6 +12,9 @@ import (
 	//"strconv"
 )
 
+// Definir un espacio de memoria de 1024 bytes
+    var memoriaUsuario = make([]byte, globals.ServerConfig.Memory_size)
+
 //crear lista de procesos
 	var procesos = make(map[int]*globals.Proceso)
 
