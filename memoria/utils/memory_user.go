@@ -10,13 +10,45 @@ import (
 	//"io"
 	//"os"
 	//"strconv"
+    "math"
 )
 
-// Definir un espacio de memoria de 1024 bytes
-    var memoriaUsuario = make([]byte, globals.ServerConfig.Memory_size)
+func InicializarMemoriaUsuario(){
+    globals.EspacioDeMemoria = make([]byte, globals.ServerConfig.Memory_size)
+}
 
-//crear lista de procesos
-	var procesos = make(map[int]*globals.Proceso)
+//Inicializa los marcos [0,1,2,3,4,5,....,n]
+func InicializarMemoria(){
+    cantidadMarcos:= globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size
+    
+    for i := 0; i < cantidadMarcos; i++ {
+		globals.MarcosLibres = append(globals.MarcosLibres, i)
+	}
+
+}
+
+func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPaginas {
+	tabla := make(globals.TablaPaginas, entradasPorNivel)
+
+	if cantNiveles > 1 {
+		for i := 0; i < entradasPorNivel; i++ {
+			tabla[i] = &globals.EntradaPagina{
+				Presente: true, // creamos todo como presente por ahora (podés ajustar luego)
+				Subtabla: CrearTablaJerarquica(cantNiveles -1, entradasPorNivel),
+			}
+		}
+	} else {
+		// Último nivel: inicializar sin subtabla
+		for i := 0; i < globals.ServerConfig.Entries_per_page; i++ {
+			tabla[i] = &globals.EntradaPagina{
+				Presente: false,
+				Marco:    -1, // sin asignar aún
+			}
+		}
+	}
+
+	return tabla
+}
 
 //------------Conexion con Kernel ---------
 
@@ -36,7 +68,8 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
 	//falta crear las estructuras del proceso que llegó de kernel.
     if(EspacioDisponible(proceso.TAMANIO)) {
 
-        err := crearEstructuraProceso(proceso)
+        err := IniciarProceso(proceso)
+
         if err != nil {
             slog.Error("Error al crear estructura del proceso", "error",err.Error())
             http.Error(peticion, "Error interno al asignar memoria", http.StatusInternalServerError)
@@ -83,11 +116,34 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
 
 func EspacioDisponible(tamanio int) (bool){
     //TODO: calcular el tamaño del proceso para alojarse en memoria
-    return true
+    return calcularCantPaginas(tamanio) <= len(globals.MarcosLibres)
+    //return true
 }
-/*
-func espacioDisponible(tamanio int) bool {
-    espacioLibre := ObtenerEspacioLibreMock() // Simulación de espacio libre disponible
-    return espacioLibre >= tamanio
+
+func calcularCantPaginas(tamanio int) (int){
+    cantidadPaginasNecesarias := int(math.Ceil(float64(tamanio) / float64(globals.ServerConfig.Page_size)))
+    //Calcular la cantidad de páginas que necesita el proceso
+	//pageSize := globals.ServerConfig.Page_size
+	//cantPaginas := (proceso.TAMANIO + pageSize - 1) / pageSize
+    return cantidadPaginasNecesarias
 }
-*/
+
+
+func AsignarMarco() (int, error) {
+	globals.MutexMarcos.Lock()
+	defer globals.MutexMarcos.Unlock()
+
+	if len(globals.MarcosLibres) == 0 {
+		return -1, fmt.Errorf("no hay marcos disponibles")
+	}
+	marco := globals.MarcosLibres[0]
+	globals.MarcosLibres = globals.MarcosLibres[1:]
+	return marco, nil
+}
+
+func LiberarMarco(marco int) {
+	globals.MutexMarcos.Lock()
+	defer globals.MutexMarcos.Unlock()
+
+	globals.MarcosLibres = append(globals.MarcosLibres, marco)
+}

@@ -14,26 +14,9 @@ import (
 ) 
 
 func RegistrarProceso(proceso *globals.Proceso) {
-    procesos[proceso.PID] = proceso
+    globals.Procesos[proceso.PID] = proceso
 }
 
-func crearEstructuraProceso(proceso globals.EspacioMemoriaProceso) error{
-	instrucciones, err := CargarPseudocodigo(proceso.PID, proceso.NOMBREARCHIVO)
-    if err != nil {
-        return fmt.Errorf("Error al cargar pseudocodigo para PID %d: %v", proceso.PID, err)
-    }
-
-	newProceso := &globals.Proceso{
-        PID:          proceso.PID,
-        TablaPaginas: nil ,//GenerarTablaPaginas(pid),
-        MemoriaUsada: nil, //make([]byte, tamanioMemoria),
-        Instrucciones: instrucciones,
-		//Estado:       "Activo", // Se agrega estado del proceso
-    }
-
-    RegistrarProceso(newProceso) // Guardamos el proceso en el sistema
-    return nil
-}
 
 func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
     
@@ -50,13 +33,13 @@ func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
 
 
 func ObtenerProceso(pid int) (*globals.Proceso, bool) {
-    proceso, existe := procesos[pid]
+    proceso, existe := globals.Procesos[pid]
     return proceso, existe
 }
 
 //-------------------comunicacion CPU
 func ObtenerInstruccion(pid int, pc int) (string, error) {
-    proceso, existe := procesos[pid]
+    proceso, existe := globals.Procesos[pid]
     if !existe {
         return "", fmt.Errorf("Proceso PID %d no encontrado", pid)
     }
@@ -71,53 +54,53 @@ func ObtenerInstruccion(pid int, pc int) (string, error) {
 //Iniciar proceso
 func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	//Leer el pseudocódigo desde el archivo
-	ruta := globals.ServerConfig.Scripts_path + proceso.NOMBREARCHIVO
-	contenido, err := os.ReadFile(ruta)
-	if err != nil {
-		return fmt.Errorf("error al leer archivo de pseudocódigo: %v", err)
-	}
-	instrucciones := strings.Split(strings.TrimSpace(string(contenido)), "\n")
+    instrucciones, err := CargarPseudocodigo(proceso.PID, proceso.NOMBREARCHIVO)
+    if err != nil {
+        return fmt.Errorf("Error al cargar pseudocodigo para PID %d: %v", proceso.PID, err)
+    }
 
 	//Calcular la cantidad de páginas que necesita el proceso
-	pageSize := globals.ServerConfig.Page_size
-	cantPaginas := (proceso.TAMANIO + pageSize - 1) / pageSize
+	cantPaginas:= calcularCantPaginas(proceso.TAMANIO)
 
-	//Verificar si hay marcos suficientes disponibles
-	marcosAsignados := []int{}
-	for i := 0; i < len(memoryUser.MarcosLibres) && len(marcosAsignados) < cantPaginas; i++ {
-		if memoryUser.MarcosLibres[i] {
-			marcosAsignados = append(marcosAsignados, i)
-		}
+	//Verificar si hay marcos suficientes disponibles y asiganarlos
+	marcosAsignados, err := validarYasignarMarcos(cantPaginas)
+	if err != nil {
+		return err
 	}
 
-	if len(marcosAsignados) < cantPaginas {
-		return fmt.Errorf("no hay suficiente memoria para el proceso PID %d", proceso.PID)
-	}
+    // Crear tabla jerárquica de páginas
+	tablaJerarquica := CrearTablaJerarquica(globals.ServerConfig.Number_of_levels, globals.ServerConfig.Entries_per_page)
 
-	//Asignar los marcos y crear la tabla de páginas
-	tablaPaginas := []globals.Pagina{}
-	for i, marco := range marcosAsignados {
-		memoryUser.MarcosLibres[marco] = false // marcar el marco como ocupado
-		tablaPaginas = append(tablaPaginas, globals.Pagina{
-			Numero:   i,
-			Marco:    marco,
-			Presente: true,
-		})
-	}
 
 	// Crear el proceso con toda la info necesaria
-	nuevoProceso := &globals.Proceso{
-		PID:           proceso.PID,
-		TablaPaginas:  tablaPaginas,
-		Instrucciones: instrucciones,
+	newProceso := &globals.Proceso{
+		PID:             proceso.PID,
+		TablaPaginas:    tablaJerarquica,
+		Instrucciones:   instrucciones,
+		Estado:          "activo", //proceso suspendido o des-suspendido
+		Metricas:        &globals.MetricasProceso{},
+		MarcosAsignados: marcosAsignados,
+		PaginasEnSwap:   make(map[int]int),
 	}
 
 	//Registrar el proceso en la memoria del sistema
-	memoryUser.Procesos[proceso.PID] = nuevoProceso
+    RegistrarProceso(newProceso) 
 
 	return nil
 }
 
+//asigna y verifica los marcos para el proceso
+func validarYasignarMarcos(cantPaginas int) ([]int, error) {
+	if len(globals.MarcosLibres) < cantPaginas {
+		return nil, fmt.Errorf("no hay marcos suficientes para alojar %d páginas", cantPaginas)
+	}
+
+	marcos := globals.MarcosLibres[:cantPaginas]
+	globals.MarcosLibres = globals.MarcosLibres[cantPaginas:] // los retiro de la lista
+	return marcos, nil
+}
+
+/* 
 //Finalizar proceso 
 func FinalizarProceso(pid int) error {
 	proceso, existe := memoryUser.Procesos[pid]
@@ -135,4 +118,4 @@ func FinalizarProceso(pid int) error {
 	// Eliminar el proceso del mapa
 	delete(memoryUser.Procesos, pid)
 	return nil
-}
+} */
