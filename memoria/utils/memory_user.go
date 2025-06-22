@@ -12,18 +12,6 @@ import (
 	//"strconv"
 )
 
-// Estructura general de la memoria del usuario
-type MemoriaUsuario struct {
-	Procesos     map[int]*globals.Proceso
-	MarcosLibres []bool
-}
-
-// Instancia única de MemoriaUsuario exportada
-var MemoryUser = MemoriaUsuario{
-	Procesos:     make(map[int]*globals.Proceso),
-	MarcosLibres: make([]bool, globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size),
-}
-
 // Definir un espacio de memoria de 1024 bytes
     var memoriaUsuario = make([]byte, globals.ServerConfig.Memory_size)
 
