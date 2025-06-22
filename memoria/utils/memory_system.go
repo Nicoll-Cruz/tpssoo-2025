@@ -25,10 +25,12 @@ func crearEstructuraProceso(proceso globals.EspacioMemoriaProceso) error{
 
 	newProceso := &globals.Proceso{
         PID:          proceso.PID,
-        TablaPaginas: nil ,//GenerarTablaPaginas(pid),
-        MemoriaUsada: nil, //make([]byte, tamanioMemoria),
+        TablaPaginas: CrearTablaJerarquica(globals.ServerConfig.Number_of_levels,globals.ServerConfig.Entries_per_page),
         Instrucciones: instrucciones,
-		//Estado:       "Activo", // Se agrega estado del proceso
+        Estado: "activo",
+        Metricas: &globals.MetricasProceso{},
+        MarcosAsignados: []int{},
+        PaginasEnSwap: make(map[int]int),
     }
 
     RegistrarProceso(newProceso) // Guardamos el proceso en el sistema

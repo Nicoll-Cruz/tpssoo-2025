@@ -10,16 +10,22 @@ import (
 	//"io"
 	//"os"
 	//"strconv"
+    "math"
 )
 
 func InicializarMemoriaUsuario(){
     globals.EspacioDeMemoria = make([]byte, globals.ServerConfig.Memory_size)
 }
 
-func CrearEsquemaMemoria(){
-    //me parece que hay que hacer uno por cada proceso y no una tabla jerarquica en comun entre los procesos
-    //CrearTablaJerarquica(globals.ServerConfig.Number_of_levels,globals.ServerConfig.Entries_per_page)
+func InicializarMemoria(){
+    cantidadMarcos:= globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size
+    
+    for i := 0; i < cantidadMarcos; i++ {
+		globals.MarcosLibres = append(globals.MarcosLibres, i)
+	}
+
 }
+
 func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPaginas {
 	tabla := make(globals.TablaPaginas, entradasPorNivel)
 
@@ -108,11 +114,28 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
 
 func EspacioDisponible(tamanio int) (bool){
     //TODO: calcular el tamaño del proceso para alojarse en memoria
-    return true
+    cantidadPaginasNecesarias := int(math.Ceil(float64(tamanio) / float64(globals.ServerConfig.Page_size)))
+    return cantidadPaginasNecesarias <= len(globals.MarcosLibres)
+    //return true
 }
-/*
-func espacioDisponible(tamanio int) bool {
-    espacioLibre := ObtenerEspacioLibreMock() // Simulación de espacio libre disponible
-    return espacioLibre >= tamanio
+
+
+
+func AsignarMarco() (int, error) {
+	globals.MutexMarcos.Lock()
+	defer globals.MutexMarcos.Unlock()
+
+	if len(globals.MarcosLibres) == 0 {
+		return -1, fmt.Errorf("no hay marcos disponibles")
+	}
+	marco := globals.MarcosLibres[0]
+	globals.MarcosLibres = globals.MarcosLibres[1:]
+	return marco, nil
 }
-*/
+
+func LiberarMarco(marco int) {
+	globals.MutexMarcos.Lock()
+	defer globals.MutexMarcos.Unlock()
+
+	globals.MarcosLibres = append(globals.MarcosLibres, marco)
+}

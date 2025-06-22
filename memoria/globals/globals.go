@@ -1,5 +1,7 @@
 package globals
 
+import "sync"
+
 type MemoriaConfig struct {
 	Port_memory      int    `json:"port_memory"` 
 	Memory_size      int    `json:"memory_size"`
@@ -37,11 +39,25 @@ type PedidoDeInstruccion struct{
 var Procesos = make(map[int]*Proceso)
 
 type Proceso struct {
-    PID         int            // Identificador único del proceso
-    TablaPaginas  []Pagina      // Tabla de páginas del proceso
-    MemoriaUsada  []byte        // Segmento en memoria principal asignado
-    Instrucciones []string 	// Guardamos todas las instrucciones aquí
+    PID         int            		// Identificador único del proceso
+    TablaPaginas  TablaPaginas      // Tabla de páginas del proceso
+    MarcosAsignados []int           // lista de marcos ocupados por este proceso
+    Instrucciones []string 			// Guardamos todas las instrucciones aquí
+	Estado string 					//marcar suspendido, activo, terminado
+	Metricas     *MetricasProceso   // accesos, swap, etc.
+	PaginasEnSwap map[int]int 		//llevar el control de página → offset en el archivo
 }
+type MetricasProceso struct {
+	AccesosAMemoria       int // Cantidad total de lecturas/escrituras exitosas
+	PageFaults            int // Veces que se pidió una página no presente
+	AccesosATablaPaginas  int // Total de accesos a entradas en la jerarquía
+	PaginasAsignadas      int // Cuántas páginas en memoria tiene actualmente
+	Escrituras            int // Cantidad de bytes escritos
+	Lecturas              int // Cantidad de bytes leídos
+	SwapIns               int // Páginas traídas desde SWAP
+	SwapOuts              int // Páginas enviadas a SWAP
+}
+
 
 type Pagina struct {
     Numero int        // Número de la página dentro del proceso
@@ -62,3 +78,8 @@ type EntradaPagina struct {
 
 type TablaPaginas []*EntradaPagina
 
+//Lista para saber los marcos libres u ocupadas
+var MarcosLibres []int // lista de índices de marcos libres
+
+//semaforos
+var MutexMarcos sync.Mutex

@@ -15,8 +15,7 @@ func main() {
 	general.ConfigurarLogger("memoria.log", globals.ServerConfig.Log_level)
 	
 	utils.InicializarMemoriaUsuario()
-
-	utils.CrearEsquemaMemoria()
+	utils.InicializarMemoria()
 
 	//	Crea un multiplexor HTTP para gestionar rutas
 	mux := http.NewServeMux()
