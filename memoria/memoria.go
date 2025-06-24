@@ -19,10 +19,12 @@ func main() {
 
 	//	Crea un multiplexor HTTP para gestionar rutas
 	mux := http.NewServeMux()
-	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
-	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
+	//mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
+	//mux.HandleFunc("/mensaje", utils.RecibirMensaje)
 	mux.HandleFunc("/memoriaDisponible", utils.VerificarMemoria)
-	mux.HandleFunc("/instruccion", utils.Instruccion)
+	mux.HandleFunc("/obtenerInstruccion", utils.ObtenerInstruccion)
+	mux.HandleFunc("/leer", utils.LeerEspacioUsuario)
+	mux.HandleFunc("/instruccion", utils.EscribirEspacioUsuario)
 
 	go func() {
 		//Iniciamos el servidor

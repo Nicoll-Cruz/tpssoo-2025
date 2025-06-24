@@ -14,7 +14,8 @@ import (
 	//"byte"
 )
 
-func Instruccion(w http.ResponseWriter, r *http.Request) {
+
+func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 	var pedido globals.PedidoDeInstruccion
 
 	// Decodificamos el JSON que envia la CPU
@@ -25,7 +26,7 @@ func Instruccion(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Buscamos las instrucciones del proceso en nuestra "memoria"
-	instruccion, err := ObtenerInstruccion(pedido.PID, pedido.PC)
+	instruccion, err := BuscarInstruccion(pedido.PID, pedido.PC)
 	if err != nil {
 		http.Error(w, "PID o PC invalido", http.StatusNotFound)
 		return
@@ -84,6 +85,62 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
+func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request){
+	var req struct {
+        PID             int `json:"pid"`
+        DireccionFisica int `json:"direccion_fisica"`
+        Tamanio         int `json:"tamanio"`
+    }
+
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+        http.Error(w, "Error de decodificación", http.StatusBadRequest)
+        return
+    }
+
+    contenido := leerMemoria(req.PID, req.DireccionFisica, req.Tamanio)
+
+    resp := map[string]string{"contenido": contenido}
+    json.NewEncoder(w).Encode(resp)
+
+}
+
+func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request){
+	var req struct {
+        PID             int    `json:"pid"`
+        DireccionFisica int    `json:"direccion_fisica"`
+        Contenido       string `json:"contenido"`
+    }
+
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+        http.Error(w, "Error de decodificación", http.StatusBadRequest)
+        return
+    }
+
+    err := escribirMemoria(req.PID, req.DireccionFisica, req.Contenido)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+
+    resp := map[string]string{"resultado": "OK"}
+    json.NewEncoder(w).Encode(resp)
+
+}
+
+func InicializarMemoriaUsuario(){
+    globals.EspacioDeMemoria = make([]byte, globals.ServerConfig.Memory_size)
+}
+
+//Inicializa los marcos [0,1,2,3,4,5,....,n]
+func InicializarMemoria(){
+    cantidadMarcos:= globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size
+    
+    for i := 0; i < cantidadMarcos; i++ {
+		globals.MarcosLibres = append(globals.MarcosLibres, i)
+	}
+
+}
+
 func IniciarServer(port int, mux *http.ServeMux) {
 	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
 	if err != nil {
@@ -106,3 +163,4 @@ func IniciarConfiguracion(filePath string) *globals.MemoriaConfig {
 
 	return config
 }
+

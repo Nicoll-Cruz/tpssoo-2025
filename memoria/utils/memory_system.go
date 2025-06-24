@@ -38,7 +38,7 @@ func ObtenerProceso(pid int) (*globals.Proceso, bool) {
 }
 
 //-------------------comunicacion CPU
-func ObtenerInstruccion(pid int, pc int) (string, error) {
+func BuscarInstruccion(pid int, pc int) (string, error) {
     proceso, existe := globals.Procesos[pid]
     if !existe {
         return "", fmt.Errorf("Proceso PID %d no encontrado", pid)
