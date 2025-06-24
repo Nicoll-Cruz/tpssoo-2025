@@ -83,3 +83,5 @@ var MarcosLibres []int // lista de índices de marcos libres
 
 //semaforos
 var MutexMarcos sync.Mutex
+var MutexProcesos sync.RWMutex
+var MutexMemoria sync.RWMutex

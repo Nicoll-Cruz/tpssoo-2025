@@ -13,20 +13,6 @@ import (
     "math"
 )
 
-func InicializarMemoriaUsuario(){
-    globals.EspacioDeMemoria = make([]byte, globals.ServerConfig.Memory_size)
-}
-
-//Inicializa los marcos [0,1,2,3,4,5,....,n]
-func InicializarMemoria(){
-    cantidadMarcos:= globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size
-    
-    for i := 0; i < cantidadMarcos; i++ {
-		globals.MarcosLibres = append(globals.MarcosLibres, i)
-	}
-
-}
-
 func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPaginas {
 	tabla := make(globals.TablaPaginas, entradasPorNivel)
 
