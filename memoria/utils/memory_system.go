@@ -100,22 +100,34 @@ func validarYasignarMarcos(cantPaginas int) ([]int, error) {
 	return marcos, nil
 }
 
-/* 
+
 //Finalizar proceso 
 func FinalizarProceso(pid int) error {
-	proceso, existe := memoryUser.Procesos[pid]
+	proceso, existe := globals.Procesos[pid]
 	if !existe {
 		return fmt.Errorf("no se encontró el proceso con PID %d", pid)
 	}
 
-	// Liberar marcos en memoria
+	//Liberamos todos los marcos
 	for _, pagina := range proceso.TablaPaginas {
-		if pagina.Presente && pagina.Marco >= 0 && pagina.Marco < len(memoryUser.MarcosLibres) {
-			memoryUser.MarcosLibres[pagina.Marco] = true
+		if pagina.Presente && pagina.Marco >= 0 {
+			// Volvemos a poner ese marco como libre
+			globals.MarcosLibres = append(globals.MarcosLibres, pagina.Marco)
 		}
 	}
+	 /*
+	slog.Info(fmt.Sprintf(
+		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+		proceso.PID,
+		proceso.Metricas.AccesosTP,
+		proceso.Metricas.InstruccionesSolicitadas,
+		proceso.Metricas.AccesosSwap,
+		len(proceso.MarcosAsignados),
+		proceso.Metricas.LecturasMemoria,
+		proceso.Metricas.EscritosMemoria,
+	))*/
 
 	// Eliminar el proceso del mapa
-	delete(memoryUser.Procesos, pid)
+	delete(globals.Procesos, pid)
 	return nil
-} */
+}
