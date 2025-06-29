@@ -1,34 +1,45 @@
 package utils
 
 import (
-	//"encoding/json"
-	//"net/http"
+	"encoding/json"
+	"net/http"
 	"fmt"
 	"log/slog"
 	"memoria/globals"
 
 	//"io"
 	"os"
-	//"strconv"
+	"strconv"
 	"errors"
 	"strings"
 )
 
-func RegistrarProceso(proceso *globals.Proceso) {
-	globals.Procesos[proceso.PID] = proceso
+func IniciarServer(port int, mux *http.ServeMux) {
+	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
+	if err != nil {
+		slog.Error("Error al Iniciar Servidor" + err.Error())
+		return
+	}
 }
 
-func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
+func IniciarConfiguracion(filePath string) *globals.MemoriaConfig {
+	var config *globals.MemoriaConfig
+	configFile, err := os.Open(filePath) // Abrimos el .json y lo guardamos en la variable "configFile".
 
-	//creamos ruta de archivo del proceso
-	rutaArchivo := globals.ServerConfig.Scripts_path + nombreArchivo
-	contenido, err := os.ReadFile(rutaArchivo)
 	if err != nil {
-		return nil, fmt.Errorf("Error al leer instrucciones para PID %d: %v", pid, err)
+		fmt.Println(err.Error())
 	}
+	defer configFile.Close() // Cerramos el archivo y liberamos los recursos.
 
-	instrucciones := strings.Split(string(contenido), "\n") // Dividimos por linea
-	return instrucciones, nil
+	jsonParser := json.NewDecoder(configFile) // Leemos y decodificamos datos .json.
+	jsonParser.Decode(&config)                // Decodifica y convierte los datos leidos del .json en la estructura definida para el manejo de configs.
+
+	return config
+}
+
+
+func RegistrarProceso(proceso *globals.Proceso) {
+	globals.Procesos[proceso.PID] = proceso
 }
 
 func ObtenerProceso(pid int) (*globals.Proceso, bool) {
@@ -59,12 +70,12 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	}
 
 	//Calcular la cantidad de páginas que necesita el proceso
-	cantPaginas := calcularCantPaginas(proceso.TAMANIO)
+	cantPaginas := CalcularCantFrame(proceso.TAMANIO)
 
 	//Verificar si hay marcos suficientes disponibles y asiganarlos
-	marcosAsignados, err := validarYasignarMarcos(cantPaginas)
+	marcosAsignados, err := AsignarMarcos(cantPaginas)
 	if err != nil {
-		return err
+		return fmt.Errorf("Error al asignar marcos para PID %d: %v", proceso.PID, err)
 	}
 
 	// Crear tabla jerárquica de páginas
@@ -75,10 +86,10 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 		PID:             proceso.PID,
 		TablaPaginas:    tablaJerarquica,
 		Instrucciones:   instrucciones,
-		Estado:          "activo", //proceso suspendido o des-suspendido
 		Metricas:        &globals.MetricasProceso{},
 		MarcosAsignados: marcosAsignados,
-		PaginasEnSwap:   make(map[int]int),
+		Estado:          "activo", //proceso suspendido o des-suspendido
+		PaginasEnSwap:   make(map[int]int), //usarlo para buscarlo en la swap
 	}
 
 	//Registrar el proceso en la memoria del sistema
@@ -90,15 +101,37 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	return nil
 }
 
-// asigna y verifica los marcos para el proceso
-func validarYasignarMarcos(cantPaginas int) ([]int, error) {
-	if len(globals.MarcosLibres) < cantPaginas {
-		return nil, fmt.Errorf("no hay marcos suficientes para alojar %d páginas", cantPaginas)
+//Leemos las instrucciones y las cargamos a un slide de string
+func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
+
+	//creamos ruta de archivo del proceso
+	rutaArchivo := globals.ServerConfig.Scripts_path + nombreArchivo
+	contenido, err := os.ReadFile(rutaArchivo)
+	if err != nil {
+		return nil, fmt.Errorf("Error al leer instrucciones para PID %d: %v", pid, err)
 	}
 
-	marcos := globals.MarcosLibres[:cantPaginas]
-	globals.MarcosLibres = globals.MarcosLibres[cantPaginas:] // los retiro de la lista
-	return marcos, nil
+	instrucciones := strings.Split(string(contenido), "\n") // Dividimos por linea
+	return instrucciones, nil
+}
+
+// asigna y verifica los marcos para el proceso
+func AsignarMarcos(cantPaginas int) ([]int, error) {
+	marcos := []int{}
+	contador := 0
+
+	for i := 0; i < len(globals.MarcosLibres); i++ {
+		if !globals.MarcosLibres[i] { // libre
+			globals.MarcosLibres[i] = true // lo marco como ocupado
+			marcos = append(marcos, i)
+			contador++
+			if contador == cantPaginas {
+				return marcos, nil // listo, tenemos lo necesario
+			}
+		}
+	}
+
+	return nil, fmt.Errorf("no hay marcos suficientes para alojar %d páginas", cantPaginas)
 }
 
 // Finalizar proceso
@@ -131,73 +164,3 @@ func FinalizarProceso(pid int) error {
 	delete(globals.Procesos, pid)
 	return nil
 }
-
-//Leer Memoria
-func leerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
-	proceso, existe := globals.Procesos[pid]
-	if !existe {
-		return nil, fmt.Errorf("proceso PID %d no existe", pid)
-	}
-
-	pageSize := globals.ServerConfig.Page_size
-	memoria := globals.EspacioDeMemoria
-
-	//Validación de rangos
-	if direccionFisica < 0 || tamanio <= 0 {
-		return nil, fmt.Errorf("dirección o cantidad inválida")
-	}
-	if (direccionFisica + tamanio) > len(memoria) {
-		return nil, fmt.Errorf("lectura excede tamaño de memoria")
-	}
-
-	//Validar que no cruza el límite de la página
-	paginaInicio := direccionFisica / pageSize
-	paginaFin := (direccionFisica + tamanio - 1) / pageSize
-	if paginaInicio != paginaFin {
-		return nil, fmt.Errorf("la lectura cruza el límite de una página")
-	}
-
-	//Realizar lectura
-	datos := memoria[direccionFisica : (direccionFisica + tamanio)]
-
-	//Actualizar métricas
-	proceso.Metricas.Lecturas += tamanio
-
-	return datos, nil
-}
-
-//Escribir Memoria
-func escribirMemoria(pid int, direccionFisica int, datos []byte) error {
-	proceso, existe := globals.Procesos[pid]
-	if !existe {
-		return fmt.Errorf("proceso PID %d no existe", pid)
-	}
-
-	pageSize := globals.ServerConfig.Page_size
-	memoria := globals.EspacioDeMemoria
-	
-
-	//Validar rango general
-	if (direccionFisica < 0) || len(datos) == 0 {
-		return fmt.Errorf("dirección o cantidad inválida")
-	}
-	if (direccionFisica + len(datos)) > len(memoria) {
-		return fmt.Errorf("la escritura excede el tamaño de memoria")
-	}
-
-	//Validar que no cruce de página
-	paginaInicio := direccionFisica / pageSize
-	paginaFin := (direccionFisica + len(datos) - 1) / pageSize
-	if paginaInicio != paginaFin {
-		return fmt.Errorf("la escritura cruza el límite de una página")
-	}
-
-	//Escribir en memoria
-	copy(memoria[direccionFisica: (direccionFisica + len(datos))], datos)
-
-	//Actualizar métricas
-	proceso.Metricas.Escrituras += len(datos)
-
-	return nil
-}
-

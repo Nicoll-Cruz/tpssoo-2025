@@ -1,25 +1,29 @@
 package utils
 
 import (
-	"encoding/json"
 	"fmt"
-	"log/slog"
 	"memoria/globals"
-	"net/http"
-	//"fmt"
-	//"io"
-	//"os"
-	//"strconv"
+
     "math"
 )
+//FALSE = LIBRE
+//TRUE = OCUPADO
+//Inicializa los marcos [false,false,false,3,4,5,....,n]
+func InicializarFrame(){
+    cantidadMarcos:= globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size
+    
+    for i := 0; i < cantidadMarcos; i++ {
+		globals.MarcosLibres = append(globals.MarcosLibres, false)
+	}
 
-func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPaginas {
+}
+
+func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) (globals.TablaPaginas){
 	tabla := make(globals.TablaPaginas, entradasPorNivel)
 
 	if cantNiveles > 1 {
 		for i := 0; i < entradasPorNivel; i++ {
 			tabla[i] = &globals.EntradaPagina{
-				Presente: true, // creamos todo como presente por ahora (podés ajustar luego)
 				Subtabla: CrearTablaJerarquica(cantNiveles -1, entradasPorNivel),
 			}
 		}
@@ -27,91 +31,33 @@ func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPagina
 		// Último nivel: inicializar sin subtabla
 		for i := 0; i < globals.ServerConfig.Entries_per_page; i++ {
 			tabla[i] = &globals.EntradaPagina{
-				Presente: false,
 				Marco:    -1, // sin asignar aún
 			}
 		}
 	}
-
 	return tabla
 }
 
-//------------Conexion con Kernel ---------
-
-//funcion donde kernel envia json y verifica si hay espacio libre o no 
-func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
-    var proceso globals.EspacioMemoriaProceso
-
-    // Decodificar el JSON recibido
-    err := json.NewDecoder(solicitud.Body).Decode(&proceso)
-    if err != nil {
-        slog.Error("Error al decodificar solicitud de memoria:" ,"error",err.Error())
-        http.Error(peticion, "Error al procesar solicitud", http.StatusBadRequest)
-        return
-    }
-
+func EspacioDisponible(tamanio int) bool {
+    frameNecesarias := CalcularCantFrame(tamanio)
     
-	//falta crear las estructuras del proceso que llegó de kernel.
-    if(EspacioDisponible(proceso.TAMANIO)) {
+    libres := 0
 
-        err := IniciarProceso(proceso)
-
-        if err != nil {
-            slog.Error("Error al crear estructura del proceso", "error",err.Error())
-            http.Error(peticion, "Error interno al asignar memoria", http.StatusInternalServerError)
-            return
+    for _, ocupado := range globals.MarcosLibres {
+        if !ocupado { // si está libre
+            libres++
+            if libres >= frameNecesarias {
+                return true // alcanza con los disponibles
+            }
         }
-
-        // Simulación de respuesta de memoria disponible
-        respuesta := globals.Respuesta{
-            Status: "OK", // Simulación de memoria siempre disponible
-        }
-        // Codificar y enviar respuesta
-        respJson, err := json.Marshal(respuesta)
-        if err != nil {
-            slog.Error("Error al codificar respuesta de memoria para PID:", "pid", proceso.PID)
-            http.Error(peticion, "Error al generar respuesta", http.StatusInternalServerError)
-            return
-        }
-
-        peticion.Header().Set("Content-Type", "application/json")
-        peticion.WriteHeader(http.StatusOK)
-        peticion.Write(respJson)
-
-        // Log obligatorio 
-        slog.Info(fmt.Sprintf("Creacion de Proceso: ## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
-    } else{
-        respuesta := globals.Respuesta{
-            Status: "ERROR", // Simulación de memoria siempre disponible
-        }
-        // Codificar y enviar respuesta
-        respJson, err := json.Marshal(respuesta)
-        if err != nil {
-            slog.Error("Error al codificar respuesta de memoria para PID:", "pid", proceso.PID)
-            http.Error(peticion, "Error al generar respuesta", http.StatusInternalServerError)
-            return
-        }
-
-        peticion.Header().Set("Content-Type", "application/json")
-        peticion.WriteHeader(http.StatusOK)
-        peticion.Write(respJson)
-
-        slog.Debug("No se pudo Asignar Memoria al proceso PID:", "pid", proceso.PID)
     }
+
+    return false // no hay suficientes
 }
 
-func EspacioDisponible(tamanio int) (bool){
-    //TODO: calcular el tamaño del proceso para alojarse en memoria
-    return calcularCantPaginas(tamanio) <= len(globals.MarcosLibres)
-    //return true
-}
-
-func calcularCantPaginas(tamanio int) (int){
-    cantidadPaginasNecesarias := int(math.Ceil(float64(tamanio) / float64(globals.ServerConfig.Page_size)))
-    //Calcular la cantidad de páginas que necesita el proceso
-	//pageSize := globals.ServerConfig.Page_size
-	//cantPaginas := (proceso.TAMANIO + pageSize - 1) / pageSize
-    return cantidadPaginasNecesarias
+func CalcularCantFrame(tamanio int) (int){
+    cantidadFrameNecesarias := int(math.Ceil(float64(tamanio) / float64(globals.ServerConfig.Page_size)))
+    return cantidadFrameNecesarias
 }
 
 

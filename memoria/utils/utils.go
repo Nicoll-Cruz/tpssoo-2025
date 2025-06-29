@@ -7,14 +7,84 @@ import (
 	"log/slog"
 	"memoria/globals"
 	"net/http"
-
-	//"io"
-	"os"
-	"strconv"
-	//"byte"
 )
 
+//funcion donde kernel envia json y verifica si hay espacio libre o no 
+func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
+    var proceso globals.EspacioMemoriaProceso
 
+    // Decodificar el JSON recibido
+    err := json.NewDecoder(solicitud.Body).Decode(&proceso)
+    if err != nil {
+        slog.Error("Error al decodificar solicitud de memoria:" ,"error",err.Error())
+        http.Error(peticion, "Error al procesar solicitud", http.StatusBadRequest)
+		return
+    }
+
+    //VERIFICA SI HAY CANTIDAD DE MARCOS LIBRES NECESARIOS PARA LA CANTIDAD DE PAGINAS QUE NECESITA EL PROCESO
+    if(EspacioDisponible(proceso.TAMANIO)) {
+
+        err := IniciarProceso(proceso)
+
+        if err != nil {
+            slog.Error("Error al crear estructura del proceso", "error",err.Error())
+            http.Error(peticion, "Error interno al asignar memoria", http.StatusInternalServerError)
+			
+			respuesta := globals.Respuesta{
+				Status: "ERROR", // Simulación de memoria siempre disponible
+			}
+			// Codificar y enviar respuesta
+			respJson, err := json.Marshal(respuesta)
+			if err != nil {
+				slog.Error("Error al codificar respuesta de memoria para PID:", "pid", proceso.PID)
+				http.Error(peticion, "Error al generar respuesta", http.StatusInternalServerError)
+				return
+			}
+	
+			peticion.Header().Set("Content-Type", "application/json")
+			peticion.WriteHeader(http.StatusOK)
+			peticion.Write(respJson)
+        }
+
+        // Simulación de respuesta de memoria disponible
+        respuesta := globals.Respuesta{
+            Status: "OK", // Simulación de memoria siempre disponible
+        }
+        // Codificar y enviar respuesta
+        respJson, err := json.Marshal(respuesta)
+        if err != nil {
+            slog.Error("Error al codificar respuesta de memoria para PID:", "pid", proceso.PID)
+            http.Error(peticion, "Error al generar respuesta", http.StatusInternalServerError)
+            return
+        }
+
+        peticion.Header().Set("Content-Type", "application/json")
+        peticion.WriteHeader(http.StatusOK)
+        peticion.Write(respJson)
+
+        // Log obligatorio 
+        slog.Info(fmt.Sprintf("Creacion de Proceso: ## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
+    } else{
+        respuesta := globals.Respuesta{
+            Status: "ERROR", // Simulación de memoria siempre disponible
+        }
+        // Codificar y enviar respuesta
+        respJson, err := json.Marshal(respuesta)
+        if err != nil {
+            slog.Error("Error al codificar respuesta de memoria para PID:", "pid", proceso.PID)
+            http.Error(peticion, "Error al generar respuesta", http.StatusInternalServerError)
+            return
+        }
+
+        peticion.Header().Set("Content-Type", "application/json")
+        peticion.WriteHeader(http.StatusOK)
+        peticion.Write(respJson)
+
+        slog.Debug("No se pudo Asignar Memoria al proceso PID:", "pid", proceso.PID)
+    }
+}
+
+//Devuelve como respuesta un string
 func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 	var pedido globals.PedidoDeInstruccion
 
@@ -85,38 +155,34 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
-func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request){
-	var req struct {
-        PID             int `json:"pid"`
-        DireccionFisica int `json:"direccion_fisica"`
-        Tamanio         int `json:"tamanio"`
-    }
+func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
+	var lectura globals.LecturaMemoria
 
-    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-        http.Error(w, "Error de decodificación", http.StatusBadRequest)
-        return
-    }
+	if err := json.NewDecoder(r.Body).Decode(&lectura); 
+	err != nil {
+		http.Error(w, "Error de decodificación", http.StatusBadRequest)
+		return
+	}
 
-    contenido := leerMemoria(req.PID, req.DireccionFisica, req.Tamanio)
+	contenido, err := LeerMemoria(lectura.PID, lectura.DireccionFisica, lectura.Tamanio)
+	if err != nil{
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 
-    resp := map[string]string{"contenido": contenido}
-    json.NewEncoder(w).Encode(resp)
-
+	w.WriteHeader(http.StatusOK)
+	w.Write(contenido)
 }
 
 func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request){
-	var req struct {
-        PID             int    `json:"pid"`
-        DireccionFisica int    `json:"direccion_fisica"`
-        Contenido       string `json:"contenido"`
-    }
+	
 
     if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
         http.Error(w, "Error de decodificación", http.StatusBadRequest)
         return
     }
 
-    err := escribirMemoria(req.PID, req.DireccionFisica, req.Contenido)
+    err := EscribirMemoria(req.PID, req.DireccionFisica, req.Contenido)
     if err != nil {
         http.Error(w, err.Error(), http.StatusInternalServerError)
         return
@@ -127,40 +193,5 @@ func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request){
 
 }
 
-func InicializarMemoriaUsuario(){
-    globals.EspacioDeMemoria = make([]byte, globals.ServerConfig.Memory_size)
-}
 
-//Inicializa los marcos [0,1,2,3,4,5,....,n]
-func InicializarMemoria(){
-    cantidadMarcos:= globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size
-    
-    for i := 0; i < cantidadMarcos; i++ {
-		globals.MarcosLibres = append(globals.MarcosLibres, i)
-	}
-
-}
-
-func IniciarServer(port int, mux *http.ServeMux) {
-	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
-	if err != nil {
-		slog.Error("Error al Iniciar Servidor" + err.Error())
-		return
-	}
-}
-
-func IniciarConfiguracion(filePath string) *globals.MemoriaConfig {
-	var config *globals.MemoriaConfig
-	configFile, err := os.Open(filePath) // Abrimos el .json y lo guardamos en la variable "configFile".
-
-	if err != nil {
-		fmt.Println(err.Error())
-	}
-	defer configFile.Close() // Cerramos el archivo y liberamos los recursos.
-
-	jsonParser := json.NewDecoder(configFile) // Leemos y decodificamos datos .json.
-	jsonParser.Decode(&config)                // Decodifica y convierte los datos leidos del .json en la estructura definida para el manejo de configs.
-
-	return config
-}
 
