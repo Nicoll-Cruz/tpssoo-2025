@@ -133,3 +133,4 @@ func LiberarMarco(marco int) {
 
 	globals.MarcosLibres = append(globals.MarcosLibres, marco)
 }
+

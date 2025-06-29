@@ -48,14 +48,13 @@ type Proceso struct {
 	PaginasEnSwap map[int]int 		//llevar el control de página → offset en el archivo
 }
 type MetricasProceso struct {
-	AccesosAMemoria       int // Cantidad total de lecturas/escrituras exitosas
-	PageFaults            int // Veces que se pidió una página no presente
 	AccesosATablaPaginas  int // Total de accesos a entradas en la jerarquía
-	PaginasAsignadas      int // Cuántas páginas en memoria tiene actualmente
-	Escrituras            int // Cantidad de bytes escritos
-	Lecturas              int // Cantidad de bytes leídos
-	SwapIns               int // Páginas traídas desde SWAP
-	SwapOuts              int // Páginas enviadas a SWAP
+	CantidadInstrucciones int //
+	CantidadBajadasSwap   int
+	CantidadSubidadMP     int // Cantidad total de lecturas/escrituras exitosas
+	Escrituras            int // Cantidad de escrituras en memoria
+	Lecturas              int // Cantidad de lecturas
+	PageFaults            int // Veces que se pidió una página no presente
 }
 
 
