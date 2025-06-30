@@ -1,12 +1,38 @@
 package utils
 
 import (
-	//"net/http"
+	//"bytes"
 	"cpu/globals"
+	"encoding/json"
+	"fmt"
+
+	//"io"
+	"log/slog"
+	"net/http"
+	"strconv"
 )
 
-// Función que simula consultar al Kernel si hay una interrupción para este proceso
-// Por ahora devuelve siempre false
 func CheckInterrupt(p globals.Proceso) bool {
-	return false
+	ip := globals.ClientConfig.Ip_kernel
+	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
+	url := fmt.Sprintf("http://%s:%s/interrupt?pid=%d", ip, port, p.PID)
+
+	resp, err := http.Get(url)
+	if err != nil {
+		slog.Error("Error al consultar interrupción al Kernel", "error", err)
+		return false
+	}
+	defer resp.Body.Close()
+
+	var resultado struct {
+		HayInterrupcion bool `json:"interrupcion"`
+	}
+
+	err = json.NewDecoder(resp.Body).Decode(&resultado)
+	if err != nil {
+		slog.Error("Error al decodificar respuesta de interrupción", "error", err)
+		return false
+	}
+
+	return resultado.HayInterrupcion
 }
