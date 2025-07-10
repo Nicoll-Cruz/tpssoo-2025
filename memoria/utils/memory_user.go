@@ -1,7 +1,7 @@
 package utils
 
 import (
-	"fmt"
+	//"fmt"
 	"memoria/globals"
 
     "math"
@@ -32,6 +32,7 @@ func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) (globals.TablaPagin
 		for i := 0; i < globals.ServerConfig.Entries_per_page; i++ {
 			tabla[i] = &globals.EntradaPagina{
 				Marco:    -1, // sin asignar aún
+				Presente: false,
 			}
 		}
 	}
@@ -60,23 +61,25 @@ func CalcularCantFrame(tamanio int) (int){
     return cantidadFrameNecesarias
 }
 
-
-func AsignarMarco() (int, error) {
-	globals.MutexMarcos.Lock()
-	defer globals.MutexMarcos.Unlock()
-
-	if len(globals.MarcosLibres) == 0 {
-		return -1, fmt.Errorf("no hay marcos disponibles")
-	}
-	marco := globals.MarcosLibres[0]
-	globals.MarcosLibres = globals.MarcosLibres[1:]
-	return marco, nil
-}
-
-func LiberarMarco(marco int) {
+/* func LiberarMarco(marco int) {
 	globals.MutexMarcos.Lock()
 	defer globals.MutexMarcos.Unlock()
 
 	globals.MarcosLibres = append(globals.MarcosLibres, marco)
-}
+} */
+func LiberarMarcosBitmap(tabla []*globals.EntradaPagina) {
+	for _, entrada := range tabla {
+		if entrada == nil {
+			continue
+		}
 
+		if entrada.Subtabla != nil {
+			LiberarMarcosBitmap(entrada.Subtabla)
+			continue
+		}
+
+		if entrada.Presente && entrada.Marco >= 0 {
+			globals.MarcosLibres[entrada.Marco] = false //se marca como libre
+		}
+	}
+}

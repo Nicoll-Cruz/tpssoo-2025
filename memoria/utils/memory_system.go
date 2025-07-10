@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"memoria/globals"
 
-	//"io"
 	"os"
 	"strconv"
 	"errors"
@@ -115,6 +114,17 @@ func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
 	return instrucciones, nil
 }
 
+/* func AsignarMarco() (int, error) {
+	globals.MutexMarcos.Lock()
+	defer globals.MutexMarcos.Unlock()
+
+	if len(globals.MarcosLibres) == 0 {
+		return -1, fmt.Errorf("no hay marcos disponibles")
+	}
+	marco := globals.MarcosLibres[0]
+	globals.MarcosLibres = globals.MarcosLibres[1:]
+	return marco, nil
+} */
 // asigna y verifica los marcos para el proceso
 func AsignarMarcos(cantPaginas int) ([]int, error) {
 	marcos := []int{}
@@ -134,7 +144,7 @@ func AsignarMarcos(cantPaginas int) ([]int, error) {
 	return nil, fmt.Errorf("no hay marcos suficientes para alojar %d páginas", cantPaginas)
 }
 
-// Finalizar proceso
+/* // Finalizar proceso
 func FinalizarProceso(pid int) error {
 	proceso, existe := globals.Procesos[pid]
 	if !existe {
@@ -148,6 +158,31 @@ func FinalizarProceso(pid int) error {
 			globals.MarcosLibres = append(globals.MarcosLibres, pagina.Marco)
 		}
 	}
+
+	slog.Info(fmt.Sprintf(
+		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+		proceso.PID,
+		proceso.Metricas.AccesosATablaPaginas,
+		proceso.Metricas.CantidadInstrucciones,
+		proceso.Metricas.CantidadBajadasSwap,
+		proceso.Metricas.CantidadSubidadMP,
+		proceso.Metricas.Lecturas,
+		proceso.Metricas.Escrituras,
+	))
+
+	// Eliminar el proceso del mapa
+	delete(globals.Procesos, pid)
+	return nil
+} */
+
+func EliminarProceso(pid int) error {
+	proceso, existe := globals.Procesos[pid]
+	if !existe {
+		return fmt.Errorf("no se encontró el proceso con PID %d", pid)
+	}
+
+	//Liberar los marcos ocupados por el proceso
+	LiberarMarcosBitmap(proceso.TablaPaginas)
 
 	slog.Info(fmt.Sprintf(
 		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",

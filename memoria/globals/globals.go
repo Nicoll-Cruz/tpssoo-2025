@@ -36,6 +36,17 @@ type PedidoDeInstruccion struct{
 	PC int `json:"pc"` 
 }
 
+type SolicitudMarco struct{
+	PID      int   `json:"pid"`
+	Entradas []int `json:"entradas"` // índices por nivel
+}
+
+type RespuestaMarco struct {
+	Marco    int  `json:"marco"`
+	Presente bool `json:"presente"`
+	Error    string `json:"error"`
+}
+
 //lista de procesos
 var Procesos = make(map[int]*Proceso)
 
@@ -71,7 +82,9 @@ var EspacioDeMemoria []byte
 
 //esquema de memoria jerárquica
 type EntradaPagina struct {
-	Marco     int           // Solo en el último nivel
+	Marco     int           // Solo en el último nivel, ubicación en memoria física (-1 si está en SWAP)
+	Presente bool			// Indica si está en memoria principal o en SWAP
+	Modificado bool			// Indica si la página fue escrita (modificada) mientras estuvo cargada en la CPU
 	Subtabla  TablaPaginas  // Solo en niveles intermedios
 }
 

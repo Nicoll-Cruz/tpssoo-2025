@@ -41,7 +41,7 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	datos := memoria[direccionFisica : (direccionFisica + tamanio)]
 
 	//Actualizar métricas
-	proceso.Metricas.Lecturas += tamanio
+	proceso.Metricas.Lecturas ++
 
 	return datos, nil
 }
@@ -50,7 +50,7 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 func EscribirMemoria(pid int, direccionFisica int, datos string) error {
 	proceso, existe := globals.Procesos[pid]
 	if !existe {
-		return fmt.Errorf("proceso PID %d no encontrado")
+		return fmt.Errorf("proceso PID %d no encontrado",pid)
 	}
 
 	//pageSize := globals.ServerConfig.Page_size
@@ -68,19 +68,11 @@ func EscribirMemoria(pid int, direccionFisica int, datos string) error {
 		return fmt.Errorf("la escritura excede el limite de memoria")
 	}
 
-	/*
-	// Validar limite de pagina 
-	paginaInicio := direccionFisica / pageSize
-	paginaFin := (direccionFisica + tamanioDatos - 1) / pageSize
-	if paginaInicio != paginaFin {
-		return fmt.Errorf("la escritura esta el limite de una pagina")
-	}*/
-
 	// Escribir en memoria
 	copy(memoriaUsuario[direccionFisica:], bytesDatos)
 
 	// Actualizar metrica
-	proceso.Metricas.Escrituras += tamanioDatos
+	proceso.Metricas.Escrituras ++
 
 	slog.Info(fmt.Sprintf(
 		"## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",
