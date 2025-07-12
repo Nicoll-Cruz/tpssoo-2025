@@ -24,24 +24,29 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 
 	//Validacion de rangos
 	if direccionFisica < 0 || tamanio <= 0 {
-		return nil, fmt.Errorf("dirección o cantidad inválida")
+		return nil, fmt.Errorf("direccion o cantidad invalida")
 	}
 	if (direccionFisica + tamanio) > len(memoria) {
-		return nil, fmt.Errorf("lectura excede tamaño de memoria")
+		return nil, fmt.Errorf("lectura excede tamanio de memoria")
 	}
 
 	//Validar que no cruza el límite de la página
 	paginaInicio := direccionFisica / pageSize
 	paginaFin := (direccionFisica + tamanio - 1) / pageSize
 	if paginaInicio != paginaFin {
-		return nil, fmt.Errorf("la lectura cruza el límite de una página")
+		return nil, fmt.Errorf("la lectura cruza el limite de una pagina")
 	}
+
+	// Retardo de acceso
+	//time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
 	//Realizar lectura
 	datos := memoria[direccionFisica : (direccionFisica + tamanio)]
 
 	//Actualizar métricas
-	proceso.Metricas.Lecturas ++
+	proceso.Metricas.Lecturas++
+
+	slog.Info(fmt.Sprintf("## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccionFisica, tamanio))
 
 	return datos, nil
 }
@@ -60,26 +65,22 @@ func EscribirMemoria(pid int, direccionFisica int, datos string) error {
 	bytesDatos := []byte(datos)
 	tamanioDatos := len(bytesDatos)
 
-	// Retardo de acceso
-	//time.Sleep(time.Millisecond * time.Duration(retardo))
-
 	// Validar que no se salga del rango de memoria
 	if (direccionFisica + tamanioDatos ) > len(memoriaUsuario) {
 		return fmt.Errorf("la escritura excede el limite de memoria")
 	}
 
+	// Retardo de acceso
+	//time.Sleep(time.Millisecond * time.Duration(retardo))
+	//time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
+
 	// Escribir en memoria
 	copy(memoriaUsuario[direccionFisica:], bytesDatos)
 
 	// Actualizar metrica
-	proceso.Metricas.Escrituras ++
+	proceso.Metricas.Escrituras++
 
-	slog.Info(fmt.Sprintf(
-		"## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",
-		pid,
-		direccionFisica,
-		tamanioDatos,
-	))
+	slog.Info(fmt.Sprintf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",pid,direccionFisica,tamanioDatos))
 	
 	return nil
 }

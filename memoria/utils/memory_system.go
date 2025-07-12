@@ -60,6 +60,20 @@ func BuscarInstruccion(pid int, pc int) (string, error) {
 	return "", errors.New("No hay mas instrucciones disponibles")
 }
 
+//Leemos las instrucciones y las cargamos a un slide de string
+func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
+
+	//creamos ruta de archivo del proceso
+	rutaArchivo := globals.ServerConfig.Scripts_path + nombreArchivo
+	contenido, err := os.ReadFile(rutaArchivo)
+	if err != nil {
+		return nil, fmt.Errorf("Error al leer instrucciones para PID %d: %v", pid, err)
+	}
+
+	instrucciones := strings.Split(string(contenido), "\n") // Dividimos por linea
+	return instrucciones, nil
+}
+
 // Iniciar proceso
 func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	//Leer el pseudocódigo desde el archivo
@@ -72,7 +86,7 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	cantPaginas := CalcularCantFrame(proceso.TAMANIO)
 
 	//Verificar si hay marcos suficientes disponibles y asiganarlos
-	marcosAsignados, err := AsignarMarcos(cantPaginas)
+	marcosAsignados, err := AsignarFrame(cantPaginas)
 	if err != nil {
 		return fmt.Errorf("Error al asignar marcos para PID %d: %v", proceso.PID, err)
 	}
@@ -98,50 +112,6 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	slog.Info(fmt.Sprintf("## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
 
 	return nil
-}
-
-//Leemos las instrucciones y las cargamos a un slide de string
-func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
-
-	//creamos ruta de archivo del proceso
-	rutaArchivo := globals.ServerConfig.Scripts_path + nombreArchivo
-	contenido, err := os.ReadFile(rutaArchivo)
-	if err != nil {
-		return nil, fmt.Errorf("Error al leer instrucciones para PID %d: %v", pid, err)
-	}
-
-	instrucciones := strings.Split(string(contenido), "\n") // Dividimos por linea
-	return instrucciones, nil
-}
-
-/* func AsignarMarco() (int, error) {
-	globals.MutexMarcos.Lock()
-	defer globals.MutexMarcos.Unlock()
-
-	if len(globals.MarcosLibres) == 0 {
-		return -1, fmt.Errorf("no hay marcos disponibles")
-	}
-	marco := globals.MarcosLibres[0]
-	globals.MarcosLibres = globals.MarcosLibres[1:]
-	return marco, nil
-} */
-// asigna y verifica los marcos para el proceso
-func AsignarMarcos(cantPaginas int) ([]int, error) {
-	marcos := []int{}
-	contador := 0
-
-	for i := 0; i < len(globals.MarcosLibres); i++ {
-		if !globals.MarcosLibres[i] { // libre
-			globals.MarcosLibres[i] = true // lo marco como ocupado
-			marcos = append(marcos, i)
-			contador++
-			if contador == cantPaginas {
-				return marcos, nil // listo, tenemos lo necesario
-			}
-		}
-	}
-
-	return nil, fmt.Errorf("no hay marcos suficientes para alojar %d páginas", cantPaginas)
 }
 
 /* // Finalizar proceso
@@ -182,7 +152,7 @@ func EliminarProceso(pid int) error {
 	}
 
 	//Liberar los marcos ocupados por el proceso
-	LiberarMarcosBitmap(proceso.TablaPaginas)
+	LiberarFramesBitmap(proceso.TablaPaginas)
 
 	slog.Info(fmt.Sprintf(
 		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",

@@ -164,7 +164,6 @@ func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
 }
-
 func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudMarco
 
@@ -173,94 +172,52 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	proceso, ok := globals.Procesos[req.PID]
-	if !ok {
-		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: fmt.Sprintf("PID %d no existe", req.PID)})
+	entradaFinal, err := AccederJerarquia(req.PID, req.Entradas)
+	if err != nil {
+		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: err.Error()})
 		return
 	}
 
-	actual := proceso.TablaPaginas
-	for i, indice := range req.Entradas {
-		if indice < 0 || indice >= len(actual) {
-			json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: fmt.Sprintf("Índice %d fuera de rango en nivel %d", indice, i+1)})
+	proceso := globals.Procesos[req.PID]
+
+	// Último nivel
+	if !entradaFinal.Presente {
+		if len(proceso.MarcosAsignados) == 0 {
+			json.NewEncoder(w).Encode(globals.RespuestaMarco{
+				Error: "Sin marcos disponibles para asignar",
+			})
 			return
 		}
 
-		entrada := actual[indice]
-		proceso.Metricas.AccesosATablaPaginas++ // cuenta por cada nivel
+		marco := proceso.MarcosAsignados[0]
+		proceso.MarcosAsignados = proceso.MarcosAsignados[1:]
 
-		if entrada == nil {
-			json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: fmt.Sprintf("Entrada no inicializada en nivel %d", i+1)})
-			return
-		}
+		entradaFinal.Marco = marco
+		entradaFinal.Presente = true
+		entradaFinal.Modificado = false
 
-		if i == len(req.Entradas)-1 {
-			// Último nivel
-			if !entrada.Presente {
-				if len(proceso.MarcosAsignados) == 0 {
-					json.NewEncoder(w).Encode(globals.RespuestaMarco{
-						Error: "Sin marcos disponibles para asignar",
-					})
-					return
-				}
+		slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página asignada - Marco: %d", req.PID, marco))
 
-				marco := proceso.MarcosAsignados[0]
-				proceso.MarcosAsignados = proceso.MarcosAsignados[1:]
-
-				entrada.Marco = marco
-				entrada.Presente = true
-				entrada.Modificado = false
-
-				slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página asignada - Marco: %d", req.PID, marco))
-
-				//codificamos y enviamos
-				respuesta := globals.RespuestaMarco{
-					Marco:    entrada.Marco,
-					Presente: true,
-				}
-				
-				respJson, err := json.Marshal(respuesta)
-				if err != nil {
-					slog.Error(fmt.Sprintf("Error al serializar respuesta de marco presente: %v", err))
-					http.Error(w, "Error interno al codificar respuesta", http.StatusInternalServerError)
-					return
-				}
-				
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusOK)
-				w.Write(respJson)
-				return
-			}
-
-			// Ya estaba presente
-			slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página ya presente - Marco: %d", req.PID, entrada.Marco))
-
-			respuesta := globals.RespuestaMarco{
-				Marco:    entrada.Marco,
-				Presente: true,
-			}
-			
-			respJson, err := json.Marshal(respuesta)
-			if err != nil {
-				slog.Error(fmt.Sprintf("Error al serializar respuesta de marco presente: %v", err))
-				http.Error(w, "Error interno al codificar respuesta", http.StatusInternalServerError)
-				return
-			}
-			
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusOK)
-			w.Write(respJson)
-			return
-		}
-
-		if entrada.Subtabla == nil {
-			json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: fmt.Sprintf("Subtabla vacía en nivel %d", i+1)})
-			return
-		}
-
-		actual = entrada.Subtabla
+	} else {
+		slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página ya presente - Marco: %d", req.PID, entradaFinal.Marco))
 	}
+
+	respuesta := globals.RespuestaMarco{
+		Marco:    entradaFinal.Marco,
+		Presente: true,
+	}
+	respJson, err := json.Marshal(respuesta)
+	if err != nil {
+		slog.Error(fmt.Sprintf("Error al serializar respuesta de marco presente: %v", err))
+		http.Error(w, "Error interno al codificar respuesta", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(respJson)
 }
+
 //finaliza el proceso
 func FinalizarProceso(w http.ResponseWriter, r *http.Request){
 
