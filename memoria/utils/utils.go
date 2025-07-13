@@ -102,6 +102,9 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	proceso := globals.Procesos[pedido.PID]
+	proceso.Metricas.CantidadInstrucciones++ 
+
 	// Codificar y enviar respuesta
 	respJson, err := json.Marshal(instruccion)
 	if err != nil {
