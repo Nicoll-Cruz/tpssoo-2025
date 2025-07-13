@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"memoria/globals"
+	"time"
 )
 
 func InicializarMemoriaUsuario(){
@@ -38,7 +39,7 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	}
 
 	// Retardo de acceso
-	//time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
+	time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
 	//Realizar lectura
 	datos := memoria[direccionFisica : (direccionFisica + tamanio)]
@@ -71,8 +72,7 @@ func EscribirMemoria(pid int, direccionFisica int, datos string) error {
 	}
 
 	// Retardo de acceso
-	//time.Sleep(time.Millisecond * time.Duration(retardo))
-	//time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
+	time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
 	// Escribir en memoria
 	copy(memoriaUsuario[direccionFisica:], bytesDatos)

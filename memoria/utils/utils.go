@@ -9,6 +9,31 @@ import (
 	"net/http"
 )
 
+func ConfigMemoria(w http.ResponseWriter, r *http.Request){
+	var mensaje string
+	err := json.NewDecoder(r.Body).Decode(&mensaje)
+	if err != nil {
+		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
+		return
+	}
+
+	slog.Info(fmt.Sprintf("Handshake recibido desde CPU: %s", mensaje))
+
+	respuesta := struct {
+		TAM_PAGINA          int `json:"tam_pagina"`
+		CANT_ENTRADAS_TABLA int `json:"cant_entredas_tabla"`
+	}{
+		TAM_PAGINA:          globals.ServerConfig.Page_size,
+		CANT_ENTRADAS_TABLA: globals.ServerConfig.Entries_per_page,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(respuesta)
+
+	slog.Info("CPU conectada - Enviando parámetros de memoria")
+}
+
 //funcion donde kernel envia json y verifica si hay espacio libre o no 
 func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
     var proceso globals.EspacioMemoriaProceso
@@ -17,7 +42,7 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
     err := json.NewDecoder(solicitud.Body).Decode(&proceso)
     if err != nil {
         slog.Error("Error al decodificar solicitud de memoria:" ,"error",err.Error())
-        http.Error(peticion, "Error al procesar solicitud", http.StatusBadRequest)
+        http.Error(peticion, "Solicitud Invalida", http.StatusBadRequest)
 		return
     }
 
@@ -46,9 +71,9 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
 			peticion.Write(respJson)
         }
 
-        // Simulación de respuesta de memoria disponible
+        // Simulacion de respuesta de memoria disponible
         respuesta := globals.Respuesta{
-            Status: "OK", // Simulación de memoria siempre disponible
+            Status: "OK", // Simulacion de memoria siempre disponible
         }
         // Codificar y enviar respuesta
         respJson, err := json.Marshal(respuesta)
@@ -91,7 +116,7 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 	// Decodificamos el JSON que envia la CPU
 	err := json.NewDecoder(r.Body).Decode(&pedido)
 	if err != nil {
-		http.Error(w, "JSON invalido", http.StatusBadRequest)
+		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
 		return
 	}
 
@@ -115,7 +140,7 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 	// Devolvemos la instruccion como JSON
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write(respJson) // Enviamos la instrucción
+	w.Write(respJson) // Enviamos la instruccion
 
 	// Log obligatorio
 	slog.Info(fmt.Sprintf("Obtener instruccion: ## PID:%d PC: %d -> Instruccion:%s", pedido.PID, pedido.PC, instruccion))
@@ -127,7 +152,7 @@ func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&lectura); 
 	err != nil {
-		http.Error(w, "Error de decodificación", http.StatusBadRequest)
+		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
 		return
 	}
 
@@ -146,13 +171,13 @@ func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		slog.Warn(fmt.Sprintf("Error al decodificar solicitud de escritura: %v", err))
-		http.Error(w, "Solicitud mal formada", http.StatusBadRequest)
+		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
 		return
 	}
 
 	//Validar campos
 	if req.PID < 0 || req.DireccionFisica < 0 || req.Datos == "" {
-		http.Error(w, "Campos inválidos en la solicitud", http.StatusBadRequest)
+		http.Error(w, "Campos invalidos en la solicitud", http.StatusBadRequest)
 		return
 	}
 
@@ -171,11 +196,11 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudMarco
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Error en request", http.StatusBadRequest)
+		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
 		return
 	}
 
-	entradaFinal, err := AccederJerarquia(req.PID, req.Entradas)
+	entradaFinal, err := AccederTablaPagina(req.PID, req.Entradas)
 	if err != nil {
 		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: err.Error()})
 		return
@@ -199,10 +224,10 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		entradaFinal.Presente = true
 		entradaFinal.Modificado = false
 
-		slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página asignada - Marco: %d", req.PID, marco))
+		slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Pagina asignada - Marco: %d", req.PID, marco))
 
 	} else {
-		slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página ya presente - Marco: %d", req.PID, entradaFinal.Marco))
+		slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Pagina ya presente - Marco: %d", req.PID, entradaFinal.Marco))
 	}
 
 	respuesta := globals.RespuestaMarco{
@@ -222,16 +247,67 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 }
 
 //finaliza el proceso
-func FinalizarProceso(w http.ResponseWriter, r *http.Request){
+func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
+	var req globals.SolicitudFinalizarProceso
 
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
+		return
+	}
+
+	err := EliminarProceso(req.PID)
+	if err != nil {
+		slog.Error(fmt.Sprintf("Error al finalizar proceso %d: %v", req.PID, err))
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("OK"))
 }
 
-func SuspenderProceso(w http.ResponseWriter, r *http.Request){
+func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
+    var req globals.SolicitudFinalizarProceso // o una struct especofica si preferis
 
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+        http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
+        return
+    }
+
+    err := Suspender(req.PID)
+    if err != nil {
+        slog.Error(fmt.Sprintf("Error al suspender proceso %d: %v", req.PID, err))
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+
+    w.WriteHeader(http.StatusOK)
+    w.Write([]byte("OK"))
 }
 
 func DesuspenderProceso(w http.ResponseWriter, r *http.Request){
 
+}
+
+func MemoryDump(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		PID int `json:"pid"`
+	}
+	
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Solicitud invalida", http.StatusBadRequest)
+		return
+	}
+
+	slog.Info(fmt.Sprintf("## PID: %d - Memory Dump solicitado",req.PID))
+
+	if err := crearArchivoMemoryDump(req.PID); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("OK"))
 }
 
 /* func RecibirPaquetes(respuesta http.ResponseWriter, solicitud *http.Request) {

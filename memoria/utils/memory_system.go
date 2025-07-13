@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"memoria/globals"
-
 	"os"
 	"strconv"
 	"errors"
@@ -164,7 +163,10 @@ func EliminarProceso(pid int) error {
 		proceso.Metricas.Lecturas,
 		proceso.Metricas.Escrituras,
 	))
-
+		//agregar la liberar la swap
+	for _, offset := range proceso.PaginasEnSwap {
+		utils.LiberarSwapOffset(offset) // si implementás tu bitmap de swap
+	}
 	// Eliminar el proceso del mapa
 	delete(globals.Procesos, pid)
 	return nil

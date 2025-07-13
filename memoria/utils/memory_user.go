@@ -24,17 +24,6 @@ func CalcularCantFrame(tamanio int) (int){
     return cantidadFrameNecesarias
 }
 
-/* func AsignarMarco() (int, error) {
-	globals.MutexMarcos.Lock()
-	defer globals.MutexMarcos.Unlock()
-
-	if len(globals.MarcosLibres) == 0 {
-		return -1, fmt.Errorf("no hay marcos disponibles")
-	}
-	marco := globals.MarcosLibres[0]
-	globals.MarcosLibres = globals.MarcosLibres[1:]
-	return marco, nil
-} */
 // asigna y verifica los marcos para el proceso
 func AsignarFrame(cantPaginas int) ([]int, error) {
 	marcos := []int{}
@@ -51,15 +40,9 @@ func AsignarFrame(cantPaginas int) ([]int, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("no hay marcos suficientes para alojar %d páginas", cantPaginas)
+	return nil, fmt.Errorf("no hay marcos suficientes para alojar %d paginas", cantPaginas)
 }
 
-/* func LiberarMarco(marco int) {
-	globals.MutexMarcos.Lock()
-	defer globals.MutexMarcos.Unlock()
-
-	globals.MarcosLibres = append(globals.MarcosLibres, marco)
-} */
 func LiberarFramesBitmap(tabla []*globals.EntradaPagina) {
 	for _, entrada := range tabla {
 		if entrada == nil {
@@ -90,7 +73,7 @@ func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) (globals.TablaPagin
 		// Último nivel: inicializar sin subtabla
 		for i := 0; i < globals.ServerConfig.Entries_per_page; i++ {
 			tabla[i] = &globals.EntradaPagina{
-				Marco:    -1, // sin asignar aún
+				Marco:    -1, // sin asignar aun
 				Presente: false,
 			}
 		}
@@ -98,7 +81,7 @@ func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) (globals.TablaPagin
 	return tabla
 }
 
-func AccederJerarquia(pid int, entradas []int) (*globals.EntradaPagina, error) {
+func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error) {
 	proceso, ok := globals.Procesos[pid]
 	if !ok {
 		return nil, fmt.Errorf("PID %d no existe", pid)
@@ -109,7 +92,7 @@ func AccederJerarquia(pid int, entradas []int) (*globals.EntradaPagina, error) {
 
 	for i, indice := range entradas {
 		if indice < 0 || indice >= len(actual) {
-			return nil, fmt.Errorf("Índice %d fuera de rango en nivel %d", indice, i+1)
+			return nil, fmt.Errorf("Indice %d fuera de rango en nivel %d", indice, i+1)
 		}
 
 		entrada = actual[indice]
@@ -123,10 +106,10 @@ func AccederJerarquia(pid int, entradas []int) (*globals.EntradaPagina, error) {
 
 		slog.Debug(fmt.Sprintf("PID: %d - Acceso tabla - Nivel %d - Entrada %d", pid, i+1, indice))
 
-		// Si no es el último nivel, seguir recorriendo
+		// Si no es el Ultimo nivel, seguir recorriendo
 		if i < len(entradas)-1 {
 			if entrada.Subtabla == nil {
-				return nil, fmt.Errorf("Subtabla vacía en nivel %d", i+1)
+				return nil, fmt.Errorf("Subtabla vacia en nivel %d", i+1)
 			}
 			actual = entrada.Subtabla
 		}
@@ -141,7 +124,7 @@ func EspacioDisponible(tamanio int) bool {
     libres := 0
 
     for _, ocupado := range globals.MarcosLibres {
-        if !ocupado { // si está libre
+        if !ocupado { // si esta libre
             libres++
             if libres >= frameNecesarias {
                 return true // alcanza con los disponibles
