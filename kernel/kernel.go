@@ -23,6 +23,7 @@ func main() {
 	// verificamos que se hayan pasado los argumentos necesarios
 	if len(os.Args) < 3 {
 		slog.Error("NO se enviaron la cantidad de argumentos necesarios")
+		os.Exit(1)
 	}
 
 	var rutaArcPseudo = "../instrucciones/" + os.Args[1] // primer argumento pasado por consola, archivo pseudocodigo
@@ -32,14 +33,12 @@ func main() {
 		slog.Error("Tamaño del proceso inválido")
 	}
 
-	// crear proceso inicial
-	utils.CrearProcesoKernel(rutaArcPseudo, tamanioProceso)
-
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
 	mux.HandleFunc("/loggearIO", utils.RecibirEntradasSalida)
+	// mux.HandleFunc("/exit", utils.HandlerSyscallExit)
 
 	go func() {
 		//Iniciamos el servidor
@@ -58,6 +57,10 @@ func main() {
 			time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
 		}
 	}()
+
+	// crear proceso inicial
+	go utils.CrearProcesoKernel(rutaArcPseudo, tamanioProceso)
+
 	select {} // Bloqueamos el programa para que no termine
 
 }

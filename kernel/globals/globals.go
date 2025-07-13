@@ -1,21 +1,27 @@
 package globals
 
+import (
+	"sync"
+)
+
 type ConfigKernel struct {
-	Ip_memory               string `json:"ip_memory"`
-	Port_memory             int    `json:"port_memory"`
-	Sheduler_algorithm      string `json:"sheduler_algorithm"`
-	Ready_ingress_algorithm string `json:"ready_ingress_algorithm"`
-	New_algorithm           string `json:"new_algorithm"`
-	Alpha                   int    `json:"alpha"`
-	Initial_estimate        int    `json:"initial_estimate"`
-	Suspension_time         int    `json:"suspension_time"`
-	Log_level               string `json:"log_level"`
-	Port_kernel             int    `json:"port_kernel"`
-	Ip_kernel               string `json:"ip_kernel"`
-	Mensaje                 string `json:"mensaje"`
+	Ip_memory               string  `json:"ip_memory"`
+	Port_memory             int     `json:"port_memory"`
+	Sheduler_algorithm      string  `json:"sheduler_algorithm"`
+	Ready_ingress_algorithm string  `json:"ready_ingress_algorithm"`
+	New_algorithm           string  `json:"new_algorithm"`
+	Alpha                   float64 `json:"alpha"`
+	Initial_estimate        float64 `json:"initial_estimate"`
+	Suspension_time         int     `json:"suspension_time"`
+	Log_level               string  `json:"log_level"`
+	Port_kernel             int     `json:"port_kernel"`
+	Ip_kernel               string  `json:"ip_kernel"`
+	Mensaje                 string  `json:"mensaje"`
 }
 
 var ServerConfig *ConfigKernel
+
+var MutexColas sync.Mutex
 
 ////////////////////////* ESTRCUTURAS *////////////////////////
 
@@ -28,6 +34,8 @@ type PCB struct {
 	EstadoActual        Estado
 	Tamanio             int
 	TiempoEntradaEstado int64 // Tiempo en el que entró al estado actual
+	DuracionEstimada    float64
+	UltimaRafagaReal    float64
 }
 
 // Struct de metricas de estado y tiempo

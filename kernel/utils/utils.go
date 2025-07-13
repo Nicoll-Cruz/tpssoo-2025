@@ -6,6 +6,7 @@ import (
 	"general"
 	"kernel/globals"
 	"log/slog"
+	"math"
 	"net/http"
 
 	//"path/filepath"
@@ -102,11 +103,23 @@ func CrearProceso(nuevoPID int, tamanio int) *globals.PCB {
 			},
 			// Los otros 6 elementos quedan con valores por defecto (Estado: "", Tiempo: 0, CantVeces: 0)
 		},
+		DuracionEstimada: globals.ServerConfig.Initial_estimate,
+		UltimaRafagaReal: 0,
 	}
+
+	// Cargar pseudocódigo si corresponde
+	/*if rutaCodigo != "" {
+		instrucciones, err := ParsearInstruccionesDesdeArchivo(rutaCodigo)
+		if err == nil {
+			proceso.Instrucciones = instrucciones
+		} else {
+			slog.Warn(fmt.Sprintf("PID %d: No se pudieron cargar instrucciones", pid))
+		}
+	}
+	*/
 
 	//Agregar proceso a la cola NEW y a la cola de procesos
 	AgregarACola(PCB, globals.New)
-
 	return PCB
 }
 
@@ -116,7 +129,7 @@ func CrearProcesoKernel(rutaArcPseudo string, tamanioProceso int) {
 	ChequeoMemoria()
 
 	EjecutarPlanificadorLargoPlazo()
-	// PlanificadorCortoPlazo()
+	EjecutarPlanificadorCortoPlazo()
 	// PlanificadorMedianoPlazo()
 
 }
@@ -307,4 +320,40 @@ func ParsearInstruccionesDesdeArchivo(path string) ([]globals.Instruccion, error
 	}
 
 	return instrucciones, nil
+}
+
+func LiberarMemoria(p globals.ProcesoMemoria) bool {
+	body, _ := json.Marshal(p)
+	resp, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, body, "/finalizarProceso")
+
+	if err != nil {
+		slog.Error("Error al liberar memoria", "PID", p.PID)
+		return false
+	}
+
+	var r struct{ Status string }
+	json.Unmarshal(resp, &r)
+
+	if r.Status == "OK" {
+		slog.Debug("Memoria liberada para PID:", "PID", p.PID)
+		return true
+	}
+
+	return false
+}
+
+////////////////////////* CALCULO SJF CON DESALOJO *////////////////////////
+
+// Método que calcula el tiempo restante
+func TiempoEjecutado(p *globals.PCB) float64 {
+	for _, metrica := range p.MEyMT {
+		if metrica.Estado == globals.Exec {
+			return float64(metrica.Tiempo) / 1000.0 // tiempo en segundos
+		}
+	}
+	return 0
+}
+
+func TiempoRestante(p *globals.PCB) float64 {
+	return math.Max(0, p.DuracionEstimada-TiempoEjecutado(p))
 }
