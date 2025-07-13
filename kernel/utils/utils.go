@@ -87,68 +87,112 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 	return config
 }
 
-////////////////////////* CREACION PROCESO INICIAL *////////////////////////
+// //////////////////////* CREACION PROCESO INICIAL *////////////////////////
+func CrearProceso(nuevoPID int, tamanio int) *globals.PCB {
+	PCB := &globals.PCB{
+		PID:          nuevoPID,
+		PC:           0,
+		EstadoActual: globals.New,
+		Tamanio:      tamanio,
+		MEyMT: [7]globals.MetEstadoYTiempo{
+			0: {
+				Estado:    globals.New,
+				Tiempo:    0,
+				CantVeces: 1,
+			},
+			// Los otros 6 elementos quedan con valores por defecto (Estado: "", Tiempo: 0, CantVeces: 0)
+		},
+	}
 
-func CrearProcesoInicial(rutaArcPseudo string, tamanioProceso int) {
+	//Agregar proceso a la cola NEW y a la cola de procesos
+	AgregarACola(PCB, globals.New)
 
-	IniciarPlanificadorLargoPlazo()
-	CrearProceso(0, tamanioProceso)
-
-	// Parsear y cargar instrucciones del archivo de pseudocodigo
-	//instrucciones, _ := cargarCodigoDesdeArchivo(rutaArcPseudo)
-
-	ChequeoMemoria()
+	return PCB
 }
 
+func CrearProcesoKernel(rutaArcPseudo string, tamanioProceso int) {
+
+	CrearProceso(0, tamanioProceso)
+	ChequeoMemoria()
+
+	EjecutarPlanificadorLargoPlazo()
+	// PlanificadorCortoPlazo()
+	// PlanificadorMedianoPlazo()
+
+}
+
+////////////////////////* MANEJO DE PROCESOS *////////////////////////
+
+func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
+
+	//Actuallizar métricas EyT
+	tiempoActualMilisegundos := time.Now().UnixMilli()
+	duracionEstado := tiempoActualMilisegundos - proceso.TiempoEntradaEstado
+
+	proceso.MEyMT[proceso.EstadoActual].Estado = proceso.EstadoActual
+	proceso.MEyMT[proceso.EstadoActual].Tiempo += int(duracionEstado)
+
+	proceso.EstadoActual = nuevoEstado                     // Actualizar el estado actual del proceso
+	proceso.TiempoEntradaEstado = tiempoActualMilisegundos // Actualizar el tiempo de entrada al nuevo estado
+	proceso.EstadoActual = nuevoEstado
+	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
+	slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
+
+	//if proceso.EstadoActual == globals.Exit {?????????}
+}
+
+// //////////////////////* MANEJO DE COLAS *////////////////////////
 func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
+	proceso.EstadoActual = estado
+	proceso.TiempoEntradaEstado = time.Now().UnixMilli()
+
+	// Actualizar métricas EyT iniciales
+	proceso.MEyMT[estado] = globals.MetEstadoYTiempo{
+		Estado: estado,
+		Tiempo: 0,
+	}
+
 	switch estado {
 	case globals.New:
 		globals.TodosLosProcesos.Procesos = append(globals.TodosLosProcesos.Procesos, proceso)
 		globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
-		proceso.EstadoActual = globals.New
-		// Comenzar metricas EyT TODO
-		slog.Info("## (<" + strconv.Itoa(proceso.PID) + ">:0) Se crea el proceso - Estado: NEW")
-
-	case globals.Exec:
-		CambiarEstadoProceso(proceso, globals.Exec)
-		//proceso.EstadoActual = globals.Exec
-		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
-		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: EXEC")
-
-	case globals.Exit:
-		CambiarEstadoProceso(proceso, globals.Exit)
-		//proceso.EstadoActual = globals.exit
-		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
-		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: EXIT")
+		slog.Info(fmt.Sprintf("## (%d:0) Se crea el proceso - Estado: NEW", proceso.PID))
 
 	case globals.Ready:
-		CambiarEstadoProceso(proceso, globals.Ready)
-		//proceso.EstadoActual = globals.Ready
+		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)
+		slog.Info(fmt.Sprintf("## (%d) Pasa a estado: READY", proceso.PID))
+
+	case globals.Exec:
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
-		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: READY")
+		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a EXEC", proceso.PID))
 
 	case globals.Blocked:
-		CambiarEstadoProceso(proceso, globals.Blocked)
-		//proceso.EstadoActual = globals.Blocked
-		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
-		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: BLOCKED")
+		globals.ProcesosBlocked.Procesos = append(globals.ProcesosBlocked.Procesos, proceso)
+		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a BLOCKED", proceso.PID))
 
 	case globals.SuspBlocked:
-		CambiarEstadoProceso(proceso, globals.SuspBlocked)
-		//proceso.EstadoActual = globals.SuspBlocked
-		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
-		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: SUSPBLOCKED")
+		globals.ProcesosSuspBlocked.Procesos = append(globals.ProcesosSuspBlocked.Procesos, proceso)
+		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a SUSPBLOCKED", proceso.PID))
 
 	case globals.SuspReady:
-		CambiarEstadoProceso(proceso, globals.SuspReady)
-		//proceso.EstadoActual = globals.SuspReady
-		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
-		slog.Debug("El proceso con PID: " + strconv.Itoa(proceso.PID) + "paso a estado: SUSPREADY")
+		globals.ProcesosSuspReady.Procesos = append(globals.ProcesosSuspReady.Procesos, proceso)
+		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a SUSPREADY", proceso.PID))
 
 	default:
-		slog.Error("No se logro encolar al proceso")
+		slog.Warn(fmt.Sprintf("⚠️ Estado no reconocido para proceso PID %d", proceso.PID))
 	}
 }
+
+func QuitarDeCola(cola *globals.ColaProcesos, pid int) {
+	for i, p := range cola.Procesos {
+		if p.PID == pid {
+			cola.Procesos = append(cola.Procesos[:i], cola.Procesos[i+1:]...)
+			return
+		}
+	}
+}
+
+////////////////////////* VALIDACION MEMORIA *////////////////////////
 
 // Esta funcion Valida el espacio Libre en memoria para pasar los procesos de NEW a READY
 func ChequeoMemoria() {
@@ -219,24 +263,6 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 		return false
 	}
 
-}
-
-func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
-
-	//Actuallizar métricas EyT
-	tiempoActualMilisegundos := time.Now().UnixMilli()
-	duracionEstado := tiempoActualMilisegundos - proceso.TiempoEntradaEstado
-
-	proceso.MEyMT[proceso.EstadoActual].Estado = proceso.EstadoActual
-	proceso.MEyMT[proceso.EstadoActual].Tiempo += int(duracionEstado)
-
-	proceso.EstadoActual = nuevoEstado                     // Actualizar el estado actual del proceso
-	proceso.TiempoEntradaEstado = tiempoActualMilisegundos // Actualizar el tiempo de entrada al nuevo estado
-	proceso.EstadoActual = nuevoEstado
-	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
-	slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
-
-	//if proceso.EstadoActual == globals.Exit {?????????}
 }
 
 func ParsearInstruccionesDesdeArchivo(path string) ([]globals.Instruccion, error) {
