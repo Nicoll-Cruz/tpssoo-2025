@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"general"
@@ -134,6 +135,25 @@ func CrearProcesoKernel(rutaArcPseudo string, tamanioProceso int) {
 
 }
 
+func BuscarPCB(pid int) *globals.PCB {
+	todasLasColas := []*globals.ColaProcesos{
+		&globals.ProcesosNew,
+		&globals.ProcesosReady,
+		&globals.ProcesosExec,
+		&globals.ProcesosBlocked,
+	}
+
+	for _, cola := range todasLasColas {
+		for _, pcb := range cola.Procesos {
+			if pcb.PID == pid {
+				return pcb
+			}
+		}
+	}
+
+	return nil
+}
+
 ////////////////////////* MANEJO DE PROCESOS *////////////////////////
 
 func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
@@ -202,6 +222,25 @@ func QuitarDeCola(cola *globals.ColaProcesos, pid int) {
 			cola.Procesos = append(cola.Procesos[:i], cola.Procesos[i+1:]...)
 			return
 		}
+	}
+}
+
+func QuitarDeColaPorPID(pid int) {
+	colas := []*globals.ColaProcesos{
+		&globals.ProcesosNew,
+		&globals.ProcesosReady,
+		&globals.ProcesosExec,
+		&globals.ProcesosBlocked,
+	}
+
+	for _, cola := range colas {
+		var nuevos []*globals.PCB
+		for _, p := range cola.Procesos {
+			if p.PID != pid {
+				nuevos = append(nuevos, p)
+			}
+		}
+		cola.Procesos = nuevos
 	}
 }
 
@@ -342,9 +381,9 @@ func LiberarMemoria(p globals.ProcesoMemoria) bool {
 	return false
 }
 
-////////////////////////* CALCULO SJF CON DESALOJO *////////////////////////
+////////////////////////* CALCULO SJF *////////////////////////
 
-// Método que calcula el tiempo restante
+// Metodo que calcula el tiempo restante
 func TiempoEjecutado(p *globals.PCB) float64 {
 	for _, metrica := range p.MEyMT {
 		if metrica.Estado == globals.Exec {
@@ -356,4 +395,35 @@ func TiempoEjecutado(p *globals.PCB) float64 {
 
 func TiempoRestante(p *globals.PCB) float64 {
 	return math.Max(0, p.DuracionEstimada-TiempoEjecutado(p))
+}
+
+func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
+	α := globals.ServerConfig.Alpha
+	anterior := p.DuracionEstimada
+	nueva := α*rafagaReal + (1-α)*anterior
+	p.DuracionEstimada = nueva
+
+	slog.Info(fmt.Sprintf("Estimación actualizada - PID %d: R(n)=%.2f | Est(n)=%.2f → Est(n+1)=%.2f",
+		p.PID, rafagaReal, anterior, nueva))
+}
+
+////////////////////////* COMUNICACION *////////////////////////
+
+func EnviarACPU(proceso *globals.PCB) {
+	body := map[string]int{
+		"PID": proceso.PID,
+		"PC":  proceso.PC,
+	}
+	jsonData, _ := json.Marshal(body)
+	http.Post("http://CPU_IP/dispatch", "application/json", bytes.NewBuffer(jsonData))
+}
+
+func EnviarIO(nombre string, solicitud *globals.SolicitudIO) {
+	body := map[string]interface{}{
+		"PID":    solicitud.Proceso.PID,
+		"Tiempo": solicitud.Tiempo,
+	}
+
+	jsonData, _ := json.Marshal(body)
+	http.Post(fmt.Sprintf("http://%s/io", globals.DispositivosIO[nombre].URL), "application/json", bytes.NewBuffer(jsonData))
 }

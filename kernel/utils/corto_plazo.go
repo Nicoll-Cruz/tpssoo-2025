@@ -1,10 +1,13 @@
 package utils
 
 import (
+	"encoding/json"
 	"fmt"
 	"kernel/globals"
+	"net/http"
+
 	"log/slog"
-	"sort"
+	// "sort"
 	"time"
 )
 
@@ -12,80 +15,94 @@ func EjecutarPlanificadorCortoPlazo() {
 	for {
 		globals.MutexColas.Lock()
 
-		if len(globals.ProcesosReady.Procesos) > 0 {
-			var procesoSeleccionado *globals.PCB
+		ready := globals.ProcesosReady.Procesos
+		exec := globals.ProcesosExec.Procesos
 
-			switch globals.ServerConfig.Sheduler_algorithm {
-			case "FIFO":
-				procesoSeleccionado = globals.ProcesosReady.Procesos[0]
+		if len(ready) == 0 {
+			globals.MutexColas.Unlock()
+			time.Sleep(300 * time.Millisecond)
+			continue
+		}
 
-			case "SJF":
-				procesoSeleccionado = ProcesoConMenorEstimada(globals.ProcesosReady.Procesos)
+		var elegido *globals.PCB
 
-			case "SRT":
-				procesoSeleccionado = procesoConMenorTiempoRestante(globals.ProcesosReady.Procesos)
-				//Acá se podría implementar desalojo si hay uno ejecutando con mayor tiempo
+		switch globals.ServerConfig.Sheduler_algorithm {
+		case "FIFO":
+			elegido = ready[0]
+
+		case "SJF":
+			elegido = ready[0]
+			for _, p := range ready {
+				if p.DuracionEstimada < elegido.DuracionEstimada {
+					elegido = p
+				}
 			}
 
-			// Mover a EXEC
-			QuitarDeCola(&globals.ProcesosReady, procesoSeleccionado.PID)
-			CambiarEstadoProceso(procesoSeleccionado, globals.Exec)
-			AgregarACola(procesoSeleccionado, globals.Exec)
+		case "SRT":
+			elegido = ready[0]
+			for _, p := range ready {
+				if TiempoRestante(p) < TiempoRestante(elegido) {
+					elegido = p
+				}
+			}
+		}
 
-			slog.Info(fmt.Sprintf("Proceso PID %d seleccionado por %s", procesoSeleccionado.PID, globals.ServerConfig.Sheduler_algorithm))
-		} else {
-			slog.Info(fmt.Sprintf("No Hay procesos pendientes a ejecutarse"))
+		if len(exec) == 0 {
+			QuitarDeCola(&globals.ProcesosReady, elegido.PID)
+			CambiarEstadoProceso(elegido, globals.Exec)
+			globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, elegido)
+
+			EnviarACPU(elegido)
+			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU (sin desalojo)", globals.ServerConfig.Sheduler_algorithm, elegido.PID))
+
+		} else if globals.ServerConfig.Sheduler_algorithm == "SRT" {
+			actual := exec[0]
+
+			if TiempoRestante(elegido) < TiempoRestante(actual) {
+				slog.Info(fmt.Sprintf("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
+					elegido.PID, TiempoRestante(elegido),
+					actual.PID, TiempoRestante(actual),
+				))
+
+				// Interrumpir el proceso en ejecución
+				http.Post("http://CPU_IP/interrupt", "application/json", nil)
+			}
 		}
 
 		globals.MutexColas.Unlock()
 		time.Sleep(300 * time.Millisecond)
 	}
+
 }
 
-func procesoConMenorTiempoRestante(lista []*globals.PCB) *globals.PCB {
-	sort.Slice(lista, func(i, j int) bool {
-		return lista[i].TiempoRestante < lista[j].TiempoRestante
-	})
-	return lista[0]
-}
+func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
+	var data struct {
+		PID        int
+		PC         int
+		Motivo     string
+		RafagaReal float64
+	}
+	json.NewDecoder(r.Body).Decode(&data)
 
-func ProcesoConMenorEstimada(lista []*globals.PCB) *globals.PCB {
-	sort.Slice(lista, func(i, j int) bool {
-		return lista[i].DuracionEstimada < lista[j].DuracionEstimada
-	})
-	return lista[0]
-}
+	proceso := BuscarPCB(data.PID)
+	QuitarDeCola(&globals.ProcesosExec, proceso.PID)
 
-func ActualizarEstimacionSJF(proceso *globals.PCB, rafagaReal float64) {
-	α := globals.ServerConfig.Alpha
-	proceso.DuracionEstimada = α*rafagaReal + (1-α)*proceso.DuracionEstimada
-
-	slog.Debug(fmt.Sprintf("SJF - PID %d nueva estimación: %.2f", proceso.PID, proceso.DuracionEstimada))
-}
-
-func EvaluarDesalojoNuevoProceso(procesoNuevo *globals.PCB) {
-	globals.MutexColas.Lock()
-	defer globals.MutexColas.Unlock()
-
-	if len(globals.ProcesosExec.Procesos) == 0 {
-		return // no hay nada en ejecución
+	if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
+		ActualizarEstimacionSJF(proceso, data.RafagaReal)
 	}
 
-	actual := globals.ProcesosExec.Procesos[0] // suponiendo 1 CPU
+	switch data.Motivo {
+	case "IO":
+		CambiarEstadoProceso(proceso, globals.Blocked)
+		globals.ProcesosBlocked.Procesos = append(globals.ProcesosBlocked.Procesos, proceso)
 
-	if procesoNuevo.TiempoRestante() < actual.TiempoRestante() {
-		slog.Info(fmt.Sprintf("🔄 SRT - Desalojando PID %d por ingreso de PID %d", actual.PID, procesoNuevo.PID))
+	case "EXIT":
+		FinalizarProceso(proceso)
 
-		// Mover actual a READY
-		QuitarDeCola(&globals.ProcesosExec, actual.PID)
-		CambiarEstadoProceso(actual, globals.Ready)
-		AgregarACola(actual, globals.Ready)
-
-		// Mover nuevo proceso a EXEC
-		QuitarDeCola(&globals.ProcesosReady, procesoNuevo.PID)
-		CambiarEstadoProceso(procesoNuevo, globals.Exec)
-		AgregarACola(procesoNuevo, globals.Exec)
-
-		// Podés comunicar este cambio al módulo CPU si es necesario
+	case "DESALOJO":
+		CambiarEstadoProceso(proceso, globals.Ready)
+		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)
 	}
+
+	go EjecutarPlanificadorCortoPlazo()
 }
