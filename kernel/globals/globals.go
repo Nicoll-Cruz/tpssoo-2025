@@ -32,6 +32,7 @@ type PCB struct {
 	PC                  int
 	MEyMT               [7]MetEstadoYTiempo
 	EstadoActual        Estado
+	NombreArchivo       string
 	Tamanio             int
 	TiempoEntradaEstado int64 // Tiempo en el que entró al estado actual
 	DuracionEstimada    float64
@@ -55,6 +56,21 @@ const (
 	SuspReady
 	SuspBlocked
 )
+
+type DispositivoIO struct {
+	Nombre     string         // Ej. "DISCO"
+	URL        string         // IP + puerto del módulo IO
+	Libres     int            // Cantidad de instancias disponibles
+	Ejecutando *SolicitudIO   // PID actual bloqueando la IO
+	ColaEspera []*SolicitudIO // Procesos esperando esta IO
+}
+
+var DispositivosIO map[string]*DispositivoIO = make(map[string]*DispositivoIO)
+
+type SolicitudIO struct {
+	Proceso *PCB
+	Tiempo  int
+}
 
 ////////////////////////* COLAS DE ESTADOS *////////////////////////
 

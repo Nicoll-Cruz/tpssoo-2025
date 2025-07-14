@@ -38,6 +38,7 @@ func main() {
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
 	mux.HandleFunc("/loggearIO", utils.RecibirEntradasSalida)
+	mux.HandleFunc("/loggearCPU", utils.RecibirCPU)
 	// mux.HandleFunc("/exit", utils.HandlerSyscallExit)
 
 	go func() {

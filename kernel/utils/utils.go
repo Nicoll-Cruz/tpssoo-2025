@@ -9,16 +9,9 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
-
-	//"path/filepath"
-	"bufio"
-	//"io"
 	"os"
 	"strconv"
 	"time"
-
-	//"bytes"
-	"strings"
 )
 
 // Constantes de Algoritmos de Planificación
@@ -90,44 +83,17 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 }
 
 // //////////////////////* CREACION PROCESO INICIAL *////////////////////////
-func CrearProceso(nuevoPID int, tamanio int) *globals.PCB {
-	PCB := &globals.PCB{
-		PID:          nuevoPID,
-		PC:           0,
-		EstadoActual: globals.New,
-		Tamanio:      tamanio,
-		MEyMT: [7]globals.MetEstadoYTiempo{
-			0: {
-				Estado:    globals.New,
-				Tiempo:    0,
-				CantVeces: 1,
-			},
-			// Los otros 6 elementos quedan con valores por defecto (Estado: "", Tiempo: 0, CantVeces: 0)
-		},
-		DuracionEstimada: globals.ServerConfig.Initial_estimate,
-		UltimaRafagaReal: 0,
+
+func CrearProcesoKernel(ArcPseudo string, tamanioProceso int) {
+	pcb := CrearProceso(0, tamanioProceso, ArcPseudo)
+
+	mem := globals.ProcesoMemoria{
+		PID:        pcb.PID,
+		Tamanio:    pcb.Tamanio,
+		NombreArch: ArcPseudo,
 	}
 
-	// Cargar pseudocódigo si corresponde
-	/*if rutaCodigo != "" {
-		instrucciones, err := ParsearInstruccionesDesdeArchivo(rutaCodigo)
-		if err == nil {
-			proceso.Instrucciones = instrucciones
-		} else {
-			slog.Warn(fmt.Sprintf("PID %d: No se pudieron cargar instrucciones", pid))
-		}
-	}
-	*/
-
-	//Agregar proceso a la cola NEW y a la cola de procesos
-	AgregarACola(PCB, globals.New)
-	return PCB
-}
-
-func CrearProcesoKernel(rutaArcPseudo string, tamanioProceso int) {
-
-	CrearProceso(0, tamanioProceso)
-	ChequeoMemoria()
+	ValidarEspacioMemoria(mem)
 
 	EjecutarPlanificadorLargoPlazo()
 	EjecutarPlanificadorCortoPlazo()
@@ -141,6 +107,8 @@ func BuscarPCB(pid int) *globals.PCB {
 		&globals.ProcesosReady,
 		&globals.ProcesosExec,
 		&globals.ProcesosBlocked,
+		&globals.ProcesosSuspReady,
+		&globals.ProcesosSuspBlocked,
 	}
 
 	for _, cola := range todasLasColas {
@@ -168,8 +136,12 @@ func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 	proceso.EstadoActual = nuevoEstado                     // Actualizar el estado actual del proceso
 	proceso.TiempoEntradaEstado = tiempoActualMilisegundos // Actualizar el tiempo de entrada al nuevo estado
 	proceso.EstadoActual = nuevoEstado
+
 	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
-	slog.Info("Estado del proceso " + strconv.Itoa(proceso.PID) + " cambio a " + nuevoEstado.String())
+	slog.Info(fmt.Sprintf("## (%d) Pasa del estado %s al estado %s",
+		proceso.PID,
+		proceso.EstadoActual.String(),
+		nuevoEstado.String()))
 
 	//if proceso.EstadoActual == globals.Exit {?????????}
 }
@@ -212,7 +184,7 @@ func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
 		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a SUSPREADY", proceso.PID))
 
 	default:
-		slog.Warn(fmt.Sprintf("⚠️ Estado no reconocido para proceso PID %d", proceso.PID))
+		slog.Warn(fmt.Sprintf("Estado no reconocido para proceso PID %d", proceso.PID))
 	}
 }
 
@@ -247,41 +219,41 @@ func QuitarDeColaPorPID(pid int) {
 ////////////////////////* VALIDACION MEMORIA *////////////////////////
 
 // Esta funcion Valida el espacio Libre en memoria para pasar los procesos de NEW a READY
-func ChequeoMemoria() {
-	if len(globals.ProcesosNew.Procesos) > 0 && !globals.PlaniLargoPlazoPausado { // cuando es el primer proceso
-
-		proceso := globals.ProcesosNew.Procesos[0]
-
-		var procesoAEnviarAMemoria globals.ProcesoMemoria
-		procesoAEnviarAMemoria.PID = proceso.PID
-		procesoAEnviarAMemoria.Tamanio = proceso.Tamanio
-
-		// validar que hay espacio disponible en memoria
-		hayEspacioDisponible := ValidarEspacioMemoria(procesoAEnviarAMemoria)
-
-		switch globals.ServerConfig.Ready_ingress_algorithm {
-		case FIFO:
-			// Si hay espacio disponible
-			if hayEspacioDisponible {
-				// Sacar de cola NEW el proceso
-				globals.ProcesosNew.Procesos = globals.ProcesosNew.Procesos[1:]
-				slog.Info("El proceso con el PID " + strconv.Itoa(proceso.PID) + "fue sacado de la cola NEW")
-
-				// Encolar en READY
-				AgregarACola(proceso, globals.Ready)
-
-				slog.Debug("El proceso con PID " + strconv.Itoa(proceso.PID) + "fue removido de NEW y pasado a READY")
-			} else {
-				slog.Debug("No hay espacio suficiente para que el proceso pase a READY")
-			}
-		case PMCP: // TODO
-
-		}
-
-	} else {
-	}
-
-}
+//func ChequeoMemoria() {
+//	if len(globals.ProcesosNew.Procesos) > 0 && !globals.PlaniLargoPlazoPausado { // cuando es el primer proceso
+//
+//		proceso := globals.ProcesosNew.Procesos[0]
+//
+//		var procesoAEnviarAMemoria globals.ProcesoMemoria
+//		procesoAEnviarAMemoria.PID = proceso.PID
+//		procesoAEnviarAMemoria.Tamanio = proceso.Tamanio
+//
+//		// validar que hay espacio disponible en memoria
+//		hayEspacioDisponible := ValidarEspacioMemoria(procesoAEnviarAMemoria)
+//
+//		switch globals.ServerConfig.Ready_ingress_algorithm {
+//		case FIFO:
+//			// Si hay espacio disponible
+//			if hayEspacioDisponible {
+//				// Sacar de cola NEW el proceso
+//				globals.ProcesosNew.Procesos = globals.ProcesosNew.Procesos[1:]
+//				slog.Info("El proceso con el PID " + strconv.Itoa(proceso.PID) + "fue sacado de la cola NEW")
+//
+//				// Encolar en READY
+//				AgregarACola(proceso, globals.Ready)
+//
+//				slog.Debug("El proceso con PID " + strconv.Itoa(proceso.PID) + "fue removido de NEW y pasado a READY")
+//			} else {
+//				slog.Debug("No hay espacio suficiente para que el proceso pase a READY")
+//			}
+//		case PMCP: // TODO
+//
+//		}
+//
+//	} else {
+//	}
+//
+//}
 
 func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 	mensaje, err := json.Marshal(proceso) // codifica para mandar el espacio a memoria
@@ -290,7 +262,7 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 		return false
 	}
 
-	respMemoriaJson, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, mensaje, "/memoriaDisponible")
+	respMemoriaJson, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, mensaje, "/verificarMemoria")
 
 	if err != nil {
 		slog.Debug("No hay espacio suficiente en memoria para almacenar al proceso PID:", "pid", proceso.PID)
@@ -315,50 +287,6 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 		return false
 	}
 
-}
-
-func ParsearInstruccionesDesdeArchivo(path string) ([]globals.Instruccion, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, fmt.Errorf("error abriendo el archivo: %w", err)
-	}
-	defer file.Close()
-
-	var instrucciones []globals.Instruccion
-	scanner := bufio.NewScanner(file)
-
-	lineaNum := 1
-	for scanner.Scan() {
-		linea := strings.TrimSpace(scanner.Text())
-
-		// Ignorar líneas vacías o con solo espacios
-		if linea == "" {
-			lineaNum++
-			continue
-		}
-
-		// Separar por espacios
-		tokens := strings.Fields(linea)
-		if len(tokens) == 0 {
-			lineaNum++
-			continue
-		}
-
-		inst := globals.Instruccion{
-			Operacion:  tokens[0],
-			Parametros: tokens[1:], // El resto son los parámetros
-		}
-
-		instrucciones = append(instrucciones, inst)
-		lineaNum++
-	}
-
-	// Chequear error durante el escaneo
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("error leyendo archivo línea por línea: %w", err)
-	}
-
-	return instrucciones, nil
 }
 
 func LiberarMemoria(p globals.ProcesoMemoria) bool {
@@ -418,6 +346,23 @@ func EnviarACPU(proceso *globals.PCB) {
 	http.Post("http://CPU_IP/dispatch", "application/json", bytes.NewBuffer(jsonData))
 }
 
+func RecibirCPU(w http.ResponseWriter, r *http.Request) {
+	var data struct {
+		IP     string `json:"ip"`
+		Puerto int    `json:"puerto"`
+	}
+
+	err := json.NewDecoder(r.Body).Decode(&data)
+	if err != nil {
+		slog.Error("Error decodificando datos de CPU")
+		http.Error(w, "Formato inválido", http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("CPU registrada correctamente"))
+}
+
 func EnviarIO(nombre string, solicitud *globals.SolicitudIO) {
 	body := map[string]interface{}{
 		"PID":    solicitud.Proceso.PID,
@@ -426,4 +371,30 @@ func EnviarIO(nombre string, solicitud *globals.SolicitudIO) {
 
 	jsonData, _ := json.Marshal(body)
 	http.Post(fmt.Sprintf("http://%s/io", globals.DispositivosIO[nombre].URL), "application/json", bytes.NewBuffer(jsonData))
+}
+
+func RecibirEntradasSalida(w http.ResponseWriter, r *http.Request) {
+	var data struct {
+		NombreIO string `json:"nombre"`
+		IP       string `json:"ip"`
+		Puerto   int    `json:"puerto"`
+	}
+
+	err := json.NewDecoder(r.Body).Decode(&data)
+	if err != nil {
+		http.Error(w, "Formato inválido", http.StatusBadRequest)
+		return
+	}
+
+	// Registrar el dispositivo en globals
+	globals.DispositivosIO[data.NombreIO] = &globals.DispositivoIO{
+		Nombre:     data.NombreIO,
+		URL:        fmt.Sprintf("%s:%d", data.IP, data.Puerto),
+		Libres:     1, // Por ejemplo
+		Ejecutando: nil,
+		ColaEspera: []*globals.SolicitudIO{},
+	}
+
+	slog.Info(fmt.Sprintf("Se conectó dispositivo IO: %s (%s)", data.NombreIO, data.IP))
+	w.WriteHeader(http.StatusOK)
 }

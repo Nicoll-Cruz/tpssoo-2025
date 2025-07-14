@@ -34,14 +34,28 @@ func ManejoSyscalls(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func InitProc(pid int, parametros []string) {
-	nombreArchivo := parametros[0]
-	tamanio, _ := strconv.Atoi(parametros[1])
+// PROCESOS //
 
-	proceso := CrearProceso(pid, tamanio /*, nombreArchivo*/)
+func InitProc(pid int, parametros []string) {
+	if len(parametros) < 2 {
+		slog.Warn(fmt.Sprintf("## (%d) - INIT_PROC - parámetros insuficientes", pid))
+		return
+	}
+
+	nombreArchivo := parametros[0]
+	tamanio, err := strconv.Atoi(parametros[1])
+	if err != nil {
+		slog.Warn(fmt.Sprintf("## (%d) - INIT_PROC - error al parsear tamaño", pid))
+		return
+	}
+
+	proceso := CrearProceso(pid, tamanio, nombreArchivo)
 	globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
 
-	slog.Info(fmt.Sprintf("INIT_PROC - Proceso PID %d creado con código '%s' y tamaño %d", pid, nombreArchivo, tamanio))
+	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", pid))
+
+	// Intento inmediato de ingreso a READY si hay memoria disponible
+	IntentarInicializarProcesos()
 }
 
 func Exit(pid int) {
@@ -51,12 +65,10 @@ func Exit(pid int) {
 		return
 	}
 
-	QuitarDeColaPorPID(pid)
-	CambiarEstadoProceso(proceso, globals.Exit)
-
-	slog.Info(fmt.Sprintf("XIT - Proceso PID %d finalizado", pid))
+	FinalizarProceso(proceso)
 }
 
+// MEMORIA //
 func DumpMemory(pid int) {
 	proceso := BuscarPCB(pid)
 	if proceso == nil {
@@ -68,7 +80,6 @@ func DumpMemory(pid int) {
 	CambiarEstadoProceso(proceso, globals.Blocked)
 	globals.ProcesosBlocked.Procesos = append(globals.ProcesosBlocked.Procesos, proceso)
 
-	// Enviar dump a Memoria usando EnviarMensaje
 	go func() {
 		body := map[string]int{"PID": pid}
 		bodyBytes, err := json.Marshal(body)
@@ -100,6 +111,8 @@ func DumpMemory(pid int) {
 	}()
 }
 
+// IO //
+
 func IO(pid int, parametros []string) {
 	nombreIO := parametros[0]
 	tiempo, _ := strconv.Atoi(parametros[1])
@@ -118,6 +131,8 @@ func IO(pid int, parametros []string) {
 
 	solicitud := &globals.SolicitudIO{Proceso: proceso, Tiempo: tiempo}
 	ioDispositivo.ColaEspera = append(ioDispositivo.ColaEspera, solicitud)
+
+	slog.Info(fmt.Sprintf("## (%d) - Bloqueado por IO: %s", pid, nombreIO))
 
 	if ioDispositivo.Libres > 0 {
 		ioDispositivo.Libres--
@@ -149,8 +164,9 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		} else {
 			ioDispositivo.Libres++
 		}
-
 		ioDispositivo.Ejecutando = nil
+
+		slog.Info(fmt.Sprintf("## (%d) finalizó IO y pasa a READY", proc.PID))
 
 	} else if data.Motivo == "DESCONECTADO" {
 		// El proceso actual debe ir a EXIT
