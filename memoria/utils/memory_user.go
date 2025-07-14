@@ -92,12 +92,12 @@ func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error)
 
 	for i, indice := range entradas {
 		if indice < 0 || indice >= len(actual) {
-			return nil, fmt.Errorf("Indice %d fuera de rango en nivel %d", indice, i+1)
+			return nil, fmt.Errorf("indice %d fuera de rango en nivel %d", indice, i+1)
 		}
 
 		entrada = actual[indice]
 		if entrada == nil {
-			return nil, fmt.Errorf("Entrada no inicializada en nivel %d", i+1)
+			return nil, fmt.Errorf("entrada no inicializada en nivel %d", i+1)
 		}
 
 		// conteo de acceso + retardo por cada nivel
@@ -109,7 +109,7 @@ func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error)
 		// Si no es el Ultimo nivel, seguir recorriendo
 		if i < len(entradas)-1 {
 			if entrada.Subtabla == nil {
-				return nil, fmt.Errorf("Subtabla vacia en nivel %d", i+1)
+				return nil, fmt.Errorf("subtabla vacia en nivel %d", i+1)
 			}
 			actual = entrada.Subtabla
 		}

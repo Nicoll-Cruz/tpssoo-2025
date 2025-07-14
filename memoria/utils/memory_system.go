@@ -49,14 +49,14 @@ func ObtenerProceso(pid int) (*globals.Proceso, bool) {
 func BuscarInstruccion(pid int, pc int) (string, error) {
 	proceso, existe := globals.Procesos[pid]
 	if !existe {
-		return "", fmt.Errorf("Proceso PID %d no encontrado", pid)
+		return "", fmt.Errorf("proceso PID %d no encontrado", pid)
 	}
 
 	if pc < len(proceso.Instrucciones) {
 		return proceso.Instrucciones[pc], nil
 	}
 
-	return "", errors.New("No hay mas instrucciones disponibles")
+	return "", errors.New("no hay mas instrucciones disponibles")
 }
 
 //Leemos las instrucciones y las cargamos a un slide de string
@@ -66,7 +66,7 @@ func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
 	rutaArchivo := globals.ServerConfig.Scripts_path + nombreArchivo
 	contenido, err := os.ReadFile(rutaArchivo)
 	if err != nil {
-		return nil, fmt.Errorf("Error al leer instrucciones para PID %d: %v", pid, err)
+		return nil, fmt.Errorf("error al leer instrucciones para PID %d: %v", pid, err)
 	}
 
 	instrucciones := strings.Split(string(contenido), "\n") // Dividimos por linea
@@ -78,7 +78,7 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	//Leer el pseudocódigo desde el archivo
 	instrucciones, err := CargarPseudocodigo(proceso.PID, proceso.NOMBREARCHIVO)
 	if err != nil {
-		return fmt.Errorf("Error al cargar pseudocodigo para PID %d: %v", proceso.PID, err)
+		return fmt.Errorf("error al cargar pseudocodigo para PID %d: %v", proceso.PID, err)
 	}
 
 	//Calcular la cantidad de páginas que necesita el proceso
@@ -87,7 +87,7 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	//Verificar si hay marcos suficientes disponibles y asiganarlos
 	marcosAsignados, err := AsignarFrame(cantPaginas)
 	if err != nil {
-		return fmt.Errorf("Error al asignar marcos para PID %d: %v", proceso.PID, err)
+		return fmt.Errorf("error al asignar marcos para PID %d: %v", proceso.PID, err)
 	}
 
 	// Crear tabla jerárquica de páginas
@@ -119,7 +119,7 @@ func EliminarProceso(pid int) error {
 
 	proceso, existe := globals.Procesos[pid]
 	if !existe {
-		return fmt.Errorf("Proceso %d no existe", pid)
+		return fmt.Errorf("proceso %d no existe", pid)
 	}
 
 	//Liberar marcos físicos si está Des-suspendido

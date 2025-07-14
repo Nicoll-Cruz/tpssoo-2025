@@ -117,7 +117,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 				err := EscribirEnSwap(swapIndex, contenido)
 				if err != nil {
 					LiberarPaginaSwap(swapIndex)
-					return fmt.Errorf("Error al escribir en SWAP: %v", err)
+					return fmt.Errorf("error al escribir en SWAP: %v", err)
 				}
 
 				// Actualizar estado de página
@@ -146,13 +146,13 @@ func Suspender(pid int) error {
 
 	proceso, existe := globals.Procesos[pid]
 	if !existe {
-		return fmt.Errorf("Proceso %d no encontrado", pid)
+		return fmt.Errorf("proceso %d no encontrado", pid)
 	}
 
 	// Abrimos archivo swap
 	file, err := os.OpenFile(globals.ServerConfig.Swapfile_path, os.O_RDWR, 0666)
 	if err != nil {
-		return fmt.Errorf("Error al abrir archivo SWAP: %v", err)
+		return fmt.Errorf("error al abrir archivo SWAP: %v", err)
 	}
 	defer file.Close()
 
@@ -195,25 +195,25 @@ func DesSuspender(pid int) error {
 
 	proceso, existe := globals.Procesos[pid]
 	if !existe {
-		return fmt.Errorf("Proceso %d no encontrado", pid)
+		return fmt.Errorf("proceso %d no encontrado", pid)
 	}
 	if proceso.Estado != "SUSPENDIDO" {
-		return fmt.Errorf("Proceso %d no está suspendido", pid)
+		return fmt.Errorf("proceso %d no está suspendido", pid)
 	}
 
 	cantPaginas := len(proceso.PaginasEnSwap)
 	if !EspacioDisponible(cantPaginas * globals.ServerConfig.Page_size) {
-		return fmt.Errorf("Memoria insuficiente para des-suspender proceso %d", pid)
+		return fmt.Errorf("memoria insuficiente para des-suspender proceso %d", pid)
 	}
 
 	marcos, err := AsignarFrame(cantPaginas)
 	if err != nil {
-		return fmt.Errorf("Error al asignar marcos: %v", err)
+		return fmt.Errorf("error al asignar marcos: %v", err)
 	}
 
 	file, err := os.OpenFile(globals.ServerConfig.Swapfile_path, os.O_RDWR, 0666)
 	if err != nil {
-		return fmt.Errorf("Error al abrir archivo SWAP: %v", err)
+		return fmt.Errorf("error al abrir archivo SWAP: %v", err)
 	}
 	defer file.Close()
 
@@ -224,7 +224,7 @@ func DesSuspender(pid int) error {
 		offset := swapIndex * globals.ServerConfig.Page_size
 		_, err := file.ReadAt(buffer, int64(offset))
 		if err != nil {
-			return fmt.Errorf("Error leyendo página lógica %d desde SWAP: %v", paginaLogica, err)
+			return fmt.Errorf("error leyendo página lógica %d desde SWAP: %v", paginaLogica, err)
 		}
 
 		// Escribir en marco
@@ -237,7 +237,7 @@ func DesSuspender(pid int) error {
 		indices := ObtenerIndicesEntrada(paginaLogica)
 		entrada, err := AccederTablaPagina(pid, indices)
 		if err != nil {
-			return fmt.Errorf("Error accediendo a entrada de página lógica %d: %v", paginaLogica, err)
+			return fmt.Errorf("error accediendo a entrada de página lógica %d: %v", paginaLogica, err)
 		}
 		entrada.Presente = true
 		entrada.Marco = marco
