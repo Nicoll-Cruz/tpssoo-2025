@@ -189,7 +189,7 @@ func ObtenerIndicesEntrada(direccionLogica int) []int {
 	return indices
 }
 
-func DesSuspenderProceso(pid int) error {
+func DesSuspender(pid int) error {
 	globals.MutexProcesos.Lock()
 	defer globals.MutexProcesos.Unlock()
 

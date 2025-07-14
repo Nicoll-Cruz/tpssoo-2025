@@ -267,7 +267,9 @@ func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
 }
 
 func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
-    var req globals.SolicitudFinalizarProceso // o una struct especofica si preferis
+    var req struct {
+        PID int `json:"pid"`
+    }
 
     if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
         http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
@@ -285,8 +287,27 @@ func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
     w.Write([]byte("OK"))
 }
 
-func DesuspenderProceso(w http.ResponseWriter, r *http.Request){
+func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
+    var req struct {
+        PID int `json:"pid"`
+    }
 
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+        http.Error(w, "solicitud inválida", http.StatusBadRequest)
+        return
+    }
+
+    // Llamar a la lógica de des-suspensión
+    err := DesSuspender(req.PID)
+	if err != nil {
+        slog.Error(fmt.Sprintf("Error al des-suspender proceso %d: %v", req.PID, err))
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+
+    // Responder OK
+    w.WriteHeader(http.StatusOK)
+    w.Write([]byte("OK"))
 }
 
 func MemoryDump(w http.ResponseWriter, r *http.Request) {
