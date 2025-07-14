@@ -114,19 +114,25 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 }
 
 func EliminarProceso(pid int) error {
+	globals.MutexProcesos.Lock()
+	defer globals.MutexProcesos.Unlock()
+
 	proceso, existe := globals.Procesos[pid]
 	if !existe {
-		return fmt.Errorf("no se encontró el proceso con PID %d", pid)
+		return fmt.Errorf("Proceso %d no existe", pid)
 	}
 
-	//Liberar los marcos ocupados por el proceso
-	LiberarFramesBitmap(proceso.TablaPaginas)
-
-	//agregar la liberar la swap
-	//for _, offset := range proceso.PaginasEnSwap {
-		//globals.LiberarSwapOffset(offset) // si implementás tu bitmap de swap
-	//}
-
+	//Liberar marcos físicos si está Des-suspendido
+	if proceso.Estado == "DESUSPENDIDO" {
+		LiberarFramesBitmap(proceso.TablaPaginas)
+		proceso.MarcosAsignados = nil
+	}else{
+		//Liberar bloques de SWAP si está suspendido
+		for _, swapIndex := range proceso.PaginasEnSwap {
+		LiberarPaginaSwap(swapIndex)
+		}
+	}
+	
 	slog.Info(fmt.Sprintf(
 		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
 		proceso.PID,
@@ -137,9 +143,16 @@ func EliminarProceso(pid int) error {
 		proceso.Metricas.Lecturas,
 		proceso.Metricas.Escrituras,
 	))
-	
-	
-	// Eliminar el proceso del mapa
+
+	// Limpiar estructuras
+	proceso.PaginasEnSwap = nil
+	proceso.TablaPaginas = nil
+	proceso.Metricas = nil
+	proceso.Instrucciones = nil
+
+	//Eliminar del mapa global
 	delete(globals.Procesos, pid)
+
+	slog.Info(fmt.Sprintf("Proceso %d eliminado. Marcos y SWAP liberados", pid))
 	return nil
 }
