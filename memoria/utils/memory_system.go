@@ -101,7 +101,7 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 		Metricas:        &globals.MetricasProceso{},
 		MarcosAsignados: marcosAsignados,
 		Estado:          "activo", //proceso suspendido o des-suspendido
-		PaginasEnSwap:   make(map[int]int), //usarlo para buscarlo en la swap
+		PaginasEnSwap:   nil, //usarlo para buscarlo en la swap
 	}
 
 	//Registrar el proceso en la memoria del sistema
@@ -113,37 +113,6 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	return nil
 }
 
-/* // Finalizar proceso
-func FinalizarProceso(pid int) error {
-	proceso, existe := globals.Procesos[pid]
-	if !existe {
-		return fmt.Errorf("no se encontró el proceso con PID %d", pid)
-	}
-
-	//Liberamos todos los marcos
-	for _, pagina := range proceso.TablaPaginas {
-		if pagina.Presente && pagina.Marco >= 0 {
-			// Volvemos a poner ese marco como libre
-			globals.MarcosLibres = append(globals.MarcosLibres, pagina.Marco)
-		}
-	}
-
-	slog.Info(fmt.Sprintf(
-		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
-		proceso.PID,
-		proceso.Metricas.AccesosATablaPaginas,
-		proceso.Metricas.CantidadInstrucciones,
-		proceso.Metricas.CantidadBajadasSwap,
-		proceso.Metricas.CantidadSubidadMP,
-		proceso.Metricas.Lecturas,
-		proceso.Metricas.Escrituras,
-	))
-
-	// Eliminar el proceso del mapa
-	delete(globals.Procesos, pid)
-	return nil
-} */
-
 func EliminarProceso(pid int) error {
 	proceso, existe := globals.Procesos[pid]
 	if !existe {
@@ -153,6 +122,11 @@ func EliminarProceso(pid int) error {
 	//Liberar los marcos ocupados por el proceso
 	LiberarFramesBitmap(proceso.TablaPaginas)
 
+	//agregar la liberar la swap
+	//for _, offset := range proceso.PaginasEnSwap {
+		//globals.LiberarSwapOffset(offset) // si implementás tu bitmap de swap
+	//}
+
 	slog.Info(fmt.Sprintf(
 		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
 		proceso.PID,
@@ -163,10 +137,8 @@ func EliminarProceso(pid int) error {
 		proceso.Metricas.Lecturas,
 		proceso.Metricas.Escrituras,
 	))
-		//agregar la liberar la swap
-	for _, offset := range proceso.PaginasEnSwap {
-		utils.LiberarSwapOffset(offset) // si implementás tu bitmap de swap
-	}
+	
+	
 	// Eliminar el proceso del mapa
 	delete(globals.Procesos, pid)
 	return nil

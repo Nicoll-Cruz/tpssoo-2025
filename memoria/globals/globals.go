@@ -19,9 +19,6 @@ type MemoriaConfig struct {
 
 var ServerConfig *MemoriaConfig
 
-// representa el proximo espacio libre en swap
-var OffsetLibreSwap int
-
 type Respuesta struct {
 	Status string `json:"status"`
 }
@@ -66,7 +63,7 @@ type Proceso struct {
 	Instrucciones   []string         // Guardamos todas las instrucciones aquí
 	Estado          string           //marcar suspendido, desuspendido
 	Metricas        *MetricasProceso // accesos, swap, etc.
-	PaginasEnSwap   map[int]int      //llevar el control de página → offset en el archivo
+	PaginasEnSwap 	map[int]int // página lógica → índice del bitmap
 }
 type MetricasProceso struct {
 	AccesosATablaPaginas  int // Total de accesos a entradas en la jerarquía
@@ -77,12 +74,6 @@ type MetricasProceso struct {
 	Lecturas              int // Cantidad de lecturas
 	PageFaults            int // Veces que se pidió una página no presente
 }
-
-/* type Pagina struct {
-    Numero int        // Número de la página dentro del proceso
-    Marco  int        // Ubicación en memoria física (-1 si está en SWAP)
-    Presente bool     // Indica si está en memoria principal o en SWAP
-} */
 
 // representará el espacio de usuario de la misma, donde los procesos podrán leer y/o escribir.
 var EspacioDeMemoria []byte
@@ -99,6 +90,9 @@ type TablaPaginas []*EntradaPagina
 
 // Lista para saber los marcos libres u ocupadas
 var MarcosLibres []bool // lista de índices de marcos libres bitmap
+
+//Lista para saber las paginas escritas en swap
+var BitmapSwap []bool // false = libre, true = ocupado
 
 // semaforos
 var MutexMarcos sync.Mutex
