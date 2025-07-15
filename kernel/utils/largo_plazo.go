@@ -127,7 +127,7 @@ func FinalizarProceso(proceso *globals.PCB) {
 	// Aca tiene que replanificar
 	IntentarInicializarProcesos()
 
-	globals.MutexColas.Lock()
+	globals.MutexColas.Lock() //Unlock?
 
 }
 

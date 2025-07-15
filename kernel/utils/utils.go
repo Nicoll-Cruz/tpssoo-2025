@@ -95,9 +95,9 @@ func CrearProcesoKernel(ArcPseudo string, tamanioProceso int) {
 
 	ValidarEspacioMemoria(mem)
 
-	EjecutarPlanificadorLargoPlazo()
-	EjecutarPlanificadorCortoPlazo()
-	// PlanificadorMedianoPlazo()
+	EjecutarPlanificadorLargoPlazo() //go
+	EjecutarPlanificadorCortoPlazo() //go
+	// PlanificadorMedianoPlazo() //go
 
 }
 
@@ -126,7 +126,7 @@ func BuscarPCB(pid int) *globals.PCB {
 
 func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
-	//Actuallizar métricas EyT
+	//Actualizar métricas EyT
 	tiempoActualMilisegundos := time.Now().UnixMilli()
 	duracionEstado := tiempoActualMilisegundos - proceso.TiempoEntradaEstado
 
@@ -152,10 +152,20 @@ func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
 	proceso.TiempoEntradaEstado = time.Now().UnixMilli()
 
 	// Actualizar métricas EyT iniciales
+
 	proceso.MEyMT[estado] = globals.MetEstadoYTiempo{
 		Estado: estado,
 		Tiempo: 0,
 	}
+
+	// En caso de que vuelva a un estado en el que ya estuvo se reinicia, creo que deberia ser:
+	/*
+		CambiarEstadoProceso(proceso, estado){
+			QuitarDeCola(proceso.EstadoActual, proceso.PID)
+			AgregarACola(proceso, estado)
+			ActualizarMetricasEyT(proceso, estado)
+		}
+	*/
 
 	switch estado {
 	case globals.New:

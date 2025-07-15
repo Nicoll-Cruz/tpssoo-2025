@@ -150,7 +150,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 
 	ioDispositivo := globals.DispositivosIO[data.Nombre]
 
-	if data.Motivo == "FIN_IO" {
+	if data.Motivo == "FIN_IO" { // creo que mejor un switch, no cambia nada
 		// Desbloquear proceso ejecutando
 		proc := ioDispositivo.Ejecutando.Proceso
 		CambiarEstadoProceso(proc, globals.Ready)

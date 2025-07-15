@@ -38,7 +38,7 @@ func EjecutarPlanificadorCortoPlazo() {
 				}
 			}
 
-		case "SRT":
+		case "SRT": //es el mismo que SJF pero con desalojo, igual hay que ver cuando se desaloja uno guardar de estimado la diferencia con lo ejecutado
 			elegido = ready[0]
 			for _, p := range ready {
 				if TiempoRestante(p) < TiempoRestante(elegido) {
@@ -56,7 +56,7 @@ func EjecutarPlanificadorCortoPlazo() {
 			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU (sin desalojo)", globals.ServerConfig.Sheduler_algorithm, elegido.PID))
 
 		} else if globals.ServerConfig.Sheduler_algorithm == "SRT" {
-			actual := exec[0]
+			actual := exec[0] //Puede haber varios en ejecución por las múltiples CPUs, habria que hacer un for para todos los de exec, o para cada cpu
 
 			if TiempoRestante(elegido) < TiempoRestante(actual) {
 				slog.Info(fmt.Sprintf("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
@@ -101,8 +101,8 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 
 	case "DESALOJO":
 		CambiarEstadoProceso(proceso, globals.Ready)
-		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)
+		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso) // podemos modificar el tiempo restante estimado
 	}
 
-	go EjecutarPlanificadorCortoPlazo()
+	go EjecutarPlanificadorCortoPlazo() //Creo que aca esta mal, creamos otra goroutine ejecutando el planificador
 }
