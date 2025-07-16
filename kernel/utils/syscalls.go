@@ -49,8 +49,11 @@ func InitProc(pid int, parametros []string) {
 		return
 	}
 
-	proceso := CrearProceso(pid, tamanio, nombreArchivo)
-	globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	CrearProceso(pid, tamanio, nombreArchivo)
+	//globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
 
 	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", pid))
 
@@ -76,9 +79,12 @@ func DumpMemory(pid int) {
 		return
 	}
 
-	QuitarDeColaPorPID(pid)
+	globals.MutexColas.Lock()
 	CambiarEstadoProceso(proceso, globals.Blocked)
-	globals.ProcesosBlocked.Procesos = append(globals.ProcesosBlocked.Procesos, proceso)
+	//QuitarDeColaPorPID(pid)
+	//ActualizarMetricasYCambiarEstado(proceso, globals.Blocked)
+	//globals.ProcesosBlocked.Procesos = append(globals.ProcesosBlocked.Procesos, proceso)
+	globals.MutexColas.Unlock()
 
 	go func() {
 		body := map[string]int{"PID": pid}
@@ -103,10 +109,14 @@ func DumpMemory(pid int) {
 
 		slog.Debug(fmt.Sprintf("Respuesta dump memoria: %s", string(respBody)))
 
+		globals.MutexColas.Lock()
 		// Desbloqueo del proceso
-		QuitarDeColaPorPID(pid)
 		CambiarEstadoProceso(proceso, globals.Ready)
-		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)
+		//QuitarDeColaPorPID(pid)
+		//ActualizarMetricasYCambiarEstado(proceso, globals.Ready)
+		//globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)
+		globals.MutexColas.Unlock()
+
 		slog.Info(fmt.Sprintf("DUMP_MEMORY OK - PID %d desbloqueado", pid))
 	}()
 }
@@ -126,8 +136,12 @@ func IO(pid int, parametros []string) {
 		return
 	}
 
-	QuitarDeColaPorPID(pid)
+	globals.MutexColas.Lock()
+
 	CambiarEstadoProceso(proceso, globals.Blocked)
+	globals.MutexColas.Unlock()
+	//QuitarDeColaPorPID(pid)
+	//ActualizarMetricasYCambiarEstado(proceso, globals.Blocked)
 
 	solicitud := &globals.SolicitudIO{Proceso: proceso, Tiempo: tiempo}
 	ioDispositivo.ColaEspera = append(ioDispositivo.ColaEspera, solicitud)
@@ -153,8 +167,12 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 	if data.Motivo == "FIN_IO" { // creo que mejor un switch, no cambia nada
 		// Desbloquear proceso ejecutando
 		proc := ioDispositivo.Ejecutando.Proceso
+
+		globals.MutexColas.Lock()
 		CambiarEstadoProceso(proc, globals.Ready)
-		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proc)
+		//ActualizarMetricasYCambiarEstado(proc, globals.Ready)
+		//globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proc)
+		globals.MutexColas.Unlock()
 
 		// Verificar si hay más procesos esperando
 		if len(ioDispositivo.ColaEspera) > 0 {

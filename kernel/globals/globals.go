@@ -114,6 +114,11 @@ var ProcesosSuspReady = ColaProcesos{
 	Nombre:   "PROCESOS_SUSP_READY",
 }
 
+var ProcesosExit = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "PROCESOS_EXIT",
+}
+
 var PlaniLargoPlazoPausado bool = true
 
 // Método String() para el tipo Estado (Esto es para los logs)

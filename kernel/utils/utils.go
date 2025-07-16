@@ -95,9 +95,9 @@ func CrearProcesoKernel(ArcPseudo string, tamanioProceso int) {
 
 	ValidarEspacioMemoria(mem)
 
-	EjecutarPlanificadorLargoPlazo() //go
-	EjecutarPlanificadorCortoPlazo() //go
-	// PlanificadorMedianoPlazo() //go
+	go EjecutarPlanificadorLargoPlazo()
+	go EjecutarPlanificadorCortoPlazo()
+	//go EjecutarPlanificadorMedianoPlazo()
 
 }
 
@@ -125,6 +125,12 @@ func BuscarPCB(pid int) *globals.PCB {
 ////////////////////////* MANEJO DE PROCESOS *////////////////////////
 
 func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
+	QuitarDeCola(proceso.EstadoActual, proceso.PID)
+	ActualizarMetricasYCambiarEstado(proceso, nuevoEstado)
+	AgregarACola(proceso, nuevoEstado)
+}
+
+func ActualizarMetricasYCambiarEstado(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
 	//Actualizar métricas EyT
 	tiempoActualMilisegundos := time.Now().UnixMilli()
@@ -135,37 +141,19 @@ func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
 	proceso.EstadoActual = nuevoEstado                     // Actualizar el estado actual del proceso
 	proceso.TiempoEntradaEstado = tiempoActualMilisegundos // Actualizar el tiempo de entrada al nuevo estado
-	proceso.EstadoActual = nuevoEstado
 
-	//actualizar el tiempo y la cantidad de veces que estuvo en ese estado
+	proceso.MEyMT[nuevoEstado].Estado = nuevoEstado
+	proceso.MEyMT[nuevoEstado].CantVeces++
+
 	slog.Info(fmt.Sprintf("## (%d) Pasa del estado %s al estado %s",
 		proceso.PID,
 		proceso.EstadoActual.String(),
 		nuevoEstado.String()))
 
-	//if proceso.EstadoActual == globals.Exit {?????????}
 }
 
 // //////////////////////* MANEJO DE COLAS *////////////////////////
 func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
-	proceso.EstadoActual = estado
-	proceso.TiempoEntradaEstado = time.Now().UnixMilli()
-
-	// Actualizar métricas EyT iniciales
-
-	proceso.MEyMT[estado] = globals.MetEstadoYTiempo{
-		Estado: estado,
-		Tiempo: 0,
-	}
-
-	// En caso de que vuelva a un estado en el que ya estuvo se reinicia, creo que deberia ser:
-	/*
-		CambiarEstadoProceso(proceso, estado){
-			QuitarDeCola(proceso.EstadoActual, proceso.PID)
-			AgregarACola(proceso, estado)
-			ActualizarMetricasEyT(proceso, estado)
-		}
-	*/
 
 	switch estado {
 	case globals.New:
@@ -192,19 +180,47 @@ func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
 	case globals.SuspReady:
 		globals.ProcesosSuspReady.Procesos = append(globals.ProcesosSuspReady.Procesos, proceso)
 		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a SUSPREADY", proceso.PID))
-
+	case globals.Exit:
+		globals.ProcesosExit.Procesos = append(globals.ProcesosExit.Procesos, proceso)
+		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a EXIT", proceso.PID))
 	default:
 		slog.Warn(fmt.Sprintf("Estado no reconocido para proceso PID %d", proceso.PID))
 	}
 }
 
-func QuitarDeCola(cola *globals.ColaProcesos, pid int) {
+func QuitarDeCola(estado globals.Estado, pid int) {
+	var cola *globals.ColaProcesos
+
+	switch estado {
+	case globals.New:
+		cola = &globals.ProcesosNew
+	case globals.Ready:
+		cola = &globals.ProcesosReady
+	case globals.Exec:
+		cola = &globals.ProcesosExec
+	case globals.Blocked:
+		cola = &globals.ProcesosBlocked
+	case globals.SuspReady:
+		cola = &globals.ProcesosSuspReady
+	case globals.SuspBlocked:
+		cola = &globals.ProcesosSuspBlocked
+	case globals.Exit:
+		// No se quita de la cola de exit, ya que no es necesario
+		slog.Warn(fmt.Sprintf("No se puede quitar un proceso de la cola Exit, PID: %d", pid))
+	default:
+		slog.Warn(fmt.Sprintf("Estado no reconocido: %s", estado.String()))
+		return
+	}
+
+	// Buscar y eliminar el proceso
 	for i, p := range cola.Procesos {
 		if p.PID == pid {
 			cola.Procesos = append(cola.Procesos[:i], cola.Procesos[i+1:]...)
+			slog.Debug(fmt.Sprintf("Proceso PID %d eliminado de cola %s", pid, estado.String()))
 			return
 		}
 	}
+	slog.Debug(fmt.Sprintf("Proceso PID %d no encontrado en cola %s", pid, estado.String()))
 }
 
 func QuitarDeColaPorPID(pid int) {

@@ -60,7 +60,9 @@ func main() {
 	}()
 
 	// crear proceso inicial
-	go utils.CrearProcesoKernel(rutaArcPseudo, tamanioProceso)
+	// falta verificar si esta pausado
+	/*go*/
+	utils.CrearProcesoKernel(rutaArcPseudo, tamanioProceso)
 
 	select {} // Bloqueamos el programa para que no termine
 

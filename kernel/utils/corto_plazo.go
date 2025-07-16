@@ -48,10 +48,8 @@ func EjecutarPlanificadorCortoPlazo() {
 		}
 
 		if len(exec) == 0 {
-			QuitarDeCola(&globals.ProcesosReady, elegido.PID)
-			CambiarEstadoProceso(elegido, globals.Exec)
-			globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, elegido)
 
+			CambiarEstadoProceso(elegido, globals.Exec)
 			EnviarACPU(elegido)
 			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU (sin desalojo)", globals.ServerConfig.Sheduler_algorithm, elegido.PID))
 
@@ -75,6 +73,7 @@ func EjecutarPlanificadorCortoPlazo() {
 
 }
 
+// creo que esto es de syscalls o utils, no de aca
 func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 	var data struct {
 		PID        int
@@ -85,7 +84,7 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 	json.NewDecoder(r.Body).Decode(&data)
 
 	proceso := BuscarPCB(data.PID)
-	QuitarDeCola(&globals.ProcesosExec, proceso.PID)
+	//QuitarDeCola(&globals.ProcesosExec, proceso.PID)
 
 	if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
 		ActualizarEstimacionSJF(proceso, data.RafagaReal)
@@ -93,16 +92,15 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 
 	switch data.Motivo {
 	case "IO":
+		if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
+			ActualizarEstimacionSJF(proceso, data.RafagaReal)
+		}
 		CambiarEstadoProceso(proceso, globals.Blocked)
-		globals.ProcesosBlocked.Procesos = append(globals.ProcesosBlocked.Procesos, proceso)
 
 	case "EXIT":
 		FinalizarProceso(proceso)
 
 	case "DESALOJO":
 		CambiarEstadoProceso(proceso, globals.Ready)
-		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso) // podemos modificar el tiempo restante estimado
 	}
-
-	go EjecutarPlanificadorCortoPlazo() //Creo que aca esta mal, creamos otra goroutine ejecutando el planificador
 }
