@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"kernel/globals"
@@ -71,25 +72,45 @@ func EjecutarPlanificadorCortoPlazo() {
 }
 
 func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
-	// Liberar la CPU actual
+
 	globals.MutexCPUs.Lock()
-	//cpu := globals.CPUs[actual.CPUID]
 	cpu := BuscarCPUPorProceso(actual)
-	//cpu.Disponible = true
-	//cpu.ProcesoActual = nil
-	CambiarEstadoProceso(actual, globals.Ready)
 
-	// Interrumpir el proceso en ejecución
-	http.Post("http://CPU_IP/interrupt", "application/json", nil)
+	// Interrumpir el proceso en ejecución y esperar respuesta
+	interrupcionBody := map[string]interface{}{
+		"PID":   actual.PID,
+		"CPUID": cpu.ID,
+	}
 
-	CambiarEstadoProceso(elegido, globals.Exec) //no se donde hacer esto, porque debe esperar la respuesta,
-	// habría que ver como es eso de enviar con .do que  recibe la respuesta en el momento
+	jsonData, _ := json.Marshal(interrupcionBody)
 
-	globals.MutexCPUs.Unlock()
+	// Enviar interrupción y esperar respuesta sincrónica
+	resp, err := http.Post("http://CPU_IP/interrupt", "application/json", bytes.NewBuffer(jsonData))
+	if err != nil {
+		slog.Error("Error enviando interrupción a CPU", "error", err)
+		globals.MutexCPUs.Unlock()
+		return
+	}
+	defer resp.Body.Close()
 
-	EnviarACPU(elegido, cpu.ID)
-	slog.Info(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
-		actual.PID, elegido.PID, cpu.ID))
+	// Verificar que la CPU aceptó la interrupción
+	if resp.StatusCode == http.StatusOK {
+		// CPU aceptó la interrupción
+		cpu.ProcesoActual = elegido
+		globals.MutexColas.Lock()
+		CambiarEstadoProceso(elegido, globals.Exec)
+		globals.MutexColas.Unlock()
+
+		globals.MutexCPUs.Unlock()
+
+		// Enviar el nuevo proceso a la CPU
+		EnviarACPU(elegido, cpu.ID)
+		slog.Info(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
+			actual.PID, elegido.PID, cpu.ID))
+	} else {
+		slog.Error("CPU rechazó la interrupción", "status", resp.StatusCode)
+		globals.MutexCPUs.Unlock()
+	}
 }
 
 func BuscarCPUPorProceso(proceso *globals.PCB) *globals.CPU {
