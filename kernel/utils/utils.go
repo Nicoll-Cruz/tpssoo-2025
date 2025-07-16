@@ -17,6 +17,8 @@ import (
 // Constantes de Algoritmos de Planificación
 const FIFO = "FIFO"
 const PMCP = "PMCP"
+const SJF = "SJF"
+const SRT = "SRT"
 
 type Mensaje struct {
 	Mensaje string `json:"mensaje"`
@@ -341,7 +343,7 @@ func LiberarMemoria(p globals.ProcesoMemoria) bool {
 func TiempoEjecutado(p *globals.PCB) float64 {
 	for _, metrica := range p.MEyMT {
 		if metrica.Estado == globals.Exec {
-			return float64(metrica.Tiempo) / 1000.0 // tiempo en segundos
+			return float64(time.Now().UnixNano()-p.TiempoEntradaEstado) / 1000.0 // tiempo en segundos
 		}
 	}
 	return 0
@@ -363,10 +365,11 @@ func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
 
 ////////////////////////* COMUNICACION *////////////////////////
 
-func EnviarACPU(proceso *globals.PCB) {
+func EnviarACPU(proceso *globals.PCB, cpuid int) {
 	body := map[string]int{
-		"PID": proceso.PID,
-		"PC":  proceso.PC,
+		"CPUID": cpuid,
+		"PID":   proceso.PID,
+		"PC":    proceso.PC,
 	}
 	jsonData, _ := json.Marshal(body)
 	http.Post("http://CPU_IP/dispatch", "application/json", bytes.NewBuffer(jsonData))
@@ -374,6 +377,7 @@ func EnviarACPU(proceso *globals.PCB) {
 
 func RecibirCPU(w http.ResponseWriter, r *http.Request) {
 	var data struct {
+		ID     int    `json:"id"`
 		IP     string `json:"ip"`
 		Puerto int    `json:"puerto"`
 	}
@@ -387,6 +391,43 @@ func RecibirCPU(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("CPU registrada correctamente"))
+
+	RegistrarCPU(data.ID, data.IP, data.Puerto)
+	slog.Info(fmt.Sprintf("CPU registrada: ID=%d, IP=%s, Puerto=%d", data.ID, data.IP, data.Puerto))
+}
+
+func RegistrarCPU(id int, ip string, puerto int) {
+	globals.MutexCPUs.Lock()
+	defer globals.MutexCPUs.Unlock()
+
+	globals.CPUs[id] = &globals.CPU{
+		ID:         id,
+		URL:        fmt.Sprintf("%s:%d", ip, puerto),
+		Disponible: true,
+	}
+}
+
+func ObtenerCPUDisponible() (*globals.CPU, bool) {
+	globals.MutexCPUs.Lock()
+	defer globals.MutexCPUs.Unlock()
+
+	for _, cpu := range globals.CPUs {
+		if cpu.Disponible {
+			cpu.Disponible = false
+			return cpu, true
+		}
+	}
+	return nil, false
+}
+
+func LiberarCPU(cpuID int) {
+	globals.MutexCPUs.Lock()
+	defer globals.MutexCPUs.Unlock()
+
+	if cpu, existe := globals.CPUs[cpuID]; existe {
+		cpu.Disponible = true
+		cpu.ProcesoActual = nil
+	}
 }
 
 func EnviarIO(nombre string, solicitud *globals.SolicitudIO) {

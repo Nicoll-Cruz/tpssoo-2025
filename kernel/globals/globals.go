@@ -22,6 +22,7 @@ type ConfigKernel struct {
 var ServerConfig *ConfigKernel
 
 var MutexColas sync.Mutex
+var MutexCPUs sync.Mutex
 
 ////////////////////////* ESTRCUTURAS *////////////////////////
 
@@ -71,6 +72,15 @@ type SolicitudIO struct {
 	Proceso *PCB
 	Tiempo  int
 }
+
+type CPU struct {
+	ID            int
+	URL           string
+	Disponible    bool
+	ProcesoActual *PCB
+}
+
+var CPUs map[int]*CPU = make(map[int]*CPU)
 
 ////////////////////////* COLAS DE ESTADOS *////////////////////////
 

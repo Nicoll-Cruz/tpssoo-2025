@@ -102,7 +102,10 @@ func intentarMoverProceso(proceso *globals.PCB) bool {
 	}
 
 	if ValidarEspacioMemoria(mem) {
+		globals.MutexColas.Lock()
 		CambiarEstadoProceso(proceso, globals.Ready)
+		globals.MutexColas.Unlock()
+
 		return true
 	}
 
@@ -145,7 +148,9 @@ func FinalizarProceso(proceso *globals.PCB) {
 		slog.Warn(fmt.Sprintf("No se pudo liberar memoria para el proceso PID %d", proceso.PID))
 	}
 
+	globals.MutexColas.Lock()
 	CambiarEstadoProceso(proceso, globals.Exit)
+	globals.MutexColas.Unlock()
 
 	// Imprimir métricas finales
 	slog.Info(fmt.Sprintf("## (%d) - Finaliza el proceso", proceso.PID))

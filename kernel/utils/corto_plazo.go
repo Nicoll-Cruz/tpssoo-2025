@@ -30,61 +30,92 @@ func EjecutarPlanificadorCortoPlazo() {
 		case "FIFO":
 			elegido = ready[0]
 
-		case "SJF":
+		case "SJF", "SRT":
 			elegido = ready[0]
 			for _, p := range ready {
 				if p.DuracionEstimada < elegido.DuracionEstimada {
 					elegido = p
 				}
 			}
-
-		case "SRT": //es el mismo que SJF pero con desalojo, igual hay que ver cuando se desaloja uno guardar de estimado la diferencia con lo ejecutado
-			elegido = ready[0]
-			for _, p := range ready {
-				if TiempoRestante(p) < TiempoRestante(elegido) {
-					elegido = p
-				}
-			}
 		}
 
-		if len(exec) == 0 {
+		// Intentar obtener una CPU disponible
+		cpu, hayDisponible := ObtenerCPUDisponible()
+		if hayDisponible {
 
+			cpu.ProcesoActual = elegido
+			globals.MutexColas.Lock()
 			CambiarEstadoProceso(elegido, globals.Exec)
-			EnviarACPU(elegido)
-			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU (sin desalojo)", globals.ServerConfig.Sheduler_algorithm, elegido.PID))
+			globals.MutexColas.Unlock()
+			EnviarACPU(elegido, cpu.ID)
+			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU %d",
+				globals.ServerConfig.Sheduler_algorithm, elegido.PID, cpu.ID))
+		} else if globals.ServerConfig.Sheduler_algorithm == "SRT" && len(exec) > 0 {
+			// Lógica de desalojo para SRT cuando no hay CPUs disponibles
+			for _, actual := range exec {
 
-		} else if globals.ServerConfig.Sheduler_algorithm == "SRT" {
-			actual := exec[0] //Puede haber varios en ejecución por las múltiples CPUs, habria que hacer un for para todos los de exec, o para cada cpu
+				if elegido.DuracionEstimada < TiempoRestante(actual) {
+					slog.Info(fmt.Sprintf("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
+						elegido.PID, elegido.DuracionEstimada,
+						actual.PID, TiempoRestante(actual),
+					))
 
-			if TiempoRestante(elegido) < TiempoRestante(actual) {
-				slog.Info(fmt.Sprintf("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
-					elegido.PID, TiempoRestante(elegido),
-					actual.PID, TiempoRestante(actual),
-				))
-
-				// Interrumpir el proceso en ejecución
-				http.Post("http://CPU_IP/interrupt", "application/json", nil)
+					InterrumpirCPU(actual, elegido)
+				}
 			}
 		}
 
 		globals.MutexColas.Unlock()
 		time.Sleep(300 * time.Millisecond)
 	}
-
 }
 
-// creo que esto es de syscalls o utils, no de aca
+func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
+	// Liberar la CPU actual
+	globals.MutexCPUs.Lock()
+	//cpu := globals.CPUs[actual.CPUID]
+	cpu := BuscarCPUPorProceso(actual)
+	//cpu.Disponible = true
+	//cpu.ProcesoActual = nil
+	CambiarEstadoProceso(actual, globals.Ready)
+
+	// Interrumpir el proceso en ejecución
+	http.Post("http://CPU_IP/interrupt", "application/json", nil)
+
+	CambiarEstadoProceso(elegido, globals.Exec) //no se donde hacer esto, porque debe esperar la respuesta,
+	// habría que ver como es eso de enviar con .do que  recibe la respuesta en el momento
+
+	globals.MutexCPUs.Unlock()
+
+	EnviarACPU(elegido, cpu.ID)
+	slog.Info(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
+		actual.PID, elegido.PID, cpu.ID))
+}
+
+func BuscarCPUPorProceso(proceso *globals.PCB) *globals.CPU {
+	for _, cpu := range globals.CPUs {
+		if cpu.ProcesoActual == proceso {
+			return cpu
+		}
+	}
+	return nil
+}
+
+// agregue el cpuid
 func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 	var data struct {
 		PID        int
 		PC         int
+		CPUID      int
 		Motivo     string
 		RafagaReal float64
 	}
 	json.NewDecoder(r.Body).Decode(&data)
 
 	proceso := BuscarPCB(data.PID)
-	//QuitarDeCola(&globals.ProcesosExec, proceso.PID)
+
+	// Liberar la CPU
+	LiberarCPU(data.CPUID)
 
 	if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
 		ActualizarEstimacionSJF(proceso, data.RafagaReal)
@@ -95,12 +126,16 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 		if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
 			ActualizarEstimacionSJF(proceso, data.RafagaReal)
 		}
+		globals.MutexColas.Lock()
 		CambiarEstadoProceso(proceso, globals.Blocked)
+		globals.MutexColas.Unlock()
 
 	case "EXIT":
 		FinalizarProceso(proceso)
 
 	case "DESALOJO":
+		globals.MutexColas.Lock()
 		CambiarEstadoProceso(proceso, globals.Ready)
+		globals.MutexColas.Unlock()
 	}
 }
