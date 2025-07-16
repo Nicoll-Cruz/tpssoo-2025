@@ -72,7 +72,6 @@ type MetricasProceso struct {
 	CantidadSubidadMP     int // Cantidad total de lecturas/escrituras exitosas
 	Escrituras            int // Cantidad de escrituras en memoria
 	Lecturas              int // Cantidad de lecturas
-	PageFaults            int // Veces que se pidió una página no presente
 }
 
 // representará el espacio de usuario de la misma, donde los procesos podrán leer y/o escribir.
@@ -95,9 +94,12 @@ var MarcosLibres []bool // lista de índices de marcos libres bitmap
 var BitmapSwap []bool // false = libre, true = ocupado
 
 // semaforos
-var MutexMarcos sync.Mutex
-var MutexProcesos sync.RWMutex
-var MutexMemoria sync.RWMutex
+var MutexMarcos		sync.Mutex
+var MutexProcesos 	sync.RWMutex
+var MutexMemoria 	sync.RWMutex
+var MutexSwap 		sync.Mutex
+var MutexSwapFile 	sync.Mutex
+
 
 // Para el acceso a espacio de usuario
 type EscrituraMemoria struct {

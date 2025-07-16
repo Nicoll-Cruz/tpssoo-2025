@@ -8,7 +8,6 @@ import (
 
 	"net/http"
 	"log/slog"
-	"time"
 )
 	
 
@@ -23,7 +22,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	// Este handler se encargará de procesar solicitudes relacionadas con el envío y recepción de paquetes.
-	mux.HandleFunc("/paquetes", utils.RecibirPaquetesIO)
+	mux.HandleFunc("/paquete", utils.RecibirPaquetesIO)
 	
 	// Este handler se encargará de procesar mensajes simples enviados por el cliente.
 	mux.HandleFunc("/mensaje", utils.RecibirMensajeIO)
@@ -52,12 +51,12 @@ func main() {
 	go func() {
 		// leer de la consola el mensaje
 		//utils.LeerConsola()
-		for {
+		/* for {
 		// generamos un paquete y lo enviamos al servidor
 		general.GenerarYEnviarPaquete(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel)
 		time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
 		}
-
+ */
 	}()
 	select {} // Bloqueamos el programa para que no termine
 	

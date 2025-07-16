@@ -37,17 +37,23 @@ func IniciarConfiguracion(filePath string) *globals.MemoriaConfig {
 
 
 func RegistrarProceso(proceso *globals.Proceso) {
+	globals.MutexProcesos.Lock()
 	globals.Procesos[proceso.PID] = proceso
+	globals.MutexProcesos.Unlock()
 }
 
 func ObtenerProceso(pid int) (*globals.Proceso, bool) {
+	globals.MutexProcesos.RLock()
 	proceso, existe := globals.Procesos[pid]
+	globals.MutexProcesos.RUnlock()
 	return proceso, existe
 }
 
 // -------------------comunicacion CPU
 func BuscarInstruccion(pid int, pc int) (string, error) {
+	globals.MutexProcesos.RLock()
 	proceso, existe := globals.Procesos[pid]
+	globals.MutexProcesos.RUnlock()
 	if !existe {
 		return "", fmt.Errorf("proceso PID %d no encontrado", pid)
 	}
@@ -124,7 +130,9 @@ func EliminarProceso(pid int) error {
 
 	//Liberar marcos físicos si está Des-suspendido
 	if proceso.Estado == "DESUSPENDIDO" {
+		globals.MutexMarcos.Lock()
 		LiberarFramesBitmap(proceso.TablaPaginas)
+		globals.MutexMarcos.Unlock()
 		proceso.MarcosAsignados = nil
 	}else{
 		//Liberar bloques de SWAP si está suspendido

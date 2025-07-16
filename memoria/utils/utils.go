@@ -127,8 +127,10 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	globals.MutexProcesos.Lock()
 	proceso := globals.Procesos[pedido.PID]
 	proceso.Metricas.CantidadInstrucciones++ 
+	globals.MutexProcesos.Unlock()
 
 	// Codificar y enviar respuesta
 	respJson, err := json.Marshal(instruccion)
@@ -192,6 +194,7 @@ func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
 }
+
 func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudMarco
 
@@ -206,7 +209,9 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	globals.MutexProcesos.Lock()
 	proceso := globals.Procesos[req.PID]
+	globals.MutexProcesos.Unlock()
 
 	// Último nivel
 	if !entradaFinal.Presente {
@@ -330,39 +335,3 @@ func MemoryDump(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("OK"))
 }
-
-/* func RecibirPaquetes(respuesta http.ResponseWriter, solicitud *http.Request) {
-	decoder := json.NewDecoder(solicitud.Body)
-	var paquete general.Paquete
-
-	err := decoder.Decode(&paquete)
-	if err != nil {
-
-		slog.Info("Error al decodificar mensaje" + err.Error())
-		respuesta.WriteHeader(http.StatusBadRequest)
-		respuesta.Write([]byte("error al decodificar mensaje"))
-		return
-	}
-
-	slog.Info("Me llego un paquete de un cliente", "Paquete", paquete)
-
-	respuesta.WriteHeader(http.StatusOK)
-	respuesta.Write([]byte("ok"))
-}
-
-func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
-	decoder := json.NewDecoder(r.Body)
-	var mensaje general.Mensaje
-	err := decoder.Decode(&mensaje)
-	if err != nil {
-		slog.Info("Error al decodificar mensaje" + err.Error())
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("Error al decodificar mensaje"))
-		return
-	}
-
-	slog.Info("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("ok"))
-} */

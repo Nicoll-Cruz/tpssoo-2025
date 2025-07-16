@@ -44,6 +44,8 @@ func InicializarSwap() error {
 }
 
 func AsignarPaginaSwap() int {
+	globals.MutexSwap.Lock()
+	defer globals.MutexSwap.Unlock()
 	for i, ocupado := range globals.BitmapSwap {
 		if !ocupado {
             //busca en el bitMapSwap uno libre y lo devuelve, cambia el flag a true
@@ -56,12 +58,18 @@ func AsignarPaginaSwap() int {
 }
 
 func LiberarPaginaSwap(indice int) {
+	globals.MutexSwap.Lock()
+	defer globals.MutexSwap.Unlock()
+
 	if indice >= 0 && indice < len(globals.BitmapSwap) {
 		globals.BitmapSwap[indice] = false
 	}
 }
 
 func EscribirEnSwap(indice int, datos []byte) error {
+	globals.MutexSwapFile.Lock()
+    defer globals.MutexSwapFile.Unlock()
+
 	file, err := os.OpenFile(globals.ServerConfig.Swapfile_path, os.O_WRONLY, 0644)
 	if err != nil {
 		return err
@@ -74,6 +82,9 @@ func EscribirEnSwap(indice int, datos []byte) error {
 }
 
 func LeerDesdeSwap(indice int) ([]byte, error) {
+	globals.MutexSwapFile.Lock()
+    defer globals.MutexSwapFile.Unlock()
+	
 	file, err := os.Open(globals.ServerConfig.Swapfile_path)
 	if err != nil {
 		return nil, err
@@ -109,9 +120,11 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 		if nivelActual == globals.ServerConfig.Number_of_levels {
 			if entrada.Presente && entrada.Marco >= 0 {
 				// Obtener contenido de memoria
+				globals.MutexMarcos.Lock()
 				inicio := entrada.Marco * globals.ServerConfig.Page_size
 				contenido := make([]byte, globals.ServerConfig.Page_size)
 				copy(contenido, globals.EspacioDeMemoria[inicio:inicio+globals.ServerConfig.Page_size])
+				globals.MutexMarcos.Unlock()
 
 				swapIndex := AsignarPaginaSwap()
 				err := EscribirEnSwap(swapIndex, contenido)
@@ -121,12 +134,18 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 				}
 
 				// Actualizar estado de página
+				
+				globals.MutexProcesos.Lock()
+				globals.Procesos[pid].PaginasEnSwap[paginaLogica] = swapIndex
+				globals.Procesos[pid].Metricas.CantidadBajadasSwap++
+				globals.MutexProcesos.Unlock()
+
+				globals.MutexMarcos.Lock()
 				entrada.Marco = -1
 				entrada.Presente = false
-				globals.Procesos[pid].PaginasEnSwap[paginaLogica] = swapIndex
 				globals.MarcosLibres[entrada.Marco] = false
-				globals.Procesos[pid].Metricas.CantidadBajadasSwap++
-
+				globals.MutexMarcos.Unlock()
+				
 				slog.Debug(fmt.Sprintf("PID %d - Página lógica %d swappeada en bloque %d", pid, paginaLogica, swapIndex))
 				time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Swap_delay))
 			}
@@ -150,11 +169,15 @@ func Suspender(pid int) error {
 	}
 
 	// Abrimos archivo swap
+	globals.MutexSwapFile.Lock()
 	file, err := os.OpenFile(globals.ServerConfig.Swapfile_path, os.O_RDWR, 0666)
 	if err != nil {
 		return fmt.Errorf("error al abrir archivo SWAP: %v", err)
 	}
-	defer file.Close()
+	defer func() {
+        file.Close()
+        globals.MutexSwapFile.Unlock()
+    }()
 
 	proceso.PaginasEnSwap = make(map[int]int) // dirección lógica → índice SWAP
 
@@ -165,11 +188,12 @@ func Suspender(pid int) error {
 	}
 
 	// Liberar marcos físicos marcados en la jerarquía
+	globals.MutexMarcos.Lock()
 	LiberarFramesBitmap(proceso.TablaPaginas)
+	globals.MutexMarcos.Unlock()
 
 	proceso.MarcosAsignados = nil
 	proceso.Estado = "SUSPENDIDO"
-	proceso.Metricas.CantidadBajadasSwap += len(proceso.PaginasEnSwap)
 
 	slog.Info(fmt.Sprintf("PID %d - Suspendido con %d páginas en swap", pid, len(proceso.PaginasEnSwap)))
 	return nil
@@ -211,11 +235,16 @@ func DesSuspender(pid int) error {
 		return fmt.Errorf("error al asignar marcos: %v", err)
 	}
 
-	file, err := os.OpenFile(globals.ServerConfig.Swapfile_path, os.O_RDWR, 0666)
-	if err != nil {
-		return fmt.Errorf("error al abrir archivo SWAP: %v", err)
-	}
-	defer file.Close()
+	globals.MutexSwapFile.Lock()
+    file, err := os.OpenFile(globals.ServerConfig.Swapfile_path, os.O_RDWR, 0666)
+    if err != nil {
+        globals.MutexSwapFile.Unlock()
+        return fmt.Errorf("error al abrir archivo SWAP: %v", err)
+    }
+    defer func() {
+        file.Close()
+        globals.MutexSwapFile.Unlock()
+    }()
 
 	i := 0
 	for paginaLogica, swapIndex := range proceso.PaginasEnSwap {
@@ -228,10 +257,15 @@ func DesSuspender(pid int) error {
 		}
 
 		// Escribir en marco
+		globals.MutexMemoria.Lock()
 		marco := marcos[i]
 		inicio := marco * globals.ServerConfig.Page_size
 		copy(globals.EspacioDeMemoria[inicio:], buffer)
+		globals.MutexMemoria.Unlock()
+
+		globals.MutexProcesos.Lock()
 		proceso.MarcosAsignados = append(proceso.MarcosAsignados, marco)
+		globals.MutexProcesos.Unlock()
 
 		// Acceder a entrada jerárquica y actualizar
 		indices := ObtenerIndicesEntrada(paginaLogica)

@@ -26,6 +26,9 @@ func CalcularCantFrame(tamanio int) (int){
 
 // asigna y verifica los marcos para el proceso
 func AsignarFrame(cantPaginas int) ([]int, error) {
+	globals.MutexMarcos.Lock()
+	defer globals.MutexMarcos.Unlock()
+
 	marcos := []int{}
 	contador := 0
 
@@ -82,7 +85,9 @@ func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) (globals.TablaPagin
 }
 
 func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error) {
+	globals.MutexProcesos.RLock()
 	proceso, ok := globals.Procesos[pid]
+	globals.MutexProcesos.RUnlock()
 	if !ok {
 		return nil, fmt.Errorf("PID %d no existe", pid)
 	}
@@ -101,7 +106,9 @@ func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error)
 		}
 
 		// conteo de acceso + retardo por cada nivel
+		globals.MutexProcesos.Lock()
 		proceso.Metricas.AccesosATablaPaginas++
+		globals.MutexProcesos.Unlock()
 		time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
 		slog.Debug(fmt.Sprintf("PID: %d - Acceso tabla - Nivel %d - Entrada %d", pid, i+1, indice))
@@ -122,6 +129,9 @@ func EspacioDisponible(tamanio int) bool {
     frameNecesarias := CalcularCantFrame(tamanio)
     
     libres := 0
+
+	globals.MutexMarcos.Lock()
+	defer globals.MutexMarcos.Unlock()
 
     for _, ocupado := range globals.MarcosLibres {
         if !ocupado { // si esta libre

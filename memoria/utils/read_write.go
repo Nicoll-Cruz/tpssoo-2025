@@ -14,7 +14,9 @@ func InicializarMemoriaUsuario(){
 
 //Leer Memoria
 func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
+	globals.MutexProcesos.RLock()
 	proceso, existe := globals.Procesos[pid]
+	globals.MutexProcesos.RUnlock()
 	
 	if !existe {
 		return nil, fmt.Errorf("proceso PID %d no existe", pid)
@@ -42,10 +44,19 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
 	//Realizar lectura
+	globals.MutexMemoria.RLock()
 	datos := memoria[direccionFisica : (direccionFisica + tamanio)]
+	globals.MutexMemoria.RUnlock()
+	/* globals.MutexMemoria.RLock()
+	datos := make([]byte, tamanio)
+	copy(datos, globals.EspacioDeMemoria[direccionFisica:direccionFisica+tamanio])
+	globals.MutexMemoria.RUnlock() */
+
 
 	//Actualizar métricas
+	globals.MutexProcesos.Lock()
 	proceso.Metricas.Lecturas++
+	globals.MutexProcesos.Unlock()
 
 	slog.Info(fmt.Sprintf("## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccionFisica, tamanio))
 
@@ -54,7 +65,9 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 
 //Escribir Memoria
 func EscribirMemoria(pid int, direccionFisica int, datos string) error {
+	globals.MutexProcesos.RLock()
 	proceso, existe := globals.Procesos[pid]
+	globals.MutexProcesos.RUnlock()
 	if !existe {
 		return fmt.Errorf("proceso PID %d no encontrado",pid)
 	}
@@ -75,10 +88,14 @@ func EscribirMemoria(pid int, direccionFisica int, datos string) error {
 	time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
 	// Escribir en memoria
+	globals.MutexMemoria.Lock()
 	copy(memoriaUsuario[direccionFisica:], bytesDatos)
+	globals.MutexMemoria.Unlock()
 
 	// Actualizar metrica
+	globals.MutexProcesos.Lock()
 	proceso.Metricas.Escrituras++
+	globals.MutexProcesos.Unlock()
 
 	slog.Info(fmt.Sprintf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",pid,direccionFisica,tamanioDatos))
 	
