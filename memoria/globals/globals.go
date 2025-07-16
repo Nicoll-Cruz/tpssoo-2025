@@ -63,7 +63,7 @@ type Proceso struct {
 	Instrucciones   []string         // Guardamos todas las instrucciones aquí
 	Estado          string           //marcar suspendido, desuspendido
 	Metricas        *MetricasProceso // accesos, swap, etc.
-	PaginasEnSwap 	map[int]int // página lógica → índice del bitmap
+	PaginasEnSwap 	map[int]int 	// página lógica → índice del bitmap
 }
 type MetricasProceso struct {
 	AccesosATablaPaginas  int // Total de accesos a entradas en la jerarquía

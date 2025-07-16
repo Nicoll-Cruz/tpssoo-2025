@@ -37,12 +37,7 @@ func crearArchivoMemoryDump(pid int) error {
 			globals.MutexMemoria.RLock()
 			contenido := globals.EspacioDeMemoria[offset : offset+pageSize]
 			globals.MutexMemoria.RUnlock()
-			//recomiendan
-			/* globals.MutexMemoria.RLock()
-			contenido := make([]byte, pageSize)
-			copy(contenido, globals.EspacioDeMemoria[offset:offset+pageSize])
-			globals.MutexMemoria.RUnlock() */
-
+			
 			if _, err := file.Write(contenido); err != nil {
 				return fmt.Errorf("error escribiendo marco %d en dump: %v", entrada.Marco, err)
 			}
