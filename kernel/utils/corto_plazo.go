@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"kernel/globals"
-	"net/http"
-
 	"log/slog"
-	// "sort"
+	"net/http"
 	"time"
 )
 
@@ -51,7 +49,9 @@ func EjecutarPlanificadorCortoPlazo() {
 			EnviarACPU(elegido, cpu.ID)
 			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU %d",
 				globals.ServerConfig.Sheduler_algorithm, elegido.PID, cpu.ID))
+
 		} else if globals.ServerConfig.Sheduler_algorithm == "SRT" && len(exec) > 0 {
+
 			// Lógica de desalojo para SRT cuando no hay CPUs disponibles
 			for _, actual := range exec {
 

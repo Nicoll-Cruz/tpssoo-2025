@@ -127,9 +127,15 @@ func BuscarPCB(pid int) *globals.PCB {
 ////////////////////////* MANEJO DE PROCESOS *////////////////////////
 
 func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
+
 	QuitarDeCola(proceso.EstadoActual, proceso.PID)
 	ActualizarMetricasYCambiarEstado(proceso, nuevoEstado)
 	AgregarACola(proceso, nuevoEstado)
+
+	// VALIDAR
+	if nuevoEstado == globals.Blocked {
+		go iniciarTimerSuspension(proceso)
+	}
 }
 
 func ActualizarMetricasYCambiarEstado(proceso *globals.PCB, nuevoEstado globals.Estado) {

@@ -1,0 +1,43 @@
+package utils
+
+import (
+	"encoding/json"
+	"fmt"
+	"general"
+	"kernel/globals"
+	"log/slog"
+	"time"
+)
+
+func iniciarTimerSuspension(proceso *globals.PCB) {
+
+	time.Sleep(globals.ServerConfig.Suspension_time)
+
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	if proceso.Estado == globals.Blocked {
+		slog.Info(fmt.Sprintf("## (%d) - Suspendido por bloqueo prolongado", proceso.PID))
+
+		QuitarDeColaPorPID(proceso.PID)
+		CambiarEstadoProceso(proceso, globals.SuspBlocked)
+
+		// Informar a Memoria que debe mover a swap
+		body := map[string]int{"PID": proceso.PID}
+		bodyBytes, _ := json.Marshal(body)
+		_, err := general.EnviarMensaje(
+			globals.ServerConfig.Ip_memory,
+			globals.ServerConfig.Port_memory,
+			bodyBytes,
+			"swap",
+		)
+		if err != nil {
+			slog.Error(fmt.Sprintf("Error al enviar a swap - PID %d: %v", proceso.PID, err))
+		}
+
+		slog.Info(fmt.Sprintf("## (%d) - Enviado a swap", proceso.PID))
+
+		// Intentar reingreso de procesos
+		IntentarInicializarProcesos()
+	}
+}

@@ -36,7 +36,6 @@ func EjecutarPlanificadorLargoPlazo() {
 	}
 }
 
-// esto revisar porque hace lo mismo que el planificador
 func IntentarInicializarProcesos() {
 	if len(globals.ProcesosSuspReady.Procesos) > 0 {
 		ProcesarSuspReady()
