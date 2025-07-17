@@ -3,6 +3,7 @@ package main
 import (
 	"cpu/globals"
 	"cpu/utils"
+	"fmt"
 	"general"
 	"log/slog"
 	"net/http"
@@ -42,7 +43,7 @@ func main() {
 	go func() {
 		err := utils.SolicitarConfiguracionMemoria()
 		if err != nil {
-			slog.Error(" No se pudo realizar handshake con Memoria: %v", err)
+			slog.Error(fmt.Sprintf(" No se pudo realizar handshake con Memoria: %v", err))
 		} else {
 			slog.Info("Handshake realiado correctamente")
 		}
@@ -51,7 +52,7 @@ func main() {
 		//
 		err := utils.EnviarConfiguracionCPU()
 		if err != nil {
-			slog.Error(" No se pudo realizar handshake con Kernel: %v", err)
+			slog.Error(fmt.Sprintf(" No se pudo realizar handshake con Kernel: %v", err))
 		} else {
 			slog.Info("Handshake realiado correctamente")
 		}
