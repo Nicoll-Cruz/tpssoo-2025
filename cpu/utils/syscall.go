@@ -19,14 +19,15 @@ import (
 	//"ciclo_instruccion"
 )
 
-func SyscallIO(p globals.Proceso, tiempo int) {
+func SyscallIO(p globals.PedidoDeInstruccion, instruccion string, parametros []string) {
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
 	url := fmt.Sprintf("http://%s:%s/io", ip, port)
 
 	payload := map[string]interface{}{
-		"pid":    p.PID,
-		"tiempo": tiempo,
+		"pid":         p.PID,
+		"instruccion": instruccion,
+		"parametros":  parametros,
 	}
 
 	jsonData, err := json.Marshal(payload)
@@ -42,5 +43,52 @@ func SyscallIO(p globals.Proceso, tiempo int) {
 	}
 	defer resp.Body.Close()
 
-	slog.Info("Syscall IO enviada al Kernel", "PID", p.PID, "tiempo", tiempo)
+	slog.Info("Syscall IO enviada al Kernel", "PID", p.PID, "dispositivo", parametros[0], "tiempo", parametros[1])
+}
+
+func SyscallInitProc(pidLlamador int, instruccion string, parametros []string) {
+	ip := globals.ClientConfig.Ip_kernel
+	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
+	url := fmt.Sprintf("http://%s:%s/init_proc", ip, port)
+
+	payload := map[string]interface{}{
+		"pid_llamador": pidLlamador,
+		//"archivo":      archivo,
+		"instruccion": instruccion,
+		"tamanio":     parametros,
+	}
+
+	jsonData, _ := json.Marshal(payload)
+
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
+	if err != nil {
+		slog.Error("Error al enviar INIT_PROC al Kernel", "error", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	slog.Info("Syscall INIT_PROC enviada", "pid_llamador", pidLlamador, "instruccion", instruccion, "nombre", parametros[0], "tamanio", parametros[1])
+}
+
+// le solicita a la memoria, junto al PID que lo solicitó, que haga un Dump del proceso
+func SyscallDumpMemory(pid int) {
+	ip := globals.ClientConfig.Ip_kernel
+	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
+	url := fmt.Sprintf("http://%s:%s/dump_memory", ip, port)
+
+	payload := map[string]int{
+		"pid": pid,
+	}
+
+	jsonData, _ := json.Marshal(payload)
+
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
+	if err != nil {
+		slog.Error("Error al enviar DUMP_MEMORY al Kernel", "error", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	// Si todo va bien, el proceso se desbloquea. Si no, va a EXIT (eso lo resuelve Kernel)
+	slog.Info("Syscall DUMP_MEMORY solicitada", "PID", pid)
 }

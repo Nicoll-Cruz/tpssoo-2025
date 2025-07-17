@@ -37,11 +37,11 @@ func IniciarServer(port int, mux *http.ServeMux) {
 		return
 	}
 }
-func RecibirPaquetes(respuesta http.ResponseWriter, solicitud *http.Request) {
+func IniciarProceso(respuesta http.ResponseWriter, solicitud *http.Request) {
 	decoder := json.NewDecoder(solicitud.Body)
-	var paquete general.Paquete
+	var procesoAEjecutar globals.PedidoDeInstruccion
 
-	err := decoder.Decode(&paquete)
+	err := decoder.Decode(&procesoAEjecutar)
 	if err != nil {
 
 		slog.Info("Error al decodificar mensaje" + err.Error())
@@ -50,7 +50,8 @@ func RecibirPaquetes(respuesta http.ResponseWriter, solicitud *http.Request) {
 		return
 	}
 
-	slog.Info("Me llego un paquete de un cliente", "Paquete", paquete)
+	slog.Info("Me llego el proceso:", "PID", procesoAEjecutar.PID)
+	CicloInstruccion(procesoAEjecutar)
 
 	respuesta.WriteHeader(http.StatusOK)
 	respuesta.Write([]byte("ok"))
@@ -71,4 +72,16 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
+}
+
+func hashString(s string) int {
+	hash := 0
+	for _, c := range s {
+		hash += int(c)
+	}
+	return hash
+}
+
+func EnviarConfiguracion() {
+
 }

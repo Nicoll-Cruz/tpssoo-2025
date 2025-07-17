@@ -1,17 +1,16 @@
 package utils
 
 import (
-	//"bytes"
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
-
-	//"io"
 	"log/slog"
 	"net/http"
 	"strconv"
 )
 
+// CheckInterrupt consulta al Kernel si hay una interrupción para el proceso p
+// y limpia la TLB si corresponde.
 func CheckInterrupt(p globals.Proceso) bool {
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
@@ -34,5 +33,12 @@ func CheckInterrupt(p globals.Proceso) bool {
 		return false
 	}
 
-	return resultado.HayInterrupcion
+	if resultado.HayInterrupcion {
+		slog.Info(fmt.Sprintf("## Llega interrupción al puerto Interrupt - PID: %d", p.PID))
+		LimpiarTLB(p.PID)
+		LimpiarCache(p.PID)
+		return true
+	}
+
+	return false
 }

@@ -13,6 +13,7 @@ import (
 func main() {
 
 	globals.ClientConfig = utils.IniciarConfiguracion("cpuConfig.json")
+	utils.InicializarTLB(globals.ClientConfig.Tlb_entries)
 
 	//Confuración del logger
 	general.ConfigurarLogger("cpu.log", globals.ClientConfig.Log_level)
@@ -32,6 +33,8 @@ func main() {
 
 	// Este handler se encargará de procesar mensajes simples enviados por el cliente.
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
+	//kernel te enviael pid y pc para iniciar el fetch
+	mux.HandleFunc("/CPURequest", utils.IniciarProceso)
 
 	//Servidor HTTP para recibir instrucciones
 	go func() {
@@ -40,22 +43,29 @@ func main() {
 	}()
 
 	go func() {
-		// leer de la consola el mensaje
-		//utils.LeerConsola()
-		// generamos un paquete y lo enviamos al servidor
-		general.GenerarYEnviarPaquete(globals.ClientConfig.Ip_memory, globals.ClientConfig.Port_memory)
-		//time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
-
+		err := utils.SolicitarConfiguracionMemoria()
+		if err != nil {
+			slog.Error(" No se pudo realizar handshake con Memoria: %v", err)
+		} else {
+			slog.Info("Handshake realiado correctamente")
+		}
 	}()
 	go func() {
-		// leer de la consola el mensaje
-		//utils.LeerConsola()
-		// generamos un paquete y lo enviamos al servidor
-		general.GenerarYEnviarPaquete(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel)
+		//
+		err := utils.EnviarConfiguracion()
+		if err != nil {
+			slog.Error(" No se pudo realizar handshake con Memoria: %v", err)
+		} else {
+			slog.Info("Handshake realiado correctamente")
+		}
 		//time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
 	}()
 
-	go utils.CicloInstruccion(globals.Proceso{PID: 1, PC: 0})
-
+	/* go utils.CicloInstruccion(&globals.Proceso{ //Crea el proceso y se pasa la referencia del puntero
+		PID:       1,
+		PC:        0,
+		Registros: make(map[string]int), //CRea el mapa vacio donde se van a guardar los valores de SET,COPY, etc
+	})
+	*/
 	select {} // Bloqueamos el programa para que no termine
 }

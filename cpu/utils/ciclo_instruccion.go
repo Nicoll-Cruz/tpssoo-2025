@@ -1,39 +1,39 @@
 package utils
 
 import (
-	//"bufio"
-	//"bytes"
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
-	"io"
+	"general"
 	"log/slog"
-	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
-// Simula pedirle a la memoria la instrucción actual según el PC del proceso
-// Por ahora lo devolvemos fijo para probar
-// fetch se conecta con el módulo Memoria para pedir la instrucción en la posición PC del proceso
-func Fetch(p globals.Proceso) string {
-	// Armamos la URL de la petición
-	ip := globals.ClientConfig.Ip_memory
-	port := strconv.Itoa(globals.ClientConfig.Port_memory)
-	url := fmt.Sprintf("http://%s:%s/instruccion?pid=%d&pc=%d", ip, port, p.PID, p.PC) //no deberia enviarse de esta manera
-
-	// Hacemos la petición GET
-	resp, err := http.Get(url)
-	if err != nil {
-		slog.Error("Error al hacer GET a Memoria", "error", err)
-		return "EXIT" // En caso de error, terminamos el proceso
+func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
+	// Armamos el request con PID y PC
+	req := globals.PedidoDeInstruccion{
+		PID: proceso.PID,
+		PC:  proceso.PC,
 	}
-	defer resp.Body.Close()
 
-	// Leemos el body de la respuesta
-	body, err := io.ReadAll(resp.Body)
+	// Lo convertimos a JSON (Marshal)
+	reqBytes, err := json.Marshal(req)
 	if err != nil {
-		slog.Error("Error al leer la respuesta de Memoria", "error", err)
+		slog.Error("Error al codificar request para Memoria", "error", err)
+		return "EXIT"
+	}
+
+	// Hacemos la peticion POST a Memoria (usando tu funcion EnviarMensaje)
+	bodyBytes, err := general.EnviarMensaje(
+		globals.ClientConfig.Ip_memory,
+		globals.ClientConfig.Port_memory,
+		reqBytes, // ahora enviamos el JSON correcto
+		"obtenerInstruccion",
+	)
+	if err != nil {
+		slog.Error("Error al hacer peticion a Memoria", "error", err)
 		return "EXIT"
 	}
 
@@ -42,79 +42,109 @@ func Fetch(p globals.Proceso) string {
 		Instruccion string `json:"instruccion"`
 	}
 
-	err = json.Unmarshal(body, &res)
+	// Parseamos el JSON recibido (Unmarshal)
+	err = json.Unmarshal(bodyBytes, &res)
 	if err != nil {
 		slog.Error("Error al parsear el JSON de Memoria", "error", err)
 		return "EXIT"
 	}
 
-	slog.Info("Instrucción obtenida desde Memoria", "instr", res.Instruccion)
-
+	slog.Info("Instruccion obtenida desde Memoria", "instr", res.Instruccion)
 	return res.Instruccion
 }
 
-// Simula la ejecución de instrucciones según su tipo
-// Devuelve false si hay que cortar el ciclo (ej: EXIT o instrucción no válida)
-func Execute(p globals.Proceso, instruccion string) bool {
-	slog.Info("## Ejecutando instrucción", "PID", p.PID, "PC", p.PC, "Instr", instruccion)
+// Decode
+func Decode(instruccion string) (globals.InstruccionDecodificada, error) {
+	partes := strings.Fields(instruccion)
 
-	switch {
-	case instruccion == "NOOP":
-		return true
-
-	case instruccion == "EXIT":
-		slog.Info("## Finaliza el proceso", "PID", p.PID)
-		return false
-
-	case strings.HasPrefix(instruccion, "IO"):
-		// Parseamos el valor después de "IO "
-		partes := strings.Split(instruccion, " ")
-		if len(partes) != 2 {
-			slog.Warn("Instrucción IO mal formada", "instr", instruccion)
-			return false
-		}
-		tiempo, err := strconv.Atoi(partes[1])
-		if err != nil {
-			slog.Warn("No se pudo interpretar el tiempo de IO", "instr", instruccion)
-			return false
-		}
-
-		SyscallIO(p, tiempo)
-		return false // el proceso se bloquea, termina el ciclo
-
-	default:
-		slog.Warn("Instrucción no reconocida", "Instr", instruccion)
-		return false
+	if len(partes) == 0 {
+		return globals.InstruccionDecodificada{}, fmt.Errorf("instruccion vacia")
 	}
 
+	return globals.InstruccionDecodificada{
+		Operacion:  partes[0],
+		Parametros: partes[1:],
+	}, nil
 }
 
-// Esta función simula el ciclo de instrucción de una CPU real (Fetch → Decode → Execute → CheckInterrupt)
-func CicloInstruccion(p globals.Proceso) {
+// Execute
+func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificada) bool {
+	slog.Info("## Ejecutando instruccion", "PID", p.PID, "PC", p.PC, "Instr", instr.Operacion)
+
+	switch instr.Operacion {
+	case "NOOP":
+		time.Sleep(1 * time.Second)
+		return true
+
+	case "WRITE":
+		valorTexto := instr.Parametros[1]
+		valorInt := hashString(valorTexto)
+		EscribirEnMemoria(p.PID, instr.DireccionFisica, valorInt)
+		slog.Info("## PID:%d - WRITE - Dirección física:%d - Dato:%s - Valor guardado:%d",
+			p.PID, instr.DireccionFisica, valorTexto, valorInt)
+		return true
+
+	case "READ":
+		tam, _ := strconv.Atoi(instr.Parametros[1])
+		valor := LeerDeMemoria(p.PID, instr.DireccionFisica)
+		slog.Info("## PID:%d - READ - Dirección física:%d - Tamaño:%d - Valor:%d",
+			p.PID, instr.DireccionFisica, tam, valor)
+		return true
+
+	case "GOTO":
+		nuevoPC, _ := strconv.Atoi(instr.Parametros[0])
+		p.PC = nuevoPC
+		slog.Info("GOTO ejecutado", "nuevo PC", nuevoPC)
+		return true
+
+	case "IO":
+		SyscallIO(p, instr.Operacion, instr.Parametros)
+		return false
+
+	case "INIT_PROC":
+
+		SyscallInitProc(p.PID, instr.Operacion, instr.Parametros)
+		return true
+
+	case "DUMP_MEMORY":
+		SyscallDumpMemory(p.PID)
+		return false
+
+	case "EXIT":
+		slog.Info("## Finaliza el proceso", "PID", p.PID)
+		LimpiarTLB(p.PID)
+		LimpiarCache(p.PID)
+		return false
+
+	default:
+		slog.Warn("Instrucción no reconocida", "Instr", instr.Operacion)
+		return false
+	}
+}
+
+// Esta función simula el ciclo de instrucción de una CPU real (simplificado)
+func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 	for {
-		// Etapa 1: FETCH
-		// En este paso se "busca" la próxima instrucción a ejecutar
-		slog.Info("FETCH", "PID", p.PID, "PC", p.PC)
-		instruccion := Fetch(p)
-
-		// Etapa 2: DECODE
-		// Acá se interpreta la instrucción obtenida
-		slog.Info("DECODE", "Instrucción", instruccion)
-
-		// Etapa 3: EXECUTE
-		// Se ejecuta la instrucción. Si devuelve false, se corta el ciclo (proceso terminado o error)
-		if !Execute(p, instruccion) {
+		// FETCH
+		rawInstr, err := Fetch(proceso)
+		if err != nil {
+			slog.Error("Error obteniendo instrucción", "error", err)
+			break
+		}
+		// DECODE
+		decoded, err := Decode(rawInstr)
+		if err != nil {
+			slog.Error("Error en Decode", "error", err)
 			break
 		}
 
-		// Si la instrucción no fue un GOTO (que modificaría el PC), avanzamos al siguiente
-		p.PC++
-
-		// Etapa 4: CHECK INTERRUPT
-		// Se consulta si el Kernel mandó una interrupción para este proceso
-		if CheckInterrupt(p) {
-			slog.Info("## Llega interrupción al puerto Interrupt", "PID", p.PID)
+		// EXECUTE
+		continuar := Execute(proceso, decoded)
+		if !continuar {
 			break
 		}
+
+		// CHECK INTERRUPT + PC++
+		proceso.PC++
 	}
 }
