@@ -10,19 +10,10 @@ import (
 	"net/http"
 	"os"
 	"strconv"
-	//"general"
+	"general"
 	"time"
 )
 
-type MensajeIO struct {
-	Mensaje string `json:"mensaje"`
-}
-
-type PaqueteIO struct {
-	PID      int `json:"pid"`
-    TiempoIO int    `json:"tiempo_io"`
-
-}
 
 // Función que recibe cómo parámetro la ubicación del .json con las configuraciones
 func IniciarConfiguracion(filePath string) *globals.ConfigIO {
@@ -45,28 +36,29 @@ func IniciarConfiguracion(filePath string) *globals.ConfigIO {
 //Funciones propias de Servidor:
 
 //para el handshake
-func RecibirMensajeIO(w http.ResponseWriter, r *http.Request) {
-	var mensaje MensajeIO
-
-	decoder := json.NewDecoder(r.Body)
-	
-	err := decoder.Decode(&mensaje)
-	if err != nil {
-		slog.Error("Error al decodificar mensaje:", slog.String("error", err.Error()))
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("Error al procesar el mensaje"))
-		return
+func EnviarConfiguracionIO(nombreIO string){
+	handshake := map[string]interface{}{
+		"nombre": nombreIO,
+		"ip":     globals.ClientConfig.Ip_io,
+		"puerto": globals.ClientConfig.Port_io,
 	}
-
-	slog.Info("Mensaje recibido:", slog.String("contenido", mensaje.Mensaje))
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("ok"))
+	slog.Info(fmt.Sprintf("IO <%s> escuchando en puerto %d", nombreIO, globals.ClientConfig.Port_io))
+	jsonData, err := json.Marshal(handshake)
+	if err != nil {
+		slog.Error("Error al serializar el handshake IO:", "error", err)
+	} else {
+		_, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "loggearIO")
+		if err != nil {
+			slog.Error("No se pudo enviar handshake al Kernel", "error", err)
+		} else {
+			slog.Info("Handshake IO enviado correctamente al Kernel")
+		}
+	}
 }
 
-//para recibir paquetes de KERNEL
-func RecibirPaquetesIO(w http.ResponseWriter, r *http.Request) {
-	var paquete PaqueteIO
+//para recibir solicitu de KERNEL
+func SimularIO(w http.ResponseWriter, r *http.Request) {
+	var paquete globals.PaqueteIO
 	decoder := json.NewDecoder(r.Body)
 
 	err := decoder.Decode(&paquete)
@@ -99,11 +91,51 @@ func RecibirPaquetesIO(w http.ResponseWriter, r *http.Request) {
     w.Header().Set("Content-Type", "application/json") // Especificamos que la respuesta es JSON
     w.WriteHeader(http.StatusOK)                       // Código 200 → operación exitosa
     json.NewEncoder(w).Encode(respuesta)               // Enviar respuesta al Kernel
+
+	notificacion := map[string]string{
+		"nombre": nombreIO,
+		"motivo": "FIN_IO",
+	}
+	jsonData, _ := json.Marshal(notificacion)
+	general.EnviarMensaje(ClientConfig.Ip_kernel, ClientConfig.Port_kernel, jsonData, "respuestaIO")
 }
 
 func IniciarsimulacionIO (tiempo int){
 	time.Sleep(time.Duration(tiempo) * time.Millisecond) // Simulación de I/O
 
+}
+
+func NotificarFinIO(nombre string, pid int) {
+	body := map[string]interface{}{
+		"nombre": nombre,
+		"motivo": "FIN_IO",
+	}
+	jsonData, _ := json.Marshal(body)
+	err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "respuestaIO")
+	if err != nil {
+		slog.Error("Error al notificar FIN_IO al Kernel", "error", err)
+	}
+}
+
+func ManejarSignal(nombre string) {
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
+
+	go func() {
+		<-sigs
+		body := map[string]interface{}{
+			"nombre": nombre,
+			"motivo": "DESCONECTADO",
+		}
+		jsonData, _ := json.Marshal(body)
+		err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "respuestaIO")
+		if err != nil {
+			slog.Error("Error al enviar DESCONECTADO al Kernel", "error", err)
+		} else {
+			slog.Warn(fmt.Sprintf("IO <%s> desconectado correctamente", nombre))
+		}
+		os.Exit(0)
+	}()
 }
 
 func IniciarServer(port int, mux *http.ServeMux) {
