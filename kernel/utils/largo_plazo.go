@@ -133,6 +133,9 @@ func CrearProceso(nuevoPID int, tamanio int, NombreArch string) *globals.PCB {
 
 	//Agregar proceso a la cola NEW y a la cola de procesos
 	AgregarACola(PCB, globals.New)
+
+	slog.Info(fmt.Sprintf("## (%d) - Se crea el proceso - Estado: NEW", nuevoPID))
+
 	return PCB
 }
 
@@ -152,11 +155,12 @@ func FinalizarProceso(proceso *globals.PCB) {
 	globals.MutexColas.Unlock()
 
 	// Imprimir métricas finales
-	slog.Info(fmt.Sprintf("## (%d) - Finaliza el proceso", proceso.PID))
+	slog.Info(fmt.Sprintf("## Finaliza el proceso <%d>", proceso.PID))
 	for estado, metrica := range proceso.MEyMT {
 		slog.Info(fmt.Sprintf("## (%d) - Métricas de estado: %s → %dms, %d ciclo(s)",
 			proceso.PID, globals.Estado(estado).String(), metrica.Tiempo, metrica.CantVeces))
 	}
+	
 	// Aca tiene que replanificar
 	IntentarInicializarProcesos()
 }

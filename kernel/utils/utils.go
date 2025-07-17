@@ -1,10 +1,8 @@
 package utils
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"general"
 	"kernel/globals"
 	"log/slog"
 	"math"
@@ -99,7 +97,7 @@ func CrearProcesoKernel(ArcPseudo string, tamanioProceso int) {
 
 	go EjecutarPlanificadorLargoPlazo()
 	go EjecutarPlanificadorCortoPlazo()
-	//go EjecutarPlanificadorMedianoPlazo()
+	// go EjecutarPlanificadorMedianoPlazo()
 
 }
 
@@ -237,6 +235,8 @@ func QuitarDeColaPorPID(pid int) {
 		&globals.ProcesosReady,
 		&globals.ProcesosExec,
 		&globals.ProcesosBlocked,
+		&globals.ProcesosSuspReady,
+		&globals.ProcesosSuspBlocked,
 	}
 
 	for _, cola := range colas {
@@ -250,98 +250,6 @@ func QuitarDeColaPorPID(pid int) {
 	}
 }
 
-////////////////////////* VALIDACION MEMORIA *////////////////////////
-
-// Esta funcion Valida el espacio Libre en memoria para pasar los procesos de NEW a READY
-//func ChequeoMemoria() {
-//	if len(globals.ProcesosNew.Procesos) > 0 && !globals.PlaniLargoPlazoPausado { // cuando es el primer proceso
-//
-//		proceso := globals.ProcesosNew.Procesos[0]
-//
-//		var procesoAEnviarAMemoria globals.ProcesoMemoria
-//		procesoAEnviarAMemoria.PID = proceso.PID
-//		procesoAEnviarAMemoria.Tamanio = proceso.Tamanio
-//
-//		// validar que hay espacio disponible en memoria
-//		hayEspacioDisponible := ValidarEspacioMemoria(procesoAEnviarAMemoria)
-//
-//		switch globals.ServerConfig.Ready_ingress_algorithm {
-//		case FIFO:
-//			// Si hay espacio disponible
-//			if hayEspacioDisponible {
-//				// Sacar de cola NEW el proceso
-//				globals.ProcesosNew.Procesos = globals.ProcesosNew.Procesos[1:]
-//				slog.Info("El proceso con el PID " + strconv.Itoa(proceso.PID) + "fue sacado de la cola NEW")
-//
-//				// Encolar en READY
-//				AgregarACola(proceso, globals.Ready)
-//
-//				slog.Debug("El proceso con PID " + strconv.Itoa(proceso.PID) + "fue removido de NEW y pasado a READY")
-//			} else {
-//				slog.Debug("No hay espacio suficiente para que el proceso pase a READY")
-//			}
-//		case PMCP: // TODO
-//
-//		}
-//
-//	} else {
-//	}
-//
-//}
-
-func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
-	mensaje, err := json.Marshal(proceso) // codifica para mandar el espacio a memoria
-	if err != nil {
-		slog.Error("Error codificando mensaje.")
-		return false
-	}
-
-	respMemoriaJson, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, mensaje, "/verificarMemoria")
-
-	if err != nil {
-		slog.Debug("No hay espacio suficiente en memoria para almacenar al proceso PID:", "pid", proceso.PID)
-		return false
-	}
-
-	var respuesta struct {
-		Status string `json:"status"`
-	}
-
-	err = json.Unmarshal(respMemoriaJson, &respuesta)
-	if err != nil {
-		slog.Error("Fallo al decodificar la respuesta de memoria para crear el proceso con PID:", "pid", proceso.PID)
-		return false
-	}
-
-	if respuesta.Status == "OK" {
-		slog.Debug("Memoria disponible confirmada para el proceso PID:", "pid", proceso.PID)
-		return true
-	} else {
-		slog.Warn("No hay memoria suficiente para el proceso PID:", "pid", proceso.PID)
-		return false
-	}
-
-}
-
-func LiberarMemoria(p globals.ProcesoMemoria) bool {
-	body, _ := json.Marshal(p)
-	resp, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, body, "/finalizarProceso")
-
-	if err != nil {
-		slog.Error("Error al liberar memoria", "PID", p.PID)
-		return false
-	}
-
-	var r struct{ Status string }
-	json.Unmarshal(resp, &r)
-
-	if r.Status == "OK" {
-		slog.Debug("Memoria liberada para PID:", "PID", p.PID)
-		return true
-	}
-
-	return false
-}
 
 ////////////////////////* CALCULO SJF *////////////////////////
 
@@ -349,7 +257,7 @@ func LiberarMemoria(p globals.ProcesoMemoria) bool {
 func TiempoEjecutado(p *globals.PCB) float64 {
 	for _, metrica := range p.MEyMT {
 		if metrica.Estado == globals.Exec {
-			return float64(time.Now().UnixNano()-p.TiempoEntradaEstado) / 1000.0 // tiempo en segundos
+			return float64(time.Now().UnixNano()-p.TiempoEntradaEstado) / 1e6 // Division por milisegundos 
 		}
 	}
 	return 0
@@ -367,107 +275,4 @@ func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
 
 	slog.Info(fmt.Sprintf("Estimación actualizada - PID %d: R(n)=%.2f | Est(n)=%.2f → Est(n+1)=%.2f",
 		p.PID, rafagaReal, anterior, nueva))
-}
-
-////////////////////////* COMUNICACION *////////////////////////
-
-func EnviarACPU(proceso *globals.PCB, cpuid int) {
-	body := map[string]int{
-		"CPUID": cpuid,
-		"PID":   proceso.PID,
-		"PC":    proceso.PC,
-	}
-	jsonData, _ := json.Marshal(body)
-	http.Post("http://CPU_IP/dispatch", "application/json", bytes.NewBuffer(jsonData))
-}
-
-func RecibirCPU(w http.ResponseWriter, r *http.Request) {
-	var data struct {
-		ID     int    `json:"id"`
-		IP     string `json:"ip"`
-		Puerto int    `json:"puerto"`
-	}
-
-	err := json.NewDecoder(r.Body).Decode(&data)
-	if err != nil {
-		slog.Error("Error decodificando datos de CPU")
-		http.Error(w, "Formato inválido", http.StatusBadRequest)
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("CPU registrada correctamente"))
-
-	RegistrarCPU(data.ID, data.IP, data.Puerto)
-	slog.Info(fmt.Sprintf("CPU registrada: ID=%d, IP=%s, Puerto=%d", data.ID, data.IP, data.Puerto))
-}
-
-func RegistrarCPU(id int, ip string, puerto int) {
-	globals.MutexCPUs.Lock()
-	defer globals.MutexCPUs.Unlock()
-
-	globals.CPUs[id] = &globals.CPU{
-		ID:         id,
-		URL:        fmt.Sprintf("%s:%d", ip, puerto),
-		Disponible: true,
-	}
-}
-
-func ObtenerCPUDisponible() (*globals.CPU, bool) {
-	globals.MutexCPUs.Lock()
-	defer globals.MutexCPUs.Unlock()
-
-	for _, cpu := range globals.CPUs {
-		if cpu.Disponible {
-			cpu.Disponible = false
-			return cpu, true
-		}
-	}
-	return nil, false
-}
-
-func LiberarCPU(cpuID int) {
-	globals.MutexCPUs.Lock()
-	defer globals.MutexCPUs.Unlock()
-
-	if cpu, existe := globals.CPUs[cpuID]; existe {
-		cpu.Disponible = true
-		cpu.ProcesoActual = nil
-	}
-}
-
-func EnviarIO(nombre string, solicitud *globals.SolicitudIO) {
-	body := map[string]interface{}{
-		"PID":    solicitud.Proceso.PID,
-		"Tiempo": solicitud.Tiempo,
-	}
-
-	jsonData, _ := json.Marshal(body)
-	http.Post(fmt.Sprintf("http://%s/io", globals.DispositivosIO[nombre].URL), "application/json", bytes.NewBuffer(jsonData))
-}
-
-func RecibirEntradasSalida(w http.ResponseWriter, r *http.Request) {
-	var data struct {
-		NombreIO string `json:"nombre"`
-		IP       string `json:"ip"`
-		Puerto   int    `json:"puerto"`
-	}
-
-	err := json.NewDecoder(r.Body).Decode(&data)
-	if err != nil {
-		http.Error(w, "Formato inválido", http.StatusBadRequest)
-		return
-	}
-
-	// Registrar el dispositivo en globals
-	globals.DispositivosIO[data.NombreIO] = &globals.DispositivoIO{
-		Nombre:     data.NombreIO,
-		URL:        fmt.Sprintf("%s:%d", data.IP, data.Puerto),
-		Libres:     1, // Por ejemplo
-		Ejecutando: nil,
-		ColaEspera: []*globals.SolicitudIO{},
-	}
-
-	slog.Info(fmt.Sprintf("Se conectó dispositivo IO: %s (%s)", data.NombreIO, data.IP))
-	w.WriteHeader(http.StatusOK)
 }

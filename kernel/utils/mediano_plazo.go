@@ -11,12 +11,12 @@ import (
 
 func iniciarTimerSuspension(proceso *globals.PCB) {
 
-	time.Sleep(globals.ServerConfig.Suspension_time)
+	time.Sleep(time.Duration(globals.ServerConfig.Suspension_time) * time.Millisecond)
 
 	globals.MutexColas.Lock()
 	defer globals.MutexColas.Unlock()
 
-	if proceso.Estado == globals.Blocked {
+	if proceso.EstadoActual == globals.Blocked {
 		slog.Info(fmt.Sprintf("## (%d) - Suspendido por bloqueo prolongado", proceso.PID))
 
 		QuitarDeColaPorPID(proceso.PID)

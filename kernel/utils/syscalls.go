@@ -99,7 +99,7 @@ func DumpMemory(pid int) {
 			globals.ServerConfig.Ip_memory,
 			globals.ServerConfig.Port_memory,
 			bodyBytes,
-			"dump",
+			"memoryDump",
 		)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Error al enviar dump a Memoria: %v", err))
@@ -151,51 +151,7 @@ func IO(pid int, parametros []string) {
 	if ioDispositivo.Libres > 0 {
 		ioDispositivo.Libres--
 		ioDispositivo.Ejecutando = solicitud
-		go EnviarIO(nombreIO, solicitud)
+		go EnviarIO(ioDispositivo, solicitud)
 	}
 }
 
-func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
-	var data struct {
-		Nombre string
-		Motivo string // "FIN_IO" o "DESCONECTADO"
-	}
-	json.NewDecoder(r.Body).Decode(&data)
-
-	ioDispositivo := globals.DispositivosIO[data.Nombre]
-
-	if data.Motivo == "FIN_IO" { // creo que mejor un switch, no cambia nada
-		// Desbloquear proceso ejecutando
-		proc := ioDispositivo.Ejecutando.Proceso
-
-		globals.MutexColas.Lock()
-		CambiarEstadoProceso(proc, globals.Ready)
-		//ActualizarMetricasYCambiarEstado(proc, globals.Ready)
-		//globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proc)
-		globals.MutexColas.Unlock()
-
-		// Verificar si hay más procesos esperando
-		if len(ioDispositivo.ColaEspera) > 0 {
-			siguiente := ioDispositivo.ColaEspera[0]
-			ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
-			go EnviarIO(data.Nombre, siguiente)
-		} else {
-			ioDispositivo.Libres++
-		}
-		ioDispositivo.Ejecutando = nil
-
-		slog.Info(fmt.Sprintf("## (%d) finalizó IO y pasa a READY", proc.PID))
-
-	} else if data.Motivo == "DESCONECTADO" {
-		// El proceso actual debe ir a EXIT
-		Exit(ioDispositivo.Ejecutando.Proceso.PID)
-
-		// Encolar error para los demás si no hay instancias
-		if ioDispositivo.Libres == 0 {
-			for _, p := range ioDispositivo.ColaEspera {
-				Exit(p.Proceso.PID)
-			}
-			ioDispositivo.ColaEspera = nil
-		}
-	}
-}

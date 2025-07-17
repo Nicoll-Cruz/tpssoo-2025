@@ -1,9 +1,9 @@
 package utils
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
+	"general"
 	"kernel/globals"
 	"log/slog"
 	"net/http"
@@ -46,7 +46,7 @@ func EjecutarPlanificadorCortoPlazo() {
 			globals.MutexColas.Lock()
 			CambiarEstadoProceso(elegido, globals.Exec)
 			globals.MutexColas.Unlock()
-			EnviarACPU(elegido, cpu.ID)
+			EnviarACPU(elegido, cpu)
 			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU %d",
 				globals.ServerConfig.Sheduler_algorithm, elegido.PID, cpu.ID))
 
@@ -85,16 +85,25 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 	jsonData, _ := json.Marshal(interrupcionBody)
 
 	// Enviar interrupción y esperar respuesta sincrónica
-	resp, err := http.Post("http://CPU_IP/interrupt", "application/json", bytes.NewBuffer(jsonData))
-	if err != nil {
+	resp, err := general.EnviarMensaje(cpu.IP, cpu.PUERTO, jsonData,"checkInterrupt") //http.Post("http://CPU_IP/interrupt", "application/json", bytes.NewBuffer(jsonData))
+	/* if err != nil {
 		slog.Error("Error enviando interrupción a CPU", "error", err)
 		globals.MutexCPUs.Unlock()
 		return
 	}
-	defer resp.Body.Close()
-
+	defer resp.Close() */
+	var respuesta struct {
+		Status string `json:"status"`
+	}
+	err = json.Unmarshal(resp, &respuesta)
+	if err != nil {
+		slog.Error("Error al interpretar respuesta de interrupción", "error", err)
+		globals.MutexCPUs.Unlock()
+		return
+	}
+	
 	// Verificar que la CPU aceptó la interrupción
-	if resp.StatusCode == http.StatusOK {
+	if respuesta.Status == "OK"{
 		// CPU aceptó la interrupción
 		cpu.ProcesoActual = elegido
 		globals.MutexColas.Lock()
@@ -104,11 +113,11 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 		globals.MutexCPUs.Unlock()
 
 		// Enviar el nuevo proceso a la CPU
-		EnviarACPU(elegido, cpu.ID)
+		EnviarACPU(elegido, cpu)
 		slog.Info(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
 			actual.PID, elegido.PID, cpu.ID))
 	} else {
-		slog.Error("CPU rechazó la interrupción", "status", resp.StatusCode)
+		slog.Error("CPU rechazó la interrupción", "status", respuesta.Status)
 		globals.MutexCPUs.Unlock()
 	}
 }
