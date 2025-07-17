@@ -6,15 +6,14 @@ import (
 	"i_o/utils"
 	"os"
 
-	"net/http"
 	"log/slog"
+	"net/http"
 )
-	
 
 func main() {
 	// Inicializamos el archivo de configuración .json para el seteo de variables globales.
 	globals.ClientConfig = utils.IniciarConfiguracion("ioConfig.json")
-	
+
 	//Confuración del logger
 	general.ConfigurarLogger("entradaSalida.log", globals.ClientConfig.Log_level)
 
@@ -26,20 +25,20 @@ func main() {
 		os.Exit(1) // fin de la ejecución
 	}
 
-	var nombreIO = os.Args[1] //argumeto pasado por parametro: Nombre de la io
-	utils.ManejarSignal(nombreIO)
-	utils.EnviarConfiguracionIO(nombreIO)
+	globals.NombreIO = os.Args[1] //argumeto pasado por parametro: Nombre de la io
+
+	// Maneja señales de desconexión (SIGINT, SIGTERM)
+	utils.ManejoDeDesconeccion(globals.NombreIO)
+	// Enviamos la configuración de IO al KERNEL, handshake
+	utils.EnviarConfiguracionIO(globals.NombreIO)
+
 	// Crear enrutador HTTP para manejar múltiples endpoints.
 	mux := http.NewServeMux()
 
 	// Este handler se encargará de procesar solicitudes relacionadas con el envío y recepción de paquetes.
 	mux.HandleFunc("/IORequest", utils.SimularIO)
-	
+
 	//Servidor HTTP para recibir instrucciones
-	go func() {
-		//Iniciamos el servidor
-		utils.IniciarServer(globals.ClientConfig.Port_io, mux)
-	}()
+	go utils.IniciarServer(globals.ClientConfig.Port_io, mux)
 	select {} // Bloqueamos el programa para que no termine
-	
 }

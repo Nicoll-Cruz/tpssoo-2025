@@ -5,19 +5,19 @@ import (
 	//"bytes"
 	"encoding/json"
 	"fmt"
+	"general"
 	"i_o/globals"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
-	"general"
+	"syscall"
 	"time"
 )
 
-
 // Función que recibe cómo parámetro la ubicación del .json con las configuraciones
 func IniciarConfiguracion(filePath string) *globals.ConfigIO {
-
 
 	var config *globals.ConfigIO
 	configFile, err := os.Open(filePath) // Abrimos el .json y lo guardamos en la variable "configFile".
@@ -33,10 +33,17 @@ func IniciarConfiguracion(filePath string) *globals.ConfigIO {
 	return config
 }
 
-//Funciones propias de Servidor:
+// Funciones propias de Servidor:
+func IniciarServer(port int, mux *http.ServeMux) {
+	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
+	if err != nil {
+		slog.Error(err.Error())
+		return
+	}
+}
 
-//para el handshake
-func EnviarConfiguracionIO(nombreIO string){
+// para el handshake
+func EnviarConfiguracionIO(nombreIO string) {
 	handshake := map[string]interface{}{
 		"nombre": nombreIO,
 		"ip":     globals.ClientConfig.Ip_io,
@@ -56,7 +63,7 @@ func EnviarConfiguracionIO(nombreIO string){
 	}
 }
 
-//para recibir solicitu de KERNEL
+// para recibir solicitu de KERNEL
 func SimularIO(w http.ResponseWriter, r *http.Request) {
 	var paquete globals.PaqueteIO
 	decoder := json.NewDecoder(r.Body)
@@ -70,39 +77,30 @@ func SimularIO(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Validar que el PID no esté vacío y que el tiempo sea mayor a 0
-    if paquete.PID <0 || paquete.TiempoIO <= 0 {
-        slog.Error("Datos inválidos recibidos", slog.Int("PID", paquete.PID), slog.Int("TiempoIO", paquete.TiempoIO))
-        http.Error(w, "PID o Tiempo de I/O inválidos", http.StatusBadRequest)
-        return
-    }
+	if paquete.PID < 0 || paquete.TiempoIO <= 0 {
+		slog.Error("Datos inválidos recibidos", slog.Int("PID", paquete.PID), slog.Int("TiempoIO", paquete.TiempoIO))
+		http.Error(w, "PID o Tiempo de I/O inválidos", http.StatusBadRequest)
+		return
+	}
 
-	slog.Info("## PID: <" + strconv.Itoa(paquete.PID) + "> - Inicio de IO - Tiempo: <" + strconv.Itoa(paquete.TiempoIO) +">")//slo.info recibe solo cadenas de caracteres. 
-	
+	slog.Info("## PID: <" + strconv.Itoa(paquete.PID) + "> - Inicio de IO - Tiempo: <" + strconv.Itoa(paquete.TiempoIO) + ">") //slo.info recibe solo cadenas de caracteres.
+
 	IniciarsimulacionIO(paquete.TiempoIO)
 
-	slog.Info("## PID <" + strconv.Itoa(paquete.PID) + "> - Fin de IO")
-	
 	// Construir la respuesta para el Kernel con el PID y estado "finalizado"
-    respuesta := map[string]interface{}{
-        "pid": paquete.PID,
-        "estado": "finalizado",
-    }
-	
-    w.Header().Set("Content-Type", "application/json") // Especificamos que la respuesta es JSON
-    w.WriteHeader(http.StatusOK)                       // Código 200 → operación exitosa
-    json.NewEncoder(w).Encode(respuesta)               // Enviar respuesta al Kernel
-
-	notificacion := map[string]string{
-		"nombre": nombreIO,
-		"motivo": "FIN_IO",
+	respuesta := map[string]interface{}{
+		"respuesta": "OK",
 	}
-	jsonData, _ := json.Marshal(notificacion)
-	general.EnviarMensaje(ClientConfig.Ip_kernel, ClientConfig.Port_kernel, jsonData, "respuestaIO")
+	w.Header().Set("Content-Type", "application/json") // Especificamos que la respuesta es JSON
+	w.WriteHeader(http.StatusOK)                       // Código 200 → operación exitosa
+	json.NewEncoder(w).Encode(respuesta)               // Enviar respuesta al Kernel
+
+	slog.Info("## PID <" + strconv.Itoa(paquete.PID) + "> - Fin de IO")
+	NotificarFinIO(globals.NombreIO, paquete.PID) // Notificar al Kernel que la I/O ha finalizado
 }
 
-func IniciarsimulacionIO (tiempo int){
+func IniciarsimulacionIO(tiempo int) {
 	time.Sleep(time.Duration(tiempo) * time.Millisecond) // Simulación de I/O
-
 }
 
 func NotificarFinIO(nombre string, pid int) {
@@ -111,13 +109,13 @@ func NotificarFinIO(nombre string, pid int) {
 		"motivo": "FIN_IO",
 	}
 	jsonData, _ := json.Marshal(body)
-	err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "respuestaIO")
+	_, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "respuestaIO")
 	if err != nil {
 		slog.Error("Error al notificar FIN_IO al Kernel", "error", err)
 	}
 }
 
-func ManejarSignal(nombre string) {
+func ManejoDeDesconeccion(nombre string) {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
@@ -128,7 +126,7 @@ func ManejarSignal(nombre string) {
 			"motivo": "DESCONECTADO",
 		}
 		jsonData, _ := json.Marshal(body)
-		err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "respuestaIO")
+		_, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "respuestaIO")
 		if err != nil {
 			slog.Error("Error al enviar DESCONECTADO al Kernel", "error", err)
 		} else {
@@ -136,12 +134,4 @@ func ManejarSignal(nombre string) {
 		}
 		os.Exit(0)
 	}()
-}
-
-func IniciarServer(port int, mux *http.ServeMux) {
-	err := http.ListenAndServe(":"+strconv.Itoa(port), mux) // Levantamos el servidor.
-	if err != nil {
-		slog.Error(err.Error())
-		return
-	}
 }

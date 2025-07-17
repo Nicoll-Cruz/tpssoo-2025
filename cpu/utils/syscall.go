@@ -51,7 +51,7 @@ func SyscallIO(p globals.PedidoDeInstruccion, instruccion string, parametros []s
 func SyscallInitProc(pidLlamador int, instruccion string, parametros []string) {
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
-	url := fmt.Sprintf("http://%s:%s/init_proc", ip, port)
+	url := fmt.Sprintf("http://%s:%s/syscall", ip, port)
 
 	payload := map[string]interface{}{
 		"pid_llamador": pidLlamador,

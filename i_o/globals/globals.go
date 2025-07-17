@@ -12,9 +12,8 @@ type ConfigIO struct {
 
 var ClientConfig *ConfigIO
 
-type MensajeIO struct {
-	Mensaje string `json:"mensaje"`
-}
+var NombreIO string
+
 
 type PaqueteIO struct {
 	PID      int `json:"pid"`
