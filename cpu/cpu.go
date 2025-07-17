@@ -52,9 +52,9 @@ func main() {
 	}()
 	go func() {
 		//
-		err := utils.EnviarConfiguracion()
+		err := utils.EnviarConfiguracionCPU()
 		if err != nil {
-			slog.Error(" No se pudo realizar handshake con Memoria: %v", err)
+			slog.Error(" No se pudo realizar handshake con Kernel: %v", err)
 		} else {
 			slog.Info("Handshake realiado correctamente")
 		}

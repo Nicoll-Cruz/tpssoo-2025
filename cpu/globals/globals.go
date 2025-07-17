@@ -17,8 +17,8 @@ type ConfigCpu struct {
 
 var ClientConfig *ConfigCpu
 
+var CPUID int
 // config memoria
-
 var TAM_PAGINA int
 var CANT_NIVELES int
 var CANT_ENTRADAS_TABLA int

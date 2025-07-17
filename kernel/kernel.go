@@ -54,7 +54,7 @@ func main() {
 		//utils.LeerConsola()
 		for {
 			// generamos un paquete y lo enviamos al servidor
-			general.GenerarYEnviarPaquete(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory)
+		//general.GenerarYEnviarPaquete(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory)
 			time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
 		}
 	}()
