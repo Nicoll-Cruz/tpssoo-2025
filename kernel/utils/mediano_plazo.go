@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func iniciarTimerSuspension(proceso *globals.PCB) {
+func IniciarTimerSuspension(proceso *globals.PCB) {
 
 	time.Sleep(time.Duration(globals.ServerConfig.Suspension_time) * time.Millisecond)
 
@@ -19,7 +19,7 @@ func iniciarTimerSuspension(proceso *globals.PCB) {
 	if proceso.EstadoActual == globals.Blocked {
 		slog.Info(fmt.Sprintf("## (%d) - Suspendido por bloqueo prolongado", proceso.PID))
 
-		QuitarDeColaPorPID(proceso.PID)
+		//QuitarDeCola(globals.Blocked, proceso.PID)
 		CambiarEstadoProceso(proceso, globals.SuspBlocked)
 
 		// Informar a Memoria que debe mover a swap

@@ -16,6 +16,7 @@ func ManejoSyscalls(w http.ResponseWriter, r *http.Request) {
 		Instruccion string
 		Parametros  []string
 	}
+
 	json.NewDecoder(r.Body).Decode(&req)
 
 	slog.Info(fmt.Sprintf("Syscall recibida - PID: %d | Instrucción: %s", req.PID, req.Instruccion))
@@ -36,6 +37,7 @@ func ManejoSyscalls(w http.ResponseWriter, r *http.Request) {
 
 // PROCESOS //
 
+// Esta mal pid
 func InitProc(pid int, parametros []string) {
 	if len(parametros) < 2 {
 		slog.Warn(fmt.Sprintf("## (%d) - INIT_PROC - parámetros insuficientes", pid))
@@ -137,11 +139,8 @@ func IO(pid int, parametros []string) {
 	}
 
 	globals.MutexColas.Lock()
-
 	CambiarEstadoProceso(proceso, globals.Blocked)
 	globals.MutexColas.Unlock()
-	//QuitarDeColaPorPID(pid)
-	//ActualizarMetricasYCambiarEstado(proceso, globals.Blocked)
 
 	solicitud := &globals.SolicitudIO{Proceso: proceso, Tiempo: tiempo}
 	ioDispositivo.ColaEspera = append(ioDispositivo.ColaEspera, solicitud)
@@ -154,4 +153,3 @@ func IO(pid int, parametros []string) {
 		go EnviarIO(ioDispositivo, solicitud)
 	}
 }
-

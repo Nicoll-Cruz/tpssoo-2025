@@ -6,6 +6,7 @@ import (
 	"general"
 	"kernel/globals"
 	"log/slog"
+	"math"
 	"net/http"
 	"time"
 )
@@ -43,10 +44,11 @@ func EjecutarPlanificadorCortoPlazo() {
 		if hayDisponible {
 
 			cpu.ProcesoActual = elegido
-			globals.MutexColas.Lock()
+			//globals.MutexColas.Lock()
 			CambiarEstadoProceso(elegido, globals.Exec)
-			globals.MutexColas.Unlock()
-			EnviarACPU(elegido, cpu)
+			//globals.MutexColas.Unlock()
+
+			go EnviarACPU(elegido, cpu)
 			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU %d",
 				globals.ServerConfig.Sheduler_algorithm, elegido.PID, cpu.ID))
 
@@ -61,7 +63,7 @@ func EjecutarPlanificadorCortoPlazo() {
 						actual.PID, TiempoRestante(actual),
 					))
 
-					InterrumpirCPU(actual, elegido)
+					go InterrumpirCPU(actual, elegido)
 				}
 			}
 		}
@@ -85,7 +87,7 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 	jsonData, _ := json.Marshal(interrupcionBody)
 
 	// Enviar interrupción y esperar respuesta sincrónica
-	resp, err := general.EnviarMensaje(cpu.IP, cpu.PUERTO, jsonData,"checkInterrupt") //http.Post("http://CPU_IP/interrupt", "application/json", bytes.NewBuffer(jsonData))
+	resp, err := general.EnviarMensaje(cpu.IP, cpu.PUERTO, jsonData, "checkInterrupt") //http.Post("http://CPU_IP/interrupt", "application/json", bytes.NewBuffer(jsonData))
 	/* if err != nil {
 		slog.Error("Error enviando interrupción a CPU", "error", err)
 		globals.MutexCPUs.Unlock()
@@ -101,14 +103,14 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 		globals.MutexCPUs.Unlock()
 		return
 	}
-	
+
 	// Verificar que la CPU aceptó la interrupción
-	if respuesta.Status == "OK"{
+	if respuesta.Status == "OK" {
 		// CPU aceptó la interrupción
 		cpu.ProcesoActual = elegido
-		globals.MutexColas.Lock()
+		//globals.MutexColas.Lock()
 		CambiarEstadoProceso(elegido, globals.Exec)
-		globals.MutexColas.Unlock()
+		//globals.MutexColas.Unlock()
 
 		globals.MutexCPUs.Unlock()
 
@@ -147,16 +149,16 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 	// Liberar la CPU
 	LiberarCPU(data.CPUID)
 
-	if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
+	/*if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
 		ActualizarEstimacionSJF(proceso, data.RafagaReal)
-	}
+	}*/
 
 	switch data.Motivo {
 	case "IO":
+		globals.MutexColas.Lock()
 		if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
 			ActualizarEstimacionSJF(proceso, data.RafagaReal)
 		}
-		globals.MutexColas.Lock()
 		CambiarEstadoProceso(proceso, globals.Blocked)
 		globals.MutexColas.Unlock()
 
@@ -165,7 +167,34 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 
 	case "DESALOJO":
 		globals.MutexColas.Lock()
+		proceso.DuracionEstimada -= TiempoEjecutado(proceso)
 		CambiarEstadoProceso(proceso, globals.Ready)
 		globals.MutexColas.Unlock()
 	}
+}
+
+////////////////////////* CALCULO SJF *////////////////////////
+
+// Metodo que calcula el tiempo restante
+func TiempoEjecutado(p *globals.PCB) float64 {
+	for _, metrica := range p.MEyMT {
+		if metrica.Estado == globals.Exec {
+			return float64(time.Now().UnixMilli() - p.TiempoEntradaEstado) /// 1e6 // Division por milisegundos
+		}
+	}
+	return 0
+}
+
+func TiempoRestante(p *globals.PCB) float64 {
+	return math.Max(0, p.DuracionEstimada-TiempoEjecutado(p))
+}
+
+func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
+	alpha := globals.ServerConfig.Alpha
+	anterior := p.DuracionEstimada
+	nueva := alpha*rafagaReal + (1-alpha)*anterior
+	p.DuracionEstimada = nueva
+
+	slog.Info(fmt.Sprintf("Estimación actualizada - PID %d: R(n)=%.2f | Est(n)=%.2f → Est(n+1)=%.2f",
+		p.PID, rafagaReal, anterior, nueva))
 }

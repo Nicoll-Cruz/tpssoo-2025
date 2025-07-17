@@ -59,10 +59,10 @@ const (
 )
 
 type DispositivoIO struct {
-	Nombre     string         // Ej. "DISCO"
+	Nombre string // Ej. "DISCO"
 	//URL        string         // IP + puerto del módulo IO
-	IP			string
-	PUERTO		int
+	IP         string
+	PUERTO     int
 	Libres     int            // Cantidad de instancias disponibles
 	Ejecutando *SolicitudIO   // PID actual bloqueando la IO
 	ColaEspera []*SolicitudIO // Procesos esperando esta IO
@@ -77,8 +77,8 @@ type SolicitudIO struct {
 
 type CPU struct {
 	ID            int
-	IP			string
-	PUERTO		int
+	IP            string
+	PUERTO        int
 	Disponible    bool
 	ProcesoActual *PCB
 }

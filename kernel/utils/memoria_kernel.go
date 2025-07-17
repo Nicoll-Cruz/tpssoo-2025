@@ -62,7 +62,6 @@ func LiberarMemoria(p globals.ProcesoMemoria) bool {
 	return false
 }
 
-
 // Esta funcion Valida el espacio Libre en memoria para pasar los procesos de NEW a READY
 //func ChequeoMemoria() {
 //	if len(globals.ProcesosNew.Procesos) > 0 && !globals.PlaniLargoPlazoPausado { // cuando es el primer proceso

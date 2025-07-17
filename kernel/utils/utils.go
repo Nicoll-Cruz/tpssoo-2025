@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"kernel/globals"
 	"log/slog"
-	"math"
 	"net/http"
 	"os"
 	"strconv"
@@ -85,15 +84,7 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 // //////////////////////* CREACION PROCESO INICIAL *////////////////////////
 
 func CrearProcesoKernel(ArcPseudo string, tamanioProceso int) {
-	pcb := CrearProceso(0, tamanioProceso, ArcPseudo)
-
-	mem := globals.ProcesoMemoria{
-		PID:        pcb.PID,
-		Tamanio:    pcb.Tamanio,
-		NombreArch: ArcPseudo,
-	}
-
-	ValidarEspacioMemoria(mem)
+	CrearProceso(0, tamanioProceso, ArcPseudo)
 
 	go EjecutarPlanificadorLargoPlazo()
 	go EjecutarPlanificadorCortoPlazo()
@@ -132,7 +123,7 @@ func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
 	// VALIDAR
 	if nuevoEstado == globals.Blocked {
-		go iniciarTimerSuspension(proceso)
+		go IniciarTimerSuspension(proceso)
 	}
 }
 
@@ -229,6 +220,7 @@ func QuitarDeCola(estado globals.Estado, pid int) {
 	slog.Debug(fmt.Sprintf("Proceso PID %d no encontrado en cola %s", pid, estado.String()))
 }
 
+// Eliminaría, creo que es innecesaria
 func QuitarDeColaPorPID(pid int) {
 	colas := []*globals.ColaProcesos{
 		&globals.ProcesosNew,
@@ -248,31 +240,4 @@ func QuitarDeColaPorPID(pid int) {
 		}
 		cola.Procesos = nuevos
 	}
-}
-
-
-////////////////////////* CALCULO SJF *////////////////////////
-
-// Metodo que calcula el tiempo restante
-func TiempoEjecutado(p *globals.PCB) float64 {
-	for _, metrica := range p.MEyMT {
-		if metrica.Estado == globals.Exec {
-			return float64(time.Now().UnixNano()-p.TiempoEntradaEstado) / 1e6 // Division por milisegundos 
-		}
-	}
-	return 0
-}
-
-func TiempoRestante(p *globals.PCB) float64 {
-	return math.Max(0, p.DuracionEstimada-TiempoEjecutado(p))
-}
-
-func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
-	α := globals.ServerConfig.Alpha
-	anterior := p.DuracionEstimada
-	nueva := α*rafagaReal + (1-α)*anterior
-	p.DuracionEstimada = nueva
-
-	slog.Info(fmt.Sprintf("Estimación actualizada - PID %d: R(n)=%.2f | Est(n)=%.2f → Est(n+1)=%.2f",
-		p.PID, rafagaReal, anterior, nueva))
 }
