@@ -20,9 +20,6 @@ func main() {
 
 	slog.AnyValue(globals.ClientConfig) //loggeamos el valor de la config
 
-	// Log de control para verificar que el mensaje existe
-	slog.Info("Mensaje a enviar:", "msg", globals.ClientConfig.Mensaje)
-
 	// Crear enrutador HTTP para manejar múltiples endpoints.
 	mux := http.NewServeMux()
 
@@ -60,12 +57,5 @@ func main() {
 		}
 		//time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
 	}()
-
-	/* go utils.CicloInstruccion(&globals.Proceso{ //Crea el proceso y se pasa la referencia del puntero
-		PID:       1,
-		PC:        0,
-		Registros: make(map[string]int), //CRea el mapa vacio donde se van a guardar los valores de SET,COPY, etc
-	})
-	*/
 	select {} // Bloqueamos el programa para que no termine
 }

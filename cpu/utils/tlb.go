@@ -1,1 +1,105 @@
 package utils
+
+import (
+	//"container/list"
+	"sync"
+	"log/slog"
+	"cpu/globals"
+	"fmt"
+)
+
+type EntradaTLB struct {
+	PID       int
+	Pagina    int
+	Marco     int
+	Acceso    int // se usa solo para LRU
+}
+
+
+var (
+	tlb             []*EntradaTLB
+	tlbEntries      int
+	tlbReplacement  string
+	tlbClock        int
+	tlbAccessCounter int
+	tlbMutex        sync.Mutex
+)
+
+
+func InicializarTLB(entries int) {
+	tlbEntries = entries
+	tlb = []*EntradaTLB{}
+	tlbReplacement = globals.ClientConfig.Tlb_replacement
+	tlbClock = 0
+	tlbAccessCounter = 0
+}
+
+func BuscarEnTLB(pid int, pagina int) (int, bool) {
+	tlbMutex.Lock()
+	defer tlbMutex.Unlock()
+
+	for _, e := range tlb {
+		if e.PID == pid && e.Pagina == pagina {
+			e.Acceso = tlbAccessCounter // actualización LRU
+			tlbAccessCounter++
+			return e.Marco, true
+		}
+	}
+	return 0, false
+}
+
+func ActualizarTLB(pid int, pagina int, marco int) {
+	tlbMutex.Lock()
+	defer tlbMutex.Unlock()
+
+	// Si ya existe, se reemplaza
+	for i, e := range tlb {
+		if e.PID == pid && e.Pagina == pagina {
+			tlb = append(tlb[:i], tlb[i+1:]...)
+			break
+		}
+	}
+
+	// Si está llena, se aplica reemplazo
+	if len(tlb) >= tlbEntries {
+		if tlbReplacement == "LRU" {
+			// Buscar el menos usado
+			minAcc := tlb[0].Acceso
+			minIdx := 0
+			for i, e := range tlb {
+				if e.Acceso < minAcc {
+					minAcc = e.Acceso
+					minIdx = i
+				}
+			}
+			tlb = append(tlb[:minIdx], tlb[minIdx+1:]...)
+		} else { // FIFO por defecto
+			tlb = tlb[1:]
+		}
+	}
+
+	// Agregar nueva entrada
+	tlb = append(tlb, &EntradaTLB{
+		PID:    pid,
+		Pagina: pagina,
+		Marco:  marco,
+		Acceso: tlbAccessCounter,
+	})
+	tlbAccessCounter++
+}
+
+func LimpiarTLB(pid int) {
+	tlbMutex.Lock()
+	defer tlbMutex.Unlock()
+
+	// Recorrer la TLB y eliminar todas las entradas del proceso dado
+	for i := 0; i < len(tlb); {
+		if tlb[i].PID == pid {
+			tlb = append(tlb[:i], tlb[i+1:]...)
+		} else {
+			i++
+		}
+	}
+
+	slog.Info(fmt.Sprintf("TLB limpiada para PID: %d", pid))
+}
