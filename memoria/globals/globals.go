@@ -63,7 +63,7 @@ type Proceso struct {
 	Instrucciones   []string         // Guardamos todas las instrucciones aquí
 	Estado          string           //marcar suspendido, desuspendido
 	Metricas        *MetricasProceso // accesos, swap, etc.
-	PaginasEnSwap 	map[int]int 	// página lógica → índice del bitmap
+	PaginasEnSwap   map[int]int      // página lógica → índice del bitmap
 }
 type MetricasProceso struct {
 	AccesosATablaPaginas  int // Total de accesos a entradas en la jerarquía
@@ -90,22 +90,21 @@ type TablaPaginas []*EntradaPagina
 // Lista para saber los marcos libres u ocupadas
 var MarcosLibres []bool // lista de índices de marcos libres bitmap
 
-//Lista para saber las paginas escritas en swap
+// Lista para saber las paginas escritas en swap
 var BitmapSwap []bool // false = libre, true = ocupado
 
 // semaforos
-var MutexMarcos		sync.Mutex
-var MutexProcesos 	sync.RWMutex
-var MutexMemoria 	sync.RWMutex
-var MutexSwap 		sync.Mutex
-var MutexSwapFile 	sync.Mutex
-
+var MutexMarcos sync.Mutex
+var MutexProcesos sync.RWMutex
+var MutexMemoria sync.RWMutex
+var MutexSwap sync.Mutex
+var MutexSwapFile sync.Mutex
 
 // Para el acceso a espacio de usuario
 type EscrituraMemoria struct {
 	PID             int    `json:"pid"`
 	DireccionFisica int    `json:"direccion_fisica"`
-	Datos           string `json:"datos"`
+	Datos           []byte `json:"datos"`
 }
 
 type LecturaMemoria struct {

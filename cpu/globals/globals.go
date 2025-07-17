@@ -18,6 +18,7 @@ type ConfigCpu struct {
 var ClientConfig *ConfigCpu
 
 var CPUID int
+
 // config memoria
 var TAM_PAGINA int
 var CANT_NIVELES int
@@ -33,7 +34,7 @@ type PedidoDeInstruccion struct {
 type InstruccionDecodificada struct {
 	Operacion       string
 	Parametros      []string
-	DireccionFisica int // solo para instrucciones que acceden a memoria
+	DireccionLogica int // solo para instrucciones que acceden a memoria
 }
 
 // Estructura que representa un proceso simulado para el ciclo de instrucción
@@ -41,12 +42,3 @@ type Proceso struct {
 	PID int // Identificador del proceso
 	PC  int // Program Counter: indica qué instrucción debe ejecutar
 }
-
-/*type PCB struct {
-	PID                 int
-	PC                  int
-	MEyMT               [7]MetEstadoYTiempo
-	EstadoActual        Estado
-	Tamanio             int
-	TiempoEntradaEstado int64 // Tiempo en el que entró al estado actual
-}*/

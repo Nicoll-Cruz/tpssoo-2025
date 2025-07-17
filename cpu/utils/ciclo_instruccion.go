@@ -22,7 +22,7 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 	reqBytes, err := json.Marshal(req)
 	if err != nil {
 		slog.Error("Error al codificar request para Memoria", "error", err)
-		return "EXIT",nil
+		return "EXIT", nil
 	}
 
 	// Hacemos la peticion POST a Memoria (usando tu funcion EnviarMensaje)
@@ -34,7 +34,7 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 	)
 	if err != nil {
 		slog.Error("Error al hacer peticion a Memoria", "error", err)
-		return "EXIT",nil
+		return "EXIT", nil
 	}
 
 	// Estructura esperada de la respuesta JSON
@@ -46,11 +46,11 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 	err = json.Unmarshal(bodyBytes, &res)
 	if err != nil {
 		slog.Error("Error al parsear el JSON de Memoria", "error", err)
-		return "EXIT",nil
+		return "EXIT", nil
 	}
 
 	slog.Info("Instruccion obtenida desde Memoria", "instr", res.Instruccion)
-	return res.Instruccion,nil
+	return res.Instruccion, nil
 }
 
 // Decode
@@ -79,16 +79,17 @@ func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificad
 	case "WRITE":
 		valorTexto := instr.Parametros[1]
 		valorInt := hashString(valorTexto)
-		EscribirEnMemoria(p.PID, instr.DireccionFisica, valorInt)
-		slog.Info("## PID:%d - WRITE - Dirección física:%d - Dato:%s - Valor guardado:%d",
-			p.PID, instr.DireccionFisica, valorTexto, valorInt)
+		EscribirEnMemoria(p.PID, instr.DireccionLogica, valorInt)
+		slog.Info(fmt.Sprintf("## PID:%d - WRITE - Dirección física:%d - Dato:%s - Valor guardado:%d",
+			p.PID, instr.DireccionLogica, valorTexto, valorInt))
 		return true
 
 	case "READ":
 		tam, _ := strconv.Atoi(instr.Parametros[1])
-		valor := LeerDeMemoria(p.PID, instr.DireccionFisica)
-		slog.Info("## PID:%d - READ - Dirección física:%d - Tamaño:%d - Valor:%d",
-			p.PID, instr.DireccionFisica, tam, valor)
+		valor := LeerDeMemoria(p.PID, instr.DireccionLogica, tam)
+		valorLeido := string(valor)
+		slog.Info(fmt.Sprintf("## PID:%d - READ - Dirección física:%d - Tamaño:%d - Valor:%s",
+			p.PID, instr.DireccionLogica, tam, valorLeido))
 		return true
 
 	case "GOTO":
@@ -107,13 +108,14 @@ func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificad
 		return true
 
 	case "DUMP_MEMORY":
-		SyscallDumpMemory(p.PID)
+		SyscallDumpMemory(p.PID, instr.Operacion, instr.Parametros)
 		return false
 
 	case "EXIT":
 		slog.Info("## Finaliza el proceso", "PID", p.PID)
 		LimpiarTLB(p.PID)
 		LimpiarCache(p.PID)
+		SyscallExit(p.PID, instr.Operacion, instr.Parametros)
 		return false
 
 	default:
@@ -122,7 +124,6 @@ func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificad
 	}
 }
 
-// Esta función simula el ciclo de instrucción de una CPU real (simplificado)
 func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 	for {
 		// FETCH

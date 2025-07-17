@@ -7,17 +7,17 @@ import (
 	"time"
 )
 
-func InicializarMemoriaUsuario(){
-    globals.EspacioDeMemoria = make([]byte, globals.ServerConfig.Memory_size)
-	
+func InicializarMemoriaUsuario() {
+	globals.EspacioDeMemoria = make([]byte, globals.ServerConfig.Memory_size)
+
 }
 
-//Leer Memoria
+// Leer Memoria
 func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	globals.MutexProcesos.RLock()
 	proceso, existe := globals.Procesos[pid]
 	globals.MutexProcesos.RUnlock()
-	
+
 	if !existe {
 		return nil, fmt.Errorf("proceso PID %d no existe", pid)
 	}
@@ -45,7 +45,7 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 
 	//Realizar lectura
 	globals.MutexMemoria.RLock()
-	datos := memoria[direccionFisica : (direccionFisica + tamanio)]
+	datos := memoria[direccionFisica:(direccionFisica + tamanio)]
 	globals.MutexMemoria.RUnlock()
 
 	//Actualizar métricas
@@ -58,22 +58,22 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	return datos, nil
 }
 
-//Escribir Memoria
-func EscribirMemoria(pid int, direccionFisica int, datos string) error {
+// Escribir Memoria
+func EscribirMemoria(pid int, direccionFisica int, datos []byte) error {
 	globals.MutexProcesos.RLock()
 	proceso, existe := globals.Procesos[pid]
 	globals.MutexProcesos.RUnlock()
 	if !existe {
-		return fmt.Errorf("proceso PID %d no encontrado",pid)
+		return fmt.Errorf("proceso PID %d no encontrado", pid)
 	}
 
 	memoriaUsuario := globals.EspacioDeMemoria
 
-	bytesDatos := []byte(datos)
+	bytesDatos := datos
 	tamanioDatos := len(bytesDatos)
 
 	// Validar que no se salga del rango de memoria
-	if (direccionFisica + tamanioDatos ) > len(memoriaUsuario) {
+	if (direccionFisica + tamanioDatos) > len(memoriaUsuario) {
 		return fmt.Errorf("la escritura excede el limite de memoria")
 	}
 
@@ -90,8 +90,7 @@ func EscribirMemoria(pid int, direccionFisica int, datos string) error {
 	proceso.Metricas.Escrituras++
 	globals.MutexProcesos.Unlock()
 
-	slog.Info(fmt.Sprintf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",pid,direccionFisica,tamanioDatos))
-	
+	slog.Info(fmt.Sprintf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccionFisica, tamanioDatos))
+
 	return nil
 }
-

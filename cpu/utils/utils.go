@@ -82,37 +82,37 @@ func hashString(s string) int {
 	return hash
 }
 
-func EnviarConfiguracionCPU() error{
+func EnviarConfiguracionCPU() error {
 	body := map[string]interface{}{
 		"id":     globals.CPUID,
 		"ip":     globals.ClientConfig.Ip_cpu,
 		"puerto": globals.ClientConfig.Port_cpu,
 	}
-	
+
 	jsonData, err := json.Marshal(body)
 	if err != nil {
 		return fmt.Errorf("error al serializar el mensaje de CPU: %v", err)
 	}
 
-	resp, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel,globals.ClientConfig.Port_kernel, jsonData,"loggearCPU")
+	resp, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "loggearCPU")
 	if err != nil {
 		return fmt.Errorf("error al enviar mensaje: %v", err)
 	}
-	
+
 	// Procesar el cuerpo de la respuesta
 	var respuesta struct {
 		Status string `json:"status"`
 	}
 	err = json.Unmarshal(resp, &respuesta)
 	if err != nil {
-		return fmt.Errorf("Error al interpretar respuesta", "error", err)
+		return fmt.Errorf("Error al interpretar respuesta: %v", err)
 	}
-	
+
 	if respuesta.Status == "OK" {
 		slog.Info("Handshake CPU recibido correctamente")
 		return nil
 	} else {
 		return fmt.Errorf("Kernel rechazó el handshake con status %s", respuesta.Status)
 	}
-	
+
 }
