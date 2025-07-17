@@ -21,9 +21,11 @@ func ConfigMemoria(w http.ResponseWriter, r *http.Request){
 
 	respuesta := struct {
 		TAM_PAGINA          int `json:"tam_pagina"`
+		CANT_NIVELES		int `json:"cant_niveles"`
 		CANT_ENTRADAS_TABLA int `json:"cant_entredas_tabla"`
 	}{
 		TAM_PAGINA:          globals.ServerConfig.Page_size,
+		CANT_NIVELES: globals.ServerConfig.Number_of_levels,
 		CANT_ENTRADAS_TABLA: globals.ServerConfig.Entries_per_page,
 	}
 
@@ -31,7 +33,7 @@ func ConfigMemoria(w http.ResponseWriter, r *http.Request){
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(respuesta)
 
-	slog.Info("CPU conectada - Enviando parámetros de memoria")
+	slog.Info("CPU conectada - 	Respondiendo parametros de memoria")
 }
 
 //funcion donde kernel envia json y verifica si hay espacio libre o no 

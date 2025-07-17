@@ -23,7 +23,7 @@ func main() {
 	mux := http.NewServeMux()
 	
 	//kernel
-	mux.HandleFunc("/memoriaDisponible", utils.VerificarMemoria)//sirve para crear el procesoInicial y los demas por syscalls
+	mux.HandleFunc("/verificarMemoria", utils.VerificarMemoria)//sirve para crear el procesoInicial y los demas por syscalls
 	mux.HandleFunc("/finalizarProceso",utils.FinalizarProceso)
 	mux.HandleFunc("/suspenderProceso", utils.SuspenderProceso)
 	mux.HandleFunc("/desuspenderProceso", utils.DesuspenderProceso)

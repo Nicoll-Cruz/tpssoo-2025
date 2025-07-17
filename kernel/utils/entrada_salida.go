@@ -6,7 +6,7 @@ import (
 	//"general"
 	//"kernel/globals"
 	//"log/slog"
-	"net/http"
+	//"net/http"
 
 	//"io"
 	//"os"
@@ -15,6 +15,6 @@ import (
 )
 
 
-func RecibirEntradasSalida(w http.ResponseWriter, r *http.Request){
+// func RecibirEntradasSalida(w http.ResponseWriter, r *http.Request){
 
-}
+// }
