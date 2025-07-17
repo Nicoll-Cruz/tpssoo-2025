@@ -2,29 +2,27 @@ package utils
 
 import (
 	//"container/list"
-	"sync"
-	"log/slog"
 	"cpu/globals"
 	"fmt"
+	"log/slog"
+	"sync"
 )
 
 type EntradaTLB struct {
-	PID       int
-	Pagina    int
-	Marco     int
-	Acceso    int // se usa solo para LRU
+	PID    int
+	Pagina int
+	Marco  int
+	Acceso int // se usa solo para LRU
 }
 
-
 var (
-	tlb             []*EntradaTLB
-	tlbEntries      int
-	tlbReplacement  string
-	tlbClock        int
+	tlb              []*EntradaTLB
+	tlbEntries       int
+	tlbReplacement   string
+	tlbClock         int
 	tlbAccessCounter int
-	tlbMutex        sync.Mutex
+	tlbMutex         sync.Mutex
 )
-
 
 func InicializarTLB(entries int) {
 	tlbEntries = entries

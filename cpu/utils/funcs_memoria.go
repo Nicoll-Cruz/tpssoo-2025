@@ -11,7 +11,7 @@ import (
 	//"strconv"
 )
 
-// configsque me envia memoria, handshake inicial
+// configsque me envia memoria
 func SolicitarConfiguracionMemoria() error {
 	respBody, err := general.EnviarMensaje(globals.ClientConfig.Ip_memory, globals.ClientConfig.Port_memory, []byte("solicito configuracion de memoria"), "/configMemoria")
 	if err != nil {
@@ -56,12 +56,12 @@ func SolicitarConfiguracionMemoria() error {
     Datos           string json:"datos"
 } */
 // Lee un valor entero desde la dirección lógica (con caché)
-func LeerDeMemoria(pid int, dirLog int) int {
+func LeerDeMemoria(pid int, dirLog int, tam int) []byte {
 	// Paso 1: traducir dirección lógica a física
 	dirFisica, err := TraducirDireccionLogica(pid, dirLog)
 	if err != nil {
 		slog.Error("Error al traducir dirección lógica", "PID", pid, "dirLog", dirLog, "error", err)
-		return 0
+		return nil
 	}
 
 	// Paso 2: calcular número de página y desplazamiento
@@ -70,19 +70,19 @@ func LeerDeMemoria(pid int, dirLog int) int {
 	desplazamiento := dirFisica % pageSize
 
 	// Paso 3: leer la página desde caché (o memoria si no está)
-	pagina := LeerPagina(pid, numPagina)
+	pagina := LeerPagina(pid, numPagina, dirFisica, tam)
 
 	// Paso 4: obtener el valor
 	if desplazamiento >= len(pagina) {
 		slog.Warn("Desplazamiento fuera de rango", "desplazamiento", desplazamiento)
-		return 0
+		return nil
 	}
 	valor := int(pagina[desplazamiento])
 
 	// Paso 5: loguear
 	slog.Info(fmt.Sprintf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", pid, dirFisica, valor))
 
-	return valor
+	return pagina
 }
 
 // Escribe un valor entero en la dirección lógica (con caché)
@@ -100,7 +100,7 @@ func EscribirEnMemoria(pid int, dirLog int, valor int) {
 	desplazamiento := dirFisica % pageSize
 
 	// Paso 3: obtener página desde caché (o traerla desde memoria si no está)
-	pagina := LeerPagina(pid, numPagina)
+	pagina := LeerPagina(pid, numPagina, dirFisica, valor)
 
 	// Paso 4: escribir en el desplazamiento
 	if desplazamiento >= len(pagina) {
