@@ -187,7 +187,7 @@ func ChequeoMemoria() {
 
 }
 
-/* func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
+func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 	mensaje, err := json.Marshal(proceso) // codifica para mandar el espacio a memoria
 	if err != nil {
 		slog.Error("Error codificando mensaje.")
@@ -219,7 +219,7 @@ func ChequeoMemoria() {
 		return false
 	}
 
-} */
+}
 
 func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 

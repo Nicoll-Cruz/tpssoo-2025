@@ -22,7 +22,7 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 	reqBytes, err := json.Marshal(req)
 	if err != nil {
 		slog.Error("Error al codificar request para Memoria", "error", err)
-		return "EXIT"
+		return "EXIT",nil
 	}
 
 	// Hacemos la peticion POST a Memoria (usando tu funcion EnviarMensaje)
@@ -34,7 +34,7 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 	)
 	if err != nil {
 		slog.Error("Error al hacer peticion a Memoria", "error", err)
-		return "EXIT"
+		return "EXIT",nil
 	}
 
 	// Estructura esperada de la respuesta JSON
@@ -46,11 +46,11 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 	err = json.Unmarshal(bodyBytes, &res)
 	if err != nil {
 		slog.Error("Error al parsear el JSON de Memoria", "error", err)
-		return "EXIT"
+		return "EXIT",nil
 	}
 
 	slog.Info("Instruccion obtenida desde Memoria", "instr", res.Instruccion)
-	return res.Instruccion
+	return res.Instruccion,nil
 }
 
 // Decode

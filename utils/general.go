@@ -91,13 +91,13 @@ func LeerConsola() Paquete {
 	return paquete
 }
 
-func GenerarYEnviarPaquete(ip string, puerto int) {
+/* func GenerarYEnviarPaquete(ip string, puerto int) {
 	paquete := LeerConsola()
 	// Leemos y cargamos el paquete
 	slog.Info("Paquete a enviar:", "paquete", paquete)
 	// Enviamos el paquete
 	EnviarPaquete(ip, puerto, paquete)
-}
+} */
 
 func EnviarMensaje(ip string, puerto int, mensajeTxt []byte, endpoint string) ([]byte, error) { //endpoint: define la ruta o el punto final específico en el servidor al que se enviará el mensaje.
 	mensaje := Mensaje{Mensaje: mensajeTxt}
@@ -107,7 +107,7 @@ func EnviarMensaje(ip string, puerto int, mensajeTxt []byte, endpoint string) ([
 		return nil, err
 	}
 
-	url := fmt.Sprintf("http://%s:%d%s", ip, puerto, endpoint)
+	url := fmt.Sprintf("http://%s:%d/%s", ip, puerto, endpoint)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
 	if err != nil {
 		log.Printf("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
@@ -127,7 +127,7 @@ func EnviarMensaje(ip string, puerto int, mensajeTxt []byte, endpoint string) ([
 	return respBody, nil
 }
 
-func EnviarPaquete(ip string, puerto int, paquete Paquete) {
+/* func EnviarPaquete(ip string, puerto int, paquete Paquete) {
 	body, err := json.Marshal(paquete)
 	if err != nil {
 		log.Printf("error codificando mensajes: %s", err.Error())
@@ -141,3 +141,4 @@ func EnviarPaquete(ip string, puerto int, paquete Paquete) {
 
 	log.Printf("Respuesta del servidor del PAQUETE: %s", resp.Status)
 }
+ */
