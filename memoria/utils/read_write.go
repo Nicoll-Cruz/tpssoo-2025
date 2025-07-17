@@ -47,11 +47,6 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	globals.MutexMemoria.RLock()
 	datos := memoria[direccionFisica : (direccionFisica + tamanio)]
 	globals.MutexMemoria.RUnlock()
-	/* globals.MutexMemoria.RLock()
-	datos := make([]byte, tamanio)
-	copy(datos, globals.EspacioDeMemoria[direccionFisica:direccionFisica+tamanio])
-	globals.MutexMemoria.RUnlock() */
-
 
 	//Actualizar métricas
 	globals.MutexProcesos.Lock()
@@ -72,9 +67,7 @@ func EscribirMemoria(pid int, direccionFisica int, datos string) error {
 		return fmt.Errorf("proceso PID %d no encontrado",pid)
 	}
 
-	//pageSize := globals.ServerConfig.Page_size
 	memoriaUsuario := globals.EspacioDeMemoria
-	//retardo := globals.ServerConfig.Retardo_memoria
 
 	bytesDatos := []byte(datos)
 	tamanioDatos := len(bytesDatos)

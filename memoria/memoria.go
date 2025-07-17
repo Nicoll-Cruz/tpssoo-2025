@@ -21,9 +21,6 @@ func main() {
 
 	//	Crea un multiplexor HTTP para gestionar rutas
 	mux := http.NewServeMux()
-	//mux.HandleFunc("/paquete", utils.RecibirPaquetes)
-	//mux.HandleFunc("/mensaje", utils.RecibirMensaje)
-	mux.HandleFunc("/configMemoria", utils.ConfigMemoria)
 	
 	//kernel
 	mux.HandleFunc("/memoriaDisponible", utils.VerificarMemoria)//sirve para crear el procesoInicial y los demas por syscalls
@@ -32,6 +29,7 @@ func main() {
 	mux.HandleFunc("/desuspenderProceso", utils.DesuspenderProceso)
 	mux.HandleFunc("/memoryDump", utils.MemoryDump)
 	//cpu
+	mux.HandleFunc("/configMemoria", utils.ConfigMemoria)
 	mux.HandleFunc("/obtenerInstruccion", utils.ObtenerInstruccion) //sirve para devolver la instruccion pedida por cpu
 	mux.HandleFunc("/leer", utils.LeerEspacioUsuario)//lee
 	mux.HandleFunc("/instruccion", utils.EscribirEspacioUsuario)
