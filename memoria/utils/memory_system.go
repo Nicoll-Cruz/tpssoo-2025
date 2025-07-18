@@ -84,8 +84,9 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	//Leer el pseudocódigo desde el archivo
 	instrucciones, err := CargarPseudocodigo(proceso.PID, proceso.NOMBREARCHIVO)
 	if err != nil {
-		return fmt.Errorf("error al cargar pseudocodigo para PID %d: %v", proceso.PID, err)
-	}
+		slog.Error(fmt.Sprintf("error al cargar pseudocodigo para PID %d: %v", proceso.PID, err))
+		return err
+	}	
 
 	//Calcular la cantidad de páginas que necesita el proceso
 	cantPaginas := CalcularCantFrame(proceso.TAMANIO)

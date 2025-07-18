@@ -47,11 +47,14 @@ func SyscallInitProc(pidLlamador int, instruccion string, parametros []string) {
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
 	url := fmt.Sprintf("http://%s:%s/syscall", ip, port)
 
-	payload := map[string]interface{}{
-		"pid_llamador": pidLlamador,
-		"instruccion":  instruccion,
-		"tamanio":      parametros,
+	var payload struct {
+		PID  int `json:"pid"`
+		INSTRUCCION string `json:"instruccion"`
+		PARAMETROS []string `json:"tamanio"`
 	}
+	payload.PID =pidLlamador
+	payload.INSTRUCCION = instruccion
+	payload.PARAMETROS = parametros
 
 	jsonData, _ := json.Marshal(payload)
 

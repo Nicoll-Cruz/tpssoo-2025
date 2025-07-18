@@ -50,7 +50,7 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
         http.Error(peticion, "Solicitud Invalida", http.StatusBadRequest)
         return
     }
-
+	slog.Debug("Parametros que nos llega de KERNEL","PID: ", proceso.PID,"TAMANIO:", proceso.TAMANIO, "NombreArchivo", proceso.NOMBREARCHIVO)
     // VERIFICA SI HAY ESPACIO SUFICIENTE
     if EspacioDisponible(proceso.TAMANIO) {
         // Intentar crear el proceso
@@ -99,8 +99,12 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 	proceso.Metricas.CantidadInstrucciones++
 	globals.MutexProcesos.Unlock()
 
+	var resp struct {
+		Instruccion string `json:"instruccion"`
+	}
+	resp.Instruccion = instruccion
 	// Codificar y enviar respuesta
-	respJson, err := json.Marshal(instruccion)
+	respJson, err := json.Marshal(resp)
 	if err != nil {
 		http.Error(w, "Error al generar respuesta", http.StatusInternalServerError)
 		return

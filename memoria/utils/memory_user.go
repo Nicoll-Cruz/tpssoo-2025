@@ -137,10 +137,11 @@ func EspacioDisponible(tamanio int) bool {
         if !ocupado { // si esta libre
             libres++
             if libres >= frameNecesarias {
+				slog.Debug("no hay espacio")
                 return true // alcanza con los disponibles
             }
         }
     }
-
+	slog.Debug("no hay espacio")
     return false // no hay suficientes
 }

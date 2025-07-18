@@ -12,9 +12,9 @@ import (
 
 func ManejoSyscalls(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		PID         int
-		Instruccion string
-		Parametros  []string
+		PID         int `json:"pid"`
+		Instruccion string `json:"instruccion"`
+		Parametros  []string `json:"parametros"`
 	}
 
 	json.NewDecoder(r.Body).Decode(&req)
