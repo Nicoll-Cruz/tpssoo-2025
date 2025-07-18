@@ -100,8 +100,6 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			siguiente := ioDispositivo.ColaEspera[0]
 			ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
 			go EnviarIO(ioDispositivo, siguiente)
-		} else {
-			ioDispositivo.Libres++
 		}
 		ioDispositivo.Ejecutando = nil
 
@@ -112,11 +110,9 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		Exit(ioDispositivo.Ejecutando.Proceso.PID)
 
 		// Encolar error para los demás si no hay instancias
-		if ioDispositivo.Libres == 0 {
-			for _, p := range ioDispositivo.ColaEspera {
-				Exit(p.Proceso.PID)
-			}
-			ioDispositivo.ColaEspera = nil
+		for _, p := range ioDispositivo.ColaEspera {
+			Exit(p.Proceso.PID)
 		}
+		ioDispositivo.ColaEspera = nil
 	}
 }

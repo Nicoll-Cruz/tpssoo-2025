@@ -143,8 +143,7 @@ func IO(pid int, parametros []string) {
 
 	slog.Info(fmt.Sprintf("## (<%d>) - Bloqueado por IO: <%s>", pid, nombreIO))
 
-	if ioDispositivo.Libres > 0 {
-		ioDispositivo.Libres--
+	if ioDispositivo.Ejecutando == nil {
 		ioDispositivo.Ejecutando = solicitud
 		go EnviarIO(ioDispositivo, solicitud)
 	}
