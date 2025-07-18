@@ -100,12 +100,12 @@ func LeerConsola() Paquete {
 } */
 
 func EnviarMensaje(ip string, puerto int, mensajeTxt []byte, endpoint string) ([]byte, error) { //endpoint: define la ruta o el punto final específico en el servidor al que se enviará el mensaje.
-	mensaje := Mensaje{Mensaje: mensajeTxt}
-	body, err := json.Marshal(mensaje)
+	//mensaje := Mensaje{Mensaje: mensajeTxt}
+	/* body, err := json.Marshal(mensaje)
 	if err != nil {
 		slog.Info("error codificando mensaje: ", "Error", err.Error())
 		return nil, err
-	}
+	} */
 
 	url := fmt.Sprintf("http://%s:%d/%s", ip, puerto, endpoint)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
