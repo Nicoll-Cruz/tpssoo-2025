@@ -11,7 +11,6 @@ import (
 	"os"
 
 	//"globals"
-	"encoding/json"
 )
 
 type Mensaje struct {
@@ -108,7 +107,7 @@ func EnviarMensaje(ip string, puerto int, mensajeTxt []byte, endpoint string) ([
 	} */
 
 	url := fmt.Sprintf("http://%s:%d/%s", ip, puerto, endpoint)
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(mensajeTxt))
 	if err != nil {
 		log.Printf("error enviando mensaje a ip:%s puerto:%d", ip, puerto)
 		return nil, err

@@ -112,3 +112,7 @@ type LecturaMemoria struct {
 	DireccionFisica int `json:"direccion_fisica"`
 	Tamanio         int `json:"tamanio"`
 }
+
+type Mensaje struct {
+	Mensaje string `json:"mensaje"`
+}

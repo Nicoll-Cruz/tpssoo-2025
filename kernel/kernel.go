@@ -1,7 +1,9 @@
 package main
 
 import (
-	"fmt"
+	"encoding/json"
+
+	//"fmt"
 	"general"
 	"kernel/globals"
 	"kernel/utils"
@@ -29,7 +31,7 @@ func main() {
 	var rutaArcPseudo = os.Args[1]                    // primer argumento pasado por consola, archivo pseudocodigo
 	tamanioProceso, error := strconv.Atoi(os.Args[2]) // segundo argumento pasado por consola, tamanio proceso
 
-	slog.Info(fmt.Sprintf("%d", tamanioProceso))
+	//slog.Info(fmt.Sprintf("%d", tamanioProceso))
 
 	if error != nil {
 		slog.Error("Tamaño del proceso inválido")
@@ -50,7 +52,13 @@ func main() {
 	}()
 
 	// enviar un mensaje al servidor con el valor de la config
-	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, []byte(globals.ServerConfig.Mensaje), "mensaje")
+	var mensaje globals.Mensaje
+	mensaje.Mensaje = "soy Kernel"
+	jsonData, err := json.Marshal(mensaje)
+	if err != nil {
+		slog.Error("Error al serializar el mensaje de CPU", "error", err)
+	}
+	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, jsonData, "mensaje")
 
 	// crear proceso inicial
 	// falta verificar si esta pausado

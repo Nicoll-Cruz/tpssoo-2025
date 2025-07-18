@@ -94,7 +94,7 @@ func EnviarConfiguracionCPU() error {
 		IP     string `json:"ip"`
 		Puerto int    `json:"puerto"`
 	}
-	data.ID = 1
+	data.ID = globals.CPUID
 	data.IP = globals.ClientConfig.Ip_cpu
 	data.Puerto = globals.ClientConfig.Port_cpu
 
@@ -103,18 +103,20 @@ func EnviarConfiguracionCPU() error {
 		return fmt.Errorf("error al serializar el mensaje de CPU: %v", err)
 	}
 
-	resp, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "loggearCPU")
+	resp , err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "loggearCPU")
 	if err != nil {
 		return fmt.Errorf("error al enviar mensaje: %v", err)
 	}
 
-	// Procesar el cuerpo de la respuesta
+	slog.Debug("Respuesta del Kernel", "body", string(resp))
+
+	/* // Procesar el cuerpo de la respuesta
 	var respuesta struct {
 		Status string `json:"status"`
 	}
 	err = json.Unmarshal(resp, &respuesta)
 	if err != nil {
 		return fmt.Errorf("Error al interpretar respuesta: %v", err)
-	}
+	} */
 	return nil
 }

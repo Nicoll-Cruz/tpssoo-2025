@@ -176,3 +176,8 @@ type ProcesoMemoria struct {
 	Tamanio    int
 	NombreArch string
 }
+
+type Mensaje struct {
+	Mensaje string `json:"mensaje"`
+}
+

@@ -8,20 +8,23 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 	//"strings"
 	//"time"
 )
 
 func main() {
 
-	if len(os.Args) < 2 {
-		slog.Error("Falta el nombre clave dej .json de la CPU como argumento")
+	if len(os.Args) < 3 {
+		slog.Error("Falta el nombre clave dej .json de la CPU como argumento y ID")
 		os.Exit(1)
 	}
 
 	configPath := fmt.Sprintf("%sConfig.json", os.Args[1]) // ej: cpu1Config.json
 	globals.ClientConfig = utils.IniciarConfiguracion(configPath)
 
+	globals.CPUID, _ = strconv.Atoi(os.Args[2])
+	
 	//globals.ClientConfig = utils.IniciarConfiguracion("cpuConfig.json")
 
 	//Confuración del logger
