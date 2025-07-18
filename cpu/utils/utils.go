@@ -89,11 +89,6 @@ func hashString(s string) int {
 
 func EnviarConfiguracionCPU() error {
 
-	/* body := map[string]interface{}{
-		"id":     1, //globals.CPUID,
-		"ip":     globals.ClientConfig.Ip_cpu,
-		"puerto": globals.ClientConfig.Port_cpu,
-	} */
 	var data struct {
 		ID     int    `json:"id"`
 		IP     string `json:"ip"`

@@ -37,14 +37,10 @@ func main() {
 		slog.Info("## Handshake con Memoria realizado correctamente")
 	}
 
-	//if err != nil {
-	//	slog.Error(fmt.Sprintf(" No se pudo realizar handshake con Kernel: %v", err))
-	//} else {
-	//slog.Info("Handshake realiado correctamente")
-	//}
-
 	// HANDSHAKE CON KERNEL
-	if err := utils.EnviarConfiguracionCPU(); err != nil {
+	errK := utils.EnviarConfiguracionCPU()
+
+	if errK != nil {
 		slog.Error(fmt.Sprintf("No se pudo realizar handshake con Kernel: %v", err))
 	} else {
 		slog.Info(fmt.Sprintf("## CPU %d conectada al Kernel", globals.CPUID))
