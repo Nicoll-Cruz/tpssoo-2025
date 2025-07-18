@@ -32,7 +32,7 @@ var mutexPID sync.Mutex
 func ObtenerPID() int {
 	mutexPID.Lock()
 	defer mutexPID.Unlock()
-	
+
 	pidActual := numeroPID
 	numeroPID++
 	return pidActual
@@ -172,12 +172,10 @@ func (estado Estado) String() string {
 
 // Estructura para enviar proceso a memoria x espacio de memoria
 type ProcesoMemoria struct {
-	PID        int
-	Tamanio    int
-	NombreArch string
+	PID        int    `json:"pid"`
+	Tamanio    int    `json:"tamanio"`
+	NombreArch string `json:"nombrearchivo"`
 }
-
 type Mensaje struct {
 	Mensaje string `json:"mensaje"`
 }
-
