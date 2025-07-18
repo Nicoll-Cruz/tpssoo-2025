@@ -1,0 +1,122 @@
+package utils
+
+import (
+	"encoding/json"
+	"fmt"
+	"general"
+	"kernel/globals"
+	"log/slog"
+	"net/http"
+)
+
+////////////////////////* COMUNICACION *////////////////////////
+
+func RecibirEntradasSalidas(w http.ResponseWriter, r *http.Request) {
+	var data struct {
+		NombreIO string `json:"nombre"`
+		IP       string `json:"ip"`
+		Puerto   int    `json:"puerto"`
+	}
+
+	err := json.NewDecoder(r.Body).Decode(&data)
+	if err != nil {
+		http.Error(w, "Formato inválido", http.StatusBadRequest)
+		return
+	}
+
+	// Registrar el dispositivo en globals
+	globals.DispositivosIO[data.NombreIO] = &globals.DispositivoIO{
+		Nombre: data.NombreIO,
+		//URL:        fmt.Sprintf("%s:%d", data.IP, data.Puerto),
+		IP:         data.IP,
+		PUERTO:     data.Puerto,
+		Libres:     1, // Por ejemplo
+		Ejecutando: nil,
+		ColaEspera: []*globals.SolicitudIO{},
+	}
+
+	slog.Info(fmt.Sprintf("Se conectó dispositivo IO: %s (%s)", data.NombreIO, data.IP))
+	w.WriteHeader(http.StatusOK)
+}
+
+func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.SolicitudIO) {
+	body := map[string]interface{}{
+		"PID":    solicitud.Proceso.PID,
+		"Tiempo": solicitud.Tiempo,
+	}
+
+	bodyBytes, err := json.Marshal(body)
+	if err != nil {
+		slog.Error(fmt.Sprintf("Error serializando mensaje a IO: %v", err))
+		Exit(solicitud.Proceso.PID)
+		return
+	}
+
+	respBody, err := general.EnviarMensaje(
+		ioDispositivo.IP,
+		ioDispositivo.PUERTO,
+		bodyBytes,
+		"IORequest",
+	)
+
+	if err != nil {
+		slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
+		Exit(solicitud.Proceso.PID)
+		return
+	}
+
+	slog.Debug(fmt.Sprintf("Respuesta IO: %s", string(respBody)))
+}
+
+func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
+	var data struct {
+		Nombre string
+		Motivo string // "FIN_IO" o "DESCONECTADO"
+	}
+	json.NewDecoder(r.Body).Decode(&data)
+
+	ioDispositivo := globals.DispositivosIO[data.Nombre]
+
+	if data.Motivo == "FIN_IO" { // creo que mejor un switch, no cambia nada
+		// Desbloquear proceso ejecutando
+		proc := ioDispositivo.Ejecutando.Proceso
+
+		if proc.EstadoActual == globals.Blocked {
+
+			globals.MutexColas.Lock()
+			CambiarEstadoProceso(proc, globals.Ready)
+			globals.MutexColas.Unlock()
+
+		} else if proc.EstadoActual == globals.SuspBlocked {
+
+			globals.MutexColas.Lock()
+			CambiarEstadoProceso(proc, globals.SuspReady)
+			globals.MutexColas.Unlock()
+
+		}
+
+		// Verificar si hay más procesos esperando
+		if len(ioDispositivo.ColaEspera) > 0 {
+			siguiente := ioDispositivo.ColaEspera[0]
+			ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
+			go EnviarIO(ioDispositivo, siguiente)
+		} else {
+			ioDispositivo.Libres++
+		}
+		ioDispositivo.Ejecutando = nil
+
+		slog.Info(fmt.Sprintf("## (%d) finalizó IO y pasa a READY", proc.PID))
+
+	} else if data.Motivo == "DESCONECTADO" {
+		// El proceso actual debe ir a EXIT
+		Exit(ioDispositivo.Ejecutando.Proceso.PID)
+
+		// Encolar error para los demás si no hay instancias
+		if ioDispositivo.Libres == 0 {
+			for _, p := range ioDispositivo.ColaEspera {
+				Exit(p.Proceso.PID)
+			}
+			ioDispositivo.ColaEspera = nil
+		}
+	}
+}

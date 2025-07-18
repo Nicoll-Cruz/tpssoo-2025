@@ -23,23 +23,24 @@ func main() {
 	// verificamos que se hayan pasado los argumentos necesarios
 	if len(os.Args) < 3 {
 		slog.Error("NO se enviaron la cantidad de argumentos necesarios")
+		os.Exit(1)
 	}
 
-	var rutaArcPseudo = os.Args[1] // primer argumento pasado por consola, archivo pseudocodigo
-	tamanioProceso, error := strconv.Atoi(os.Args[2])    // segundo argumento pasado por consola, tamanio proceso
+	var rutaArcPseudo = os.Args[1]                    // primer argumento pasado por consola, archivo pseudocodigo
+	tamanioProceso, error := strconv.Atoi(os.Args[2]) // segundo argumento pasado por consola, tamanio proceso
 
 	if error != nil {
 		slog.Error("Tamaño del proceso inválido")
 	}
 
-	// crear proceso inicial
-	utils.CrearProcesoInicial(rutaArcPseudo, tamanioProceso)
-
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
-	mux.HandleFunc("/loggearIO", utils.RecibirEntradasSalida)
+	mux.HandleFunc("/loggearIO", utils.RecibirEntradasSalidas)
+	mux.HandleFunc("/loggearCPU", utils.RecibirCPU)
+	mux.HandleFunc("/respuestaIO", utils.ManejarRespuestaIO)
+	mux.HandleFunc("/syscall", utils.ManejoSyscalls)
 
 	go func() {
 		//Iniciamos el servidor
@@ -54,10 +55,16 @@ func main() {
 		//utils.LeerConsola()
 		for {
 			// generamos un paquete y lo enviamos al servidor
-		//general.GenerarYEnviarPaquete(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory)
+			//general.GenerarYEnviarPaquete(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory)
 			time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
 		}
 	}()
+
+	// crear proceso inicial
+	// falta verificar si esta pausado
+	/*go*/
+	utils.CrearProcesoKernel(rutaArcPseudo, tamanioProceso)
+
 	select {} // Bloqueamos el programa para que no termine
 
 }

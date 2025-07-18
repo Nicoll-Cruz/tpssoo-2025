@@ -1,21 +1,42 @@
 package globals
 
+import (
+	"sync"
+)
+
 type ConfigKernel struct {
-	Ip_memory               string `json:"ip_memory"`
-	Port_memory             int    `json:"port_memory"`
-	Sheduler_algorithm      string `json:"sheduler_algorithm"`
-	Ready_ingress_algorithm string `json:"ready_ingress_algorithm"`
-	New_algorithm           string `json:"new_algorithm"`
-	Alpha                   int    `json:"alpha"`
-	Initial_estimate        int    `json:"initial_estimate"`
-	Suspension_time         int    `json:"suspension_time"`
-	Log_level               string `json:"log_level"`
-	Port_kernel             int    `json:"port_kernel"`
-	Ip_kernel               string `json:"ip_kernel"`
-	Mensaje                 string `json:"mensaje"`
+	Ip_memory               string  `json:"ip_memory"`
+	Port_memory             int     `json:"port_memory"`
+	Sheduler_algorithm      string  `json:"sheduler_algorithm"`
+	Ready_ingress_algorithm string  `json:"ready_ingress_algorithm"`
+	New_algorithm           string  `json:"new_algorithm"`
+	Alpha                   float64 `json:"alpha"`
+	Initial_estimate        float64 `json:"initial_estimate"`
+	Suspension_time         int     `json:"suspension_time"`
+	Log_level               string  `json:"log_level"`
+	Port_kernel             int     `json:"port_kernel"`
+	Ip_kernel               string  `json:"ip_kernel"`
+	Mensaje                 string  `json:"mensaje"`
 }
 
 var ServerConfig *ConfigKernel
+
+var MutexColas sync.Mutex
+var MutexCPUs sync.Mutex
+
+////////////////////////* GENERADOR DE PIDs *////////////////////////
+
+var numeroPID int = 0
+var mutexPID sync.Mutex
+
+func ObtenerPID() int {
+	mutexPID.Lock()
+	defer mutexPID.Unlock()
+	
+	pidActual := numeroPID
+	numeroPID++
+	return pidActual
+}
 
 ////////////////////////* ESTRCUTURAS *////////////////////////
 
@@ -26,8 +47,11 @@ type PCB struct {
 	PC                  int
 	MEyMT               [7]MetEstadoYTiempo
 	EstadoActual        Estado
+	NombreArchivo       string
 	Tamanio             int
 	TiempoEntradaEstado int64 // Tiempo en el que entró al estado actual
+	DuracionEstimada    float64
+	UltimaRafagaReal    float64
 }
 
 // Struct de metricas de estado y tiempo
@@ -47,6 +71,33 @@ const (
 	SuspReady
 	SuspBlocked
 )
+
+type DispositivoIO struct {
+	Nombre string // Ej. "DISCO"
+	//URL        string         // IP + puerto del módulo IO
+	IP         string
+	PUERTO     int
+	Libres     int            // Cantidad de instancias disponibles
+	Ejecutando *SolicitudIO   // PID actual bloqueando la IO
+	ColaEspera []*SolicitudIO // Procesos esperando esta IO
+}
+
+var DispositivosIO map[string]*DispositivoIO = make(map[string]*DispositivoIO)
+
+type SolicitudIO struct {
+	Proceso *PCB
+	Tiempo  int
+}
+
+type CPU struct {
+	ID            int
+	IP            string
+	PUERTO        int
+	Disponible    bool
+	ProcesoActual *PCB
+}
+
+var CPUs map[int]*CPU = make(map[int]*CPU)
 
 ////////////////////////* COLAS DE ESTADOS *////////////////////////
 
@@ -90,6 +141,11 @@ var ProcesosSuspReady = ColaProcesos{
 	Nombre:   "PROCESOS_SUSP_READY",
 }
 
+var ProcesosExit = ColaProcesos{
+	Procesos: []*PCB{},
+	Nombre:   "PROCESOS_EXIT",
+}
+
 var PlaniLargoPlazoPausado bool = true
 
 // Método String() para el tipo Estado (Esto es para los logs)
@@ -119,9 +175,4 @@ type ProcesoMemoria struct {
 	PID        int
 	Tamanio    int
 	NombreArch string
-}
-
-type Instruccion struct {
-	Operacion  string   `json:"Operacion"`
-	Parametros []string `json:"Parametros"`
 }
