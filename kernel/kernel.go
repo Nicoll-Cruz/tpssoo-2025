@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"general"
 	"kernel/globals"
 	"kernel/utils"
@@ -28,6 +29,8 @@ func main() {
 	var rutaArcPseudo = os.Args[1]                    // primer argumento pasado por consola, archivo pseudocodigo
 	tamanioProceso, error := strconv.Atoi(os.Args[2]) // segundo argumento pasado por consola, tamanio proceso
 
+	slog.Info(fmt.Sprintf("%d", tamanioProceso))
+
 	if error != nil {
 		slog.Error("Tamaño del proceso inválido")
 	}
@@ -47,7 +50,7 @@ func main() {
 	}()
 
 	// enviar un mensaje al servidor con el valor de la config
-	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, []byte(globals.ServerConfig.Mensaje), "/mensaje")
+	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, []byte(globals.ServerConfig.Mensaje), "mensaje")
 
 	// crear proceso inicial
 	// falta verificar si esta pausado
