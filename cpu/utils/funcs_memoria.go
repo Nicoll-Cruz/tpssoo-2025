@@ -1,14 +1,12 @@
 package utils
 
 import (
-	//"bytes"
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
 	"general"
 	"log/slog"
-	//"net/http"
-	//"strconv"
+	"time"
 )
 
 // configsque me envia memoria
@@ -41,28 +39,14 @@ func SolicitarConfiguracionMemoria() error {
 	return nil
 }
 
-//PEDIR A MEMORIA LECTURA DE DL - MEMORIA TIENE QUE DEVOLVER UN ARRAYS DE BYTES, la respuesta de la Lextura traducir a STRING
-
-//MANDA A MEMORIA
-/* type LecturaMemoria struct {
-    PID             int json:"pid"
-    DireccionFisica int json:"direccion_fisica"
-    Tamanio         int json:"tamanio"
-} */
-
-/* type EscrituraMemoria struct {
-    PID             int    json:"pid"
-    DireccionFisica int    json:"direccion_fisica"
-    Datos           string json:"datos"
-} */
-// Lee un valor entero desde la dirección lógica (con caché)
-func LeerDeMemoria(pid int, dirLog int, tam int) []byte {
+// Lee un valor entero desde la direccion logica (con cache)
+func LeerDeMemoria(pid int, dirFisica int, tam int) []byte {
 	// Paso 1: traducir dirección lógica a física
-	dirFisica, err := TraducirDireccionLogica(pid, dirLog)
+	/* dirFisica, err := TraducirDireccionLogica(pid, dirLog)
 	if err != nil {
 		slog.Error("Error al traducir dirección lógica", "PID", pid, "dirLog", dirLog, "error", err)
 		return nil
-	}
+	} */
 
 	// Paso 2: calcular número de página y desplazamiento
 	pageSize := globals.TAM_PAGINA
@@ -81,18 +65,19 @@ func LeerDeMemoria(pid int, dirLog int, tam int) []byte {
 
 	// Paso 5: loguear
 	slog.Info(fmt.Sprintf("PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", pid, dirFisica, valor))
+	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 
 	return pagina
 }
 
 // Escribe un valor entero en la dirección lógica (con caché)
-func EscribirEnMemoria(pid int, dirLog int, valor int) {
+func EscribirEnMemoria(pid int, dirFisica int, valor int) {
 	// Paso 1: traducir dirección lógica a física
-	dirFisica, err := TraducirDireccionLogica(pid, dirLog)
-	if err != nil {
+	//dirFisica, err := TraducirDireccionLogica(pid, dirLog)
+	/* if err != nil {
 		slog.Error("Error al traducir dirección lógica", "PID", pid, "dirLog", dirLog, "error", err)
 		return
-	}
+	} */
 
 	// Paso 2: calcular número de página y desplazamiento
 	pageSize := globals.TAM_PAGINA
@@ -114,4 +99,6 @@ func EscribirEnMemoria(pid int, dirLog int, valor int) {
 
 	// Paso 6: loguear
 	slog.Info(fmt.Sprintf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", pid, dirFisica, valor))
+	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
+
 }

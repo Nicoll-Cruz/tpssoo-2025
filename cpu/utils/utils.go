@@ -1,17 +1,13 @@
 package utils
 
 import (
-	//"bufio"
-	//"bytes"
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
 	"general"
+	"log/slog"
 	"net/http"
 	"os"
-
-	//"io"
-	"log/slog"
 	"strconv"
 )
 
@@ -28,6 +24,14 @@ func IniciarConfiguracion(filePath string) *globals.ConfigCpu {
 	jsonParser := json.NewDecoder(configFile) // Leemos y decodificamos datos .json.
 	jsonParser.Decode(&config)                // Decodifica y convierte los datos leídos del .json en la estructura definida para el manejo de configs.
 
+	// Loguear deshabilitación de TLB y Cache
+	if config.Tlb_entries == 0 {
+		slog.Info("TLB deshabilitada (entries = 0)")
+	}
+	if config.Cache_entries == 0 {
+		slog.Info("Cache deshabilitada (entries = 0)")
+	}
+
 	return config
 }
 func IniciarServer(port int, mux *http.ServeMux) {
@@ -37,6 +41,7 @@ func IniciarServer(port int, mux *http.ServeMux) {
 		return
 	}
 }
+
 func IniciarProceso(respuesta http.ResponseWriter, solicitud *http.Request) {
 	decoder := json.NewDecoder(solicitud.Body)
 	var procesoAEjecutar globals.PedidoDeInstruccion

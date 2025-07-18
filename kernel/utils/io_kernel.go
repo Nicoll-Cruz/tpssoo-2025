@@ -35,7 +35,7 @@ func RecibirEntradasSalidas(w http.ResponseWriter, r *http.Request) {
 		ColaEspera: []*globals.SolicitudIO{},
 	}
 
-	slog.Info(fmt.Sprintf("Se conectó dispositivo IO: %s (%s)", data.NombreIO, data.IP))
+	slog.Debug(fmt.Sprintf("Se conectó dispositivo IO: %s (%s)", data.NombreIO, data.IP))
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -105,7 +105,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		}
 		ioDispositivo.Ejecutando = nil
 
-		slog.Info(fmt.Sprintf("## (%d) finalizó IO y pasa a READY", proc.PID))
+		slog.Info(fmt.Sprintf("## (<%d>) finalizó IO y pasa a READY", proc.PID))
 
 	} else if data.Motivo == "DESCONECTADO" {
 		// El proceso actual debe ir a EXIT

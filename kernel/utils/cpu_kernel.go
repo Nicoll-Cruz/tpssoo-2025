@@ -60,7 +60,7 @@ func RecibirCPU(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("CPU registrada correctamente"))
 
 	RegistrarCPU(data.ID, data.IP, data.Puerto)
-	slog.Info(fmt.Sprintf("CPU registrada: ID=%d, IP=%s, Puerto=%d", data.ID, data.IP, data.Puerto))
+	slog.Debug(fmt.Sprintf("CPU registrada: ID=%d, IP=%s, Puerto=%d", data.ID, data.IP, data.Puerto))
 }
 
 func RegistrarCPU(id int, ip string, puerto int) {

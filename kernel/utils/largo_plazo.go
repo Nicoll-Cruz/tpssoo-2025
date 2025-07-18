@@ -3,7 +3,9 @@ package utils
 import (
 	//"encoding/json"
 	"bufio"
+	"encoding/json"
 	"fmt"
+	"general"
 	"kernel/globals"
 	"log/slog"
 	"sort"
@@ -26,12 +28,15 @@ func IniciarPlanificadorLargoPlazo() {
 }
 
 func EjecutarPlanificadorLargoPlazo() {
+
+	IniciarPlanificadorLargoPlazo()
+
 	for {
-		globals.MutexColas.Lock()
+		//globals.MutexColas.Lock()
 
 		IntentarInicializarProcesos()
 
-		globals.MutexColas.Unlock()
+		//globals.MutexColas.Unlock()
 		time.Sleep(500 * time.Millisecond)
 	}
 }
@@ -52,12 +57,13 @@ func ProcesarSuspReady() {
 
 	for _, proceso := range candidatos {
 		if intentarMoverProceso(proceso) {
-			slog.Info(fmt.Sprintf("Proceso PID %d pasó de SUSP.READY a READY", proceso.PID))
+			//slog.Info(fmt.Sprintf("Proceso PID %d pasó de SUSP.READY a READY", proceso.PID))
 		} else {
-			slog.Debug(fmt.Sprintf("Proceso PID %d permanece en SUSP.READY esperando memoria", proceso.PID))
+			//slog.Debug(fmt.Sprintf("Proceso PID %d permanece en SUSP.READY esperando memoria", proceso.PID))
 			break // Si no hay memoria, los siguientes tampoco podrán entrar
 		}
 	}
+
 }
 
 func ProcesarProcesosNew() {
@@ -65,9 +71,9 @@ func ProcesarProcesosNew() {
 
 	for _, proceso := range candidatos {
 		if intentarMoverProceso(proceso) {
-			slog.Info(fmt.Sprintf("Proceso PID %d pasó de NEW a READY", proceso.PID))
+			//slog.Info(fmt.Sprintf("Proceso PID %d pasó de NEW a READY", proceso.PID))
 		} else {
-			slog.Debug(fmt.Sprintf("Proceso PID %d permanece en NEW esperando memoria", proceso.PID))
+			//slog.Debug(fmt.Sprintf("Proceso PID %d permanece en NEW esperando memoria", proceso.PID))
 			break
 		}
 	}
@@ -104,25 +110,23 @@ func intentarMoverProceso(proceso *globals.PCB) bool {
 		//globals.MutexColas.Lock()
 		CambiarEstadoProceso(proceso, globals.Ready)
 
-		/*
-			if proceso.EstadoActual == globals.SuspReady {
-				// Informar a Memoria que debe mover de swap a RAM
-				body := map[string]int{"PID": proceso.PID}
-				bodyBytes, _ := json.Marshal(body)
-				_, err := general.EnviarMensaje(
-					globals.ServerConfig.Ip_memory,
-					globals.ServerConfig.Port_memory,
-					bodyBytes,
-					"desuspenderProceso",
-				)
+		if proceso.EstadoActual == globals.SuspReady {
+			// Informar a Memoria que debe mover de swap a RAM
+			body := map[string]int{"PID": proceso.PID}
+			bodyBytes, _ := json.Marshal(body)
+			_, err := general.EnviarMensaje(
+				globals.ServerConfig.Ip_memory,
+				globals.ServerConfig.Port_memory,
+				bodyBytes,
+				"desuspenderProceso",
+			)
 
-				if err != nil {
-					slog.Error(fmt.Sprintf("Error al enviar a swap - PID %d: %v", proceso.PID, err))
-				}
-
-				slog.Info(fmt.Sprintf("## (%d) - Enviado a swap", proceso.PID))
+			if err != nil {
+				slog.Error(fmt.Sprintf("Error al enviar a swap - PID %d: %v", proceso.PID, err))
 			}
-		*/
+
+			slog.Debug(fmt.Sprintf("## (%d) - Enviado a swap", proceso.PID))
+		}
 		//globals.MutexColas.Unlock()
 
 		return true
@@ -156,7 +160,7 @@ func CrearProceso(tamanio int, NombreArch string) *globals.PCB {
 	//Agregar proceso a la cola NEW y a la cola de procesos
 	AgregarACola(PCB, globals.New)
 
-	slog.Info(fmt.Sprintf("## (%d) - Se crea el proceso - Estado: NEW", pid))
+	//slog.Info(fmt.Sprintf("## (%d) - Se crea el proceso - Estado: NEW", pid))
 
 	return PCB
 }
@@ -177,11 +181,8 @@ func FinalizarProceso(proceso *globals.PCB) {
 	//globals.MutexColas.Unlock()
 
 	// Imprimir métricas finales
-	slog.Info(fmt.Sprintf("## Finaliza el proceso <%d>", proceso.PID))
-	for estado, metrica := range proceso.MEyMT {
-		slog.Info(fmt.Sprintf("## (%d) - Métricas de estado: %s → %dms, %d ciclo(s)",
-			proceso.PID, globals.Estado(estado).String(), metrica.Tiempo, metrica.CantVeces))
-	}
+	slog.Info(fmt.Sprintf("## (<%d>) - Finaliza el proceso", proceso.PID))
+	LogMetricasEstado(proceso)
 
 	// Aca tiene que replanificar
 	IntentarInicializarProcesos()

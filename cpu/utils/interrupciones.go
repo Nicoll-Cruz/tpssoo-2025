@@ -4,41 +4,60 @@ import (
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
+	"general"
 	"log/slog"
 	"net/http"
-	"strconv"
 )
 
-// CheckInterrupt consulta al Kernel si hay una interrupción para el proceso p
+// CheckInterrupt consulta al Kernel si hay una interrupcion para el proceso p
 // y limpia la TLB si corresponde.
-func CheckInterrupt(p globals.Proceso) bool {
-	ip := globals.ClientConfig.Ip_kernel
-	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
-	url := fmt.Sprintf("http://%s:%s/interrupt?pid=%d", ip, port, p.PID)
-
-	resp, err := http.Get(url)
-	if err != nil {
-		slog.Error("Error al consultar interrupción al Kernel", "error", err)
-		return false
+func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
+	var data struct {
+		PID int `json:"pid"`
 	}
-	defer resp.Body.Close()
-
-	var resultado struct {
-		HayInterrupcion bool `json:"interrupcion"`
+	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		slog.Error("Error al decodificar interrupcion", "error", err)
+		w.WriteHeader(http.StatusBadRequest)
+		return
 	}
 
-	err = json.NewDecoder(resp.Body).Decode(&resultado)
-	if err != nil {
-		slog.Error("Error al decodificar respuesta de interrupción", "error", err)
-		return false
-	}
+	globals.InterruptMutex.Lock()
+	globals.Interrupciones[data.PID] = true
+	globals.InterruptMutex.Unlock()
 
-	if resultado.HayInterrupcion {
-		slog.Info(fmt.Sprintf("## Llega interrupción al puerto Interrupt - PID: %d", p.PID))
-		LimpiarTLB(p.PID)
-		LimpiarCache(p.PID)
+	slog.Info("## Llega interrupcion al puerto Interrupt")
+	w.WriteHeader(http.StatusOK)
+}
+
+func CheckInterrupt(pid int, pc int) bool {
+	globals.InterruptMutex.Lock()
+	interrumpido := globals.Interrupciones[pid]
+	if interrumpido {
+		delete(globals.Interrupciones, pid)
+	}
+	globals.InterruptMutex.Unlock()
+
+	if interrumpido {
+		payload := map[string]interface{}{
+			"pid":    pid,
+			"pc":     pc,
+			"motivo": "INTERRUPCION",
+		}
+
+		jsonData, err := json.Marshal(payload)
+		if err != nil {
+			slog.Error("Error al serializar interrupcion", "error", err)
+			return true
+		}
+
+		_, err = general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "respuestaCPU")
+		if err != nil {
+			slog.Error("Error al enviar interrupcion al Kernel", "error", err)
+		}
+		slog.Info(fmt.Sprintf("## PID: %d - Interrupcion procesada - PC: %d", pid, pc))
+		LimpiarTLB(pid)
+		LimpiarCache(pid)
 		return true
 	}
-
 	return false
 }

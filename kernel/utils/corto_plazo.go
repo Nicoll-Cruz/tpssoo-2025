@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"sort"
 	"time"
 )
 
@@ -24,53 +25,91 @@ func EjecutarPlanificadorCortoPlazo() {
 			continue
 		}
 
-		var elegido *globals.PCB
+		candidatos := ObtenerCandidatosOrdenadosCortoPlazo(ready)
+		procesosExec := ObtenerExecOrdenado(exec)
 
-		switch globals.ServerConfig.Sheduler_algorithm {
-		case "FIFO":
-			elegido = ready[0]
+		i := 0
+		for _, proceso := range candidatos {
+			// Intentar obtener una CPU disponible
+			cpu, hayDisponible := ObtenerCPUDisponible()
+			if hayDisponible {
 
-		case "SJF", "SRT":
-			elegido = ready[0]
-			for _, p := range ready {
-				if p.DuracionEstimada < elegido.DuracionEstimada {
-					elegido = p
-				}
-			}
-		}
+				cpu.ProcesoActual = proceso
+				//globals.MutexColas.Lock()
+				CambiarEstadoProceso(proceso, globals.Exec)
+				//globals.MutexColas.Unlock()
 
-		// Intentar obtener una CPU disponible
-		cpu, hayDisponible := ObtenerCPUDisponible()
-		if hayDisponible {
+				go EnviarACPU(proceso, cpu)
+				slog.Debug(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU %d",
+					globals.ServerConfig.Sheduler_algorithm, proceso.PID, cpu.ID))
 
-			cpu.ProcesoActual = elegido
-			//globals.MutexColas.Lock()
-			CambiarEstadoProceso(elegido, globals.Exec)
-			//globals.MutexColas.Unlock()
+			} else if globals.ServerConfig.Sheduler_algorithm == "SRT" && len(procesosExec) > 0 {
 
-			go EnviarACPU(elegido, cpu)
-			slog.Info(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU %d",
-				globals.ServerConfig.Sheduler_algorithm, elegido.PID, cpu.ID))
-
-		} else if globals.ServerConfig.Sheduler_algorithm == "SRT" && len(exec) > 0 {
-
-			// Lógica de desalojo para SRT cuando no hay CPUs disponibles
-			for _, actual := range exec {
-
-				if elegido.DuracionEstimada < TiempoRestante(actual) {
-					slog.Info(fmt.Sprintf("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
-						elegido.PID, elegido.DuracionEstimada,
-						actual.PID, TiempoRestante(actual),
+				// Lógica de desalojo para SRT cuando no hay CPUs disponibles
+				if proceso.DuracionEstimada < TiempoRestante(procesosExec[i]) {
+					slog.Info(fmt.Sprintf("## (<%d>) SRT - Desalojado por algoritmo SJF/SRT",
+						procesosExec[i].PID,
 					))
 
-					go InterrumpirCPU(actual, elegido)
+					slog.Debug("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
+						proceso.PID, proceso.DuracionEstimada,
+						procesosExec[i].PID, TiempoRestante(procesosExec[i]))
+
+					go InterrumpirCPU(procesosExec[0], proceso)
 				}
+				i++
 			}
 		}
 
 		globals.MutexColas.Unlock()
 		time.Sleep(300 * time.Millisecond)
 	}
+}
+
+/*
+	func ProcesarProcesosNew() {
+		candidatos := ObtenerCandidatosOrdenadosLargoPlazo(globals.ProcesosNew.Procesos)
+
+		for _, proceso := range candidatos {
+			if intentarMoverProceso(proceso) {
+				//slog.Info(fmt.Sprintf("Proceso PID %d pasó de NEW a READY", proceso.PID))
+			} else {
+				//slog.Debug(fmt.Sprintf("Proceso PID %d permanece en NEW esperando memoria", proceso.PID))
+				break
+			}
+		}
+	}
+*/
+
+func ObtenerCandidatosOrdenadosCortoPlazo(procesos []*globals.PCB) []*globals.PCB {
+	var candidatos []*globals.PCB
+
+	switch globals.ServerConfig.Ready_ingress_algorithm {
+	case FIFO:
+		candidatos = procesos
+	case SJF, SRT:
+		candidatos = make([]*globals.PCB, len(procesos))
+		copy(candidatos, procesos)
+		sort.Slice(candidatos, func(i, j int) bool {
+			return int(candidatos[i].DuracionEstimada) < int(candidatos[j].DuracionEstimada)
+		})
+	default:
+		slog.Warn(fmt.Sprintf("Algoritmo no reconocido: %s", globals.ServerConfig.Ready_ingress_algorithm))
+		candidatos = procesos
+	}
+
+	return candidatos
+}
+
+func ObtenerExecOrdenado(procesos []*globals.PCB) []*globals.PCB {
+
+	candidatos := make([]*globals.PCB, len(procesos))
+	copy(candidatos, procesos)
+	sort.Slice(candidatos, func(i, j int) bool {
+		return int(candidatos[i].DuracionEstimada) > int(candidatos[j].DuracionEstimada)
+	})
+	return candidatos
+
 }
 
 func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
@@ -116,10 +155,10 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 
 		// Enviar el nuevo proceso a la CPU
 		go EnviarACPU(elegido, cpu)
-		slog.Info(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
+		slog.Debug(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
 			actual.PID, elegido.PID, cpu.ID))
 	} else {
-		slog.Error("CPU rechazó la interrupción", "status", respuesta.Status)
+		slog.Warn("CPU rechazó la interrupción", "status", respuesta.Status)
 		globals.MutexCPUs.Unlock()
 	}
 }
@@ -195,6 +234,6 @@ func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
 	nueva := alpha*rafagaReal + (1-alpha)*anterior
 	p.DuracionEstimada = nueva
 
-	slog.Info(fmt.Sprintf("Estimación actualizada - PID %d: R(n)=%.2f | Est(n)=%.2f → Est(n+1)=%.2f",
+	slog.Debug(fmt.Sprintf("Estimación actualizada - PID %d: R(n)=%.2f | Est(n)=%.2f → Est(n+1)=%.2f",
 		p.PID, rafagaReal, anterior, nueva))
 }

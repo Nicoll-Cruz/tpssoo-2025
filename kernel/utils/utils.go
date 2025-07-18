@@ -30,13 +30,13 @@ func RecibirPaquetes(w http.ResponseWriter, r *http.Request) {
 	var paquete Paquete
 	err := decoder.Decode(&paquete)
 	if err != nil {
-		slog.Info("error al decodificar mensaje: " + err.Error())
+		slog.Error("error al decodificar mensaje: " + err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("error al decodificar mensaje"))
 		return
 	}
 
-	slog.Info("me llego un paquete de un cliente", "Paquete", paquete)
+	slog.Debug("me llego un paquete de un cliente", "Paquete", paquete)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -53,7 +53,7 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
+	slog.Debug("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -81,7 +81,7 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 	return config
 }
 
-// //////////////////////* CREACION PROCESO INICIAL *////////////////////////
+////////////////////////* CREACION PROCESO INICIAL *////////////////////////
 
 func CrearProcesoKernel(ArcPseudo string, tamanioProceso int) {
 	CrearProceso(tamanioProceso, ArcPseudo)
@@ -129,6 +129,11 @@ func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
 func ActualizarMetricasYCambiarEstado(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
+	slog.Info(fmt.Sprintf("## (<%d>) Pasa del estado <%s> al estado <%s>",
+		proceso.PID,
+		proceso.EstadoActual.String(),
+		nuevoEstado.String()))
+
 	//Actualizar métricas EyT
 	tiempoActualMilisegundos := time.Now().UnixMilli()
 	duracionEstado := tiempoActualMilisegundos - proceso.TiempoEntradaEstado
@@ -142,25 +147,21 @@ func ActualizarMetricasYCambiarEstado(proceso *globals.PCB, nuevoEstado globals.
 	proceso.MEyMT[nuevoEstado].Estado = nuevoEstado
 	proceso.MEyMT[nuevoEstado].CantVeces++
 
-	slog.Info(fmt.Sprintf("## (%d) Pasa del estado %s al estado %s",
-		proceso.PID,
-		proceso.EstadoActual.String(),
-		nuevoEstado.String()))
-
 }
 
 // //////////////////////* MANEJO DE COLAS *////////////////////////
+
 func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
 
 	switch estado {
 	case globals.New:
 		globals.TodosLosProcesos.Procesos = append(globals.TodosLosProcesos.Procesos, proceso)
 		globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
-		slog.Info(fmt.Sprintf("## (%d:0) Se crea el proceso - Estado: NEW", proceso.PID))
+		slog.Info(fmt.Sprintf("## (<%d>) Se crea el proceso - Estado: NEW", proceso.PID))
 
 	case globals.Ready:
 		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)
-		slog.Info(fmt.Sprintf("## (%d) Pasa a estado: READY", proceso.PID))
+		slog.Debug(fmt.Sprintf("## (<%d>) Pasa del estado <%s> al estado: READY", proceso.PID, proceso.EstadoActual.String()))
 
 	case globals.Exec:
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
@@ -220,24 +221,17 @@ func QuitarDeCola(estado globals.Estado, pid int) {
 	slog.Debug(fmt.Sprintf("Proceso PID %d no encontrado en cola %s", pid, estado.String()))
 }
 
-// Eliminaría, creo que es innecesaria
-func QuitarDeColaPorPID(pid int) {
-	colas := []*globals.ColaProcesos{
-		&globals.ProcesosNew,
-		&globals.ProcesosReady,
-		&globals.ProcesosExec,
-		&globals.ProcesosBlocked,
-		&globals.ProcesosSuspReady,
-		&globals.ProcesosSuspBlocked,
+/////////////////// LOGGEO MÉTRICAS //////////////////////
+
+func LogMetricasEstado(pcb *globals.PCB) {
+	mensaje := fmt.Sprintf("## (%d) - Métricas de estado:", pcb.PID)
+
+	for _, metrica := range pcb.MEyMT {
+		mensaje += fmt.Sprintf(" %s (%d) (%dms),", metrica.Estado.String(), metrica.CantVeces, metrica.Tiempo)
 	}
 
-	for _, cola := range colas {
-		var nuevos []*globals.PCB
-		for _, p := range cola.Procesos {
-			if p.PID != pid {
-				nuevos = append(nuevos, p)
-			}
-		}
-		cola.Procesos = nuevos
-	}
+	// Eliminar la última coma
+	mensaje = mensaje[:len(mensaje)-1]
+
+	slog.Info(mensaje)
 }

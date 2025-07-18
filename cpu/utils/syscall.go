@@ -1,34 +1,27 @@
 package utils
 
 import (
-	//"net/http"
 	"bytes"
 	"cpu/globals"
-	"general"
-	"log"
-
-	//"cpu/utils"
 	"encoding/json"
 	"fmt"
-
-	//"general"
+	"general"
+	"log"
 	"log/slog"
 	"net/http"
 	"strconv"
-	//"strings"
-	//"time"
-	//"io"
-	//"ciclo_instruccion"
 )
 
 func SyscallIO(p globals.PedidoDeInstruccion, instruccion string, parametros []string) {
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: IO", p.PID))
+
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
-	url := fmt.Sprintf("http://%s:%s/io", ip, port)
+	url := fmt.Sprintf("http://%s:%s/syscall", ip, port)
 
 	payload := map[string]interface{}{
 		"pid":         p.PID,
-		"instruccion": instruccion,
+		"instruccion": instruccion, //sirve tambien como motivo
 		"parametros":  parametros,
 	}
 
@@ -45,10 +38,11 @@ func SyscallIO(p globals.PedidoDeInstruccion, instruccion string, parametros []s
 	}
 	defer resp.Body.Close()
 
-	slog.Info("Syscall IO enviada al Kernel", "PID", p.PID, "dispositivo", parametros[0], "tiempo", parametros[1])
 }
 
 func SyscallInitProc(pidLlamador int, instruccion string, parametros []string) {
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: INIT_PROC", pidLlamador))
+
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
 	url := fmt.Sprintf("http://%s:%s/syscall", ip, port)
@@ -68,14 +62,13 @@ func SyscallInitProc(pidLlamador int, instruccion string, parametros []string) {
 	}
 	defer resp.Body.Close()
 
-	slog.Info("Syscall INIT_PROC enviada", "pid_llamador", pidLlamador, "instruccion", instruccion, "nombre", parametros[0], "tamanio", parametros[1])
 }
 
 // le solicita a la memoria, junto al PID que lo solicitó, que haga un Dump del proceso
 func SyscallDumpMemory(pid int, instruccion string, parametros []string) {
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
-	url := fmt.Sprintf("http://%s:%s/dump_memory", ip, port)
+	url := fmt.Sprintf("http://%s:%s/syscall", ip, port)
 
 	payload := map[string]interface{}{
 		"pid_llamador": pid,
@@ -93,7 +86,7 @@ func SyscallDumpMemory(pid int, instruccion string, parametros []string) {
 	defer resp.Body.Close()
 
 	// Si todo va bien, el proceso se desbloquea. Si no, va a EXIT (eso lo resuelve Kernel)
-	slog.Info("Syscall DUMP_MEMORY solicitada", "PID", pid, "INSTRUCCION", instruccion)
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", pid))
 }
 
 func SyscallExit(pid int, instruccion string, parametros []string) error {
@@ -108,7 +101,7 @@ func SyscallExit(pid int, instruccion string, parametros []string) error {
 	if err != nil {
 		return err
 	}
-	resp, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "procesoFinalizado")
+	resp, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "syscall")
 	if err != nil {
 		return err
 	}

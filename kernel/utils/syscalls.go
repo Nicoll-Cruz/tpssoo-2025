@@ -19,7 +19,7 @@ func ManejoSyscalls(w http.ResponseWriter, r *http.Request) {
 
 	json.NewDecoder(r.Body).Decode(&req)
 
-	slog.Info(fmt.Sprintf("Syscall recibida - PID: %d | Instrucción: %s", req.PID, req.Instruccion))
+	slog.Info(fmt.Sprintf("## (<%d>) - Solicitó syscall : <%s>", req.PID, req.Instruccion))
 
 	switch req.Instruccion {
 	case "INIT_PROC":
@@ -54,10 +54,9 @@ func InitProc(pid int, parametros []string) {
 	globals.MutexColas.Lock()
 	defer globals.MutexColas.Unlock()
 
-	proceso := CrearProceso(tamanio, nombreArchivo)
-	//globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
+	CrearProceso(tamanio, nombreArchivo)
 
-	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PID))
+	//slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PID))
 
 	// Intento inmediato de ingreso a READY si hay memoria disponible
 	IntentarInicializarProcesos()
@@ -139,7 +138,7 @@ func IO(pid int, parametros []string) {
 	solicitud := &globals.SolicitudIO{Proceso: proceso, Tiempo: tiempo}
 	ioDispositivo.ColaEspera = append(ioDispositivo.ColaEspera, solicitud)
 
-	slog.Info(fmt.Sprintf("## (%d) - Bloqueado por IO: %s", pid, nombreIO))
+	slog.Info(fmt.Sprintf("## (<%d>) - Bloqueado por IO: <%s>", pid, nombreIO))
 
 	if ioDispositivo.Libres > 0 {
 		ioDispositivo.Libres--

@@ -1,5 +1,7 @@
 package globals
 
+import "sync"
+
 type ConfigCpu struct {
 	Port_cpu          int    `json:"port_cpu"`
 	Ip_cpu            string `json:"ip_cpu"`
@@ -34,7 +36,7 @@ type PedidoDeInstruccion struct {
 type InstruccionDecodificada struct {
 	Operacion       string
 	Parametros      []string
-	DireccionLogica int // solo para instrucciones que acceden a memoria
+	DireccionFisica int // solo para instrucciones que acceden a memoria
 }
 
 // Estructura que representa un proceso simulado para el ciclo de instrucción
@@ -42,3 +44,25 @@ type Proceso struct {
 	PID int // Identificador del proceso
 	PC  int // Program Counter: indica qué instrucción debe ejecutar
 }
+
+// Estructuras y globals
+
+type EntradaCache struct {
+	PID        int
+	Pagina     int
+	Contenido  []byte
+	Modificado bool
+	Usado      bool // Bit de uso (CLOCK y CLOCK-M)
+	Marco      int
+}
+
+var (
+	Cache            []*EntradaCache
+	EntradasCache    int
+	CacheReplacement string
+	CacheMutex       sync.Mutex
+	ClockPointer     int
+)
+
+var Interrupciones = make(map[int]bool) // PID → bool
+var InterruptMutex sync.Mutex

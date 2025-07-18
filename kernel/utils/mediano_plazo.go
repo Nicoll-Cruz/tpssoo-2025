@@ -11,13 +11,14 @@ import (
 
 func IniciarTimerSuspension(proceso *globals.PCB) {
 
+	cantidad := proceso.MEyMT[globals.Blocked].CantVeces
 	time.Sleep(time.Duration(globals.ServerConfig.Suspension_time) * time.Millisecond)
 
 	globals.MutexColas.Lock()
 	defer globals.MutexColas.Unlock()
 
-	if proceso.EstadoActual == globals.Blocked {
-		slog.Info(fmt.Sprintf("## (%d) - Suspendido por bloqueo prolongado", proceso.PID))
+	if proceso.EstadoActual == globals.Blocked && proceso.MEyMT[globals.Blocked].CantVeces == cantidad {
+		slog.Debug(fmt.Sprintf("## (%d) - Suspendido por bloqueo prolongado", proceso.PID))
 
 		//QuitarDeCola(globals.Blocked, proceso.PID)
 		CambiarEstadoProceso(proceso, globals.SuspBlocked)
@@ -35,7 +36,7 @@ func IniciarTimerSuspension(proceso *globals.PCB) {
 			slog.Error(fmt.Sprintf("Error al enviar a swap - PID %d: %v", proceso.PID, err))
 		}
 
-		slog.Info(fmt.Sprintf("## (%d) - Enviado a swap", proceso.PID))
+		slog.Debug(fmt.Sprintf("## (%d) - Enviado a swap", proceso.PID))
 
 		// Intentar reingreso de procesos
 		IntentarInicializarProcesos()

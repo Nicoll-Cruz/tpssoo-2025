@@ -12,6 +12,8 @@ import (
 )
 
 func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
+	slog.Info(fmt.Sprintf("## PID: %d - FETCH - Program Counter: %d", proceso.PID, proceso.PC))
+
 	// Armamos el request con PID y PC
 	req := globals.PedidoDeInstruccion{
 		PID: proceso.PID,
@@ -54,23 +56,32 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 }
 
 // Decode
-func Decode(instruccion string) (globals.InstruccionDecodificada, error) {
+func Decode(instruccion string, p globals.PedidoDeInstruccion) (globals.InstruccionDecodificada, error) {
 	partes := strings.Fields(instruccion)
-
 	if len(partes) == 0 {
 		return globals.InstruccionDecodificada{}, fmt.Errorf("instruccion vacia")
 	}
 
-	return globals.InstruccionDecodificada{
+	decoded := globals.InstruccionDecodificada{
 		Operacion:  partes[0],
 		Parametros: partes[1:],
-	}, nil
+	}
+
+	if decoded.Operacion == "READ" || decoded.Operacion == "WRITE" {
+		dirLog, _ := strconv.Atoi(partes[1])
+		dirFisica, err := TraducirDireccionLogica(p.PID, dirLog)
+		if err != nil {
+			return globals.InstruccionDecodificada{}, err
+		}
+		decoded.DireccionFisica = dirFisica
+	}
+
+	return decoded, nil
 }
 
 // Execute
 func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificada) bool {
-	slog.Info("## Ejecutando instruccion", "PID", p.PID, "PC", p.PC, "Instr", instr.Operacion)
-
+	slog.Info(fmt.Sprintf("## PID: %d - Ejecutando: %s - %v", p.PID, instr.Operacion, instr.Parametros))
 	switch instr.Operacion {
 	case "NOOP":
 		time.Sleep(1 * time.Second)
@@ -79,17 +90,17 @@ func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificad
 	case "WRITE":
 		valorTexto := instr.Parametros[1]
 		valorInt := hashString(valorTexto)
-		EscribirEnMemoria(p.PID, instr.DireccionLogica, valorInt)
-		slog.Info(fmt.Sprintf("## PID:%d - WRITE - Dirección física:%d - Dato:%s - Valor guardado:%d",
-			p.PID, instr.DireccionLogica, valorTexto, valorInt))
+		EscribirEnMemoria(p.PID, instr.DireccionFisica, valorInt)
+		slog.Info(fmt.Sprintf("## PID:%d - WRITE - Direccion fisica:%d - Dato:%s - Valor guardado:%d",
+			p.PID, instr.DireccionFisica, valorTexto, valorInt))
 		return true
 
 	case "READ":
 		tam, _ := strconv.Atoi(instr.Parametros[1])
-		valor := LeerDeMemoria(p.PID, instr.DireccionLogica, tam)
+		valor := LeerDeMemoria(p.PID, instr.DireccionFisica, tam)
 		valorLeido := string(valor)
-		slog.Info(fmt.Sprintf("## PID:%d - READ - Dirección física:%d - Tamaño:%d - Valor:%s",
-			p.PID, instr.DireccionLogica, tam, valorLeido))
+		slog.Info(fmt.Sprintf("## PID:%d - READ - Direccion fisica:%d - Tamaño:%d - Valor:%s",
+			p.PID, instr.DireccionFisica, tam, valorLeido))
 		return true
 
 	case "GOTO":
@@ -119,7 +130,7 @@ func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificad
 		return false
 
 	default:
-		slog.Warn("Instrucción no reconocida", "Instr", instr.Operacion)
+		slog.Warn("Instruccion no reconocida", "Instr", instr.Operacion)
 		return false
 	}
 }
@@ -129,11 +140,11 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 		// FETCH
 		rawInstr, err := Fetch(proceso)
 		if err != nil {
-			slog.Error("Error obteniendo instrucción", "error", err)
+			slog.Error("Error obteniendo instruccion", "error", err)
 			break
 		}
 		// DECODE
-		decoded, err := Decode(rawInstr)
+		decoded, err := Decode(rawInstr, proceso)
 		if err != nil {
 			slog.Error("Error en Decode", "error", err)
 			break
@@ -145,7 +156,13 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 			break
 		}
 
-		// CHECK INTERRUPT + PC++
+		// CHECK INTERRUPT
+		if CheckInterrupt(proceso.PID, proceso.PC) {
+			slog.Info(fmt.Sprintf("## PID: %d - Proceso interrumpido", proceso.PID))
+			break // Detenes el ciclo de instruccion
+		}
+
+		//PC++
 		proceso.PC++
 	}
 }

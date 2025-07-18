@@ -30,9 +30,18 @@ func InicializarTLB(entries int) {
 	tlbReplacement = globals.ClientConfig.Tlb_replacement
 	tlbClock = 0
 	tlbAccessCounter = 0
+	if tlbEntries == 0 {
+		slog.Info("TLB deshabilitada (entries = 0)")
+	} else {
+		slog.Info(fmt.Sprintf("TLB inicializada - Entradas: %d - Algoritmo: %s", tlbEntries, tlbReplacement))
+	}
 }
 
 func BuscarEnTLB(pid int, pagina int) (int, bool) {
+	// Si está deshabilitada, siempre Miss
+	if tlbEntries == 0 {
+		return 0, false
+	}
 	tlbMutex.Lock()
 	defer tlbMutex.Unlock()
 
@@ -47,6 +56,11 @@ func BuscarEnTLB(pid int, pagina int) (int, bool) {
 }
 
 func ActualizarTLB(pid int, pagina int, marco int) {
+	// Si está deshabilitada, no actualizamos
+	if tlbEntries == 0 {
+		return
+	}
+
 	tlbMutex.Lock()
 	defer tlbMutex.Unlock()
 
