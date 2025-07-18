@@ -107,7 +107,12 @@ func EnviarConfiguracionCPU() error {
 	if err != nil {
 		return fmt.Errorf("error al enviar mensaje: %v", err)
 	}
-
+	errK := json.NewDecoder(r.Body).Decode(&data)
+	if errK != nil {
+		slog.Error("Error decodificando datos de CPU")
+		//http.Error(w, "Formato inválido", http.StatusBadRequest)
+	}
+	slog.Debug(fmt.Sprintf("CPU registrada: ID=%d, IP=%s, Puerto=%d", data.ID, data.IP, data.Puerto))
 	// Procesar el cuerpo de la respuesta
 	var respuesta struct {
 		Status string `json:"status"`
@@ -116,12 +121,5 @@ func EnviarConfiguracionCPU() error {
 	if err != nil {
 		return fmt.Errorf("Error al interpretar respuesta: %v", err)
 	}
-
-	if respuesta.Status == "OK" {
-		slog.Info("Handshake CPU recibido correctamente")
-		return nil
-	} else {
-		return fmt.Errorf("Kernel rechazó el handshake con status %s", respuesta.Status)
-	}
-
+	return nil
 }
