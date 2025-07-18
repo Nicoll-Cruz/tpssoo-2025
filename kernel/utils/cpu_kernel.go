@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"general"
+	"io"
 	"kernel/globals"
 	"log/slog"
 	"net/http"
@@ -48,8 +49,12 @@ func RecibirCPU(w http.ResponseWriter, r *http.Request) {
 		IP     string `json:"ip"`
 		Puerto int    `json:"puerto"`
 	}
+	bodyBytes, _ := io.ReadAll(r.Body)
+	slog.Debug("Cuerpo recibido", "raw", string(bodyBytes))
 
-	err := json.NewDecoder(r.Body).Decode(&data)
+	err := json.Unmarshal(bodyBytes, &data)
+
+	//err := json.NewDecoder(r.Body).Decode(&data)
 	if err != nil {
 		slog.Error("Error decodificando datos de CPU")
 		http.Error(w, "Formato inválido", http.StatusBadRequest)
