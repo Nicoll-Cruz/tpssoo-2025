@@ -11,33 +11,32 @@ import (
 
 ////////////////////////* COMUNICACION *////////////////////////
 
-func EnviarACPU(proceso *globals.PCB, solicitud *globals.CPU) { //eliminaado el cpuid
+func EnviarACPU(proceso *globals.PCB, solicitud *globals.CPU) {
 	body := map[string]int{
-		//"CPUID": cpuid,
-		"PID":   proceso.PID,
-		"PC":    proceso.PC,
+		"PID": proceso.PID,
+		"PC":  proceso.PC,
 	}
 
 	bodyBytes, err := json.Marshal(body)
-	
+
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error serializando mensaje a CPU: %v", err))
 		Exit(solicitud.ProcesoActual.PID)
 		return
 	}
 
-		respBody, err := general.EnviarMensaje(
-			solicitud.IP,
-			solicitud.PUERTO,
-			bodyBytes,
-			"CPURequest",
-		)
-	
+	respBody, err := general.EnviarMensaje(
+		solicitud.IP,
+		solicitud.PUERTO,
+		bodyBytes,
+		"CPURequest",
+	)
+
 	if err != nil {
-			slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
-			Exit(solicitud.ProcesoActual.PID)
-			return
-		}
+		slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
+		Exit(solicitud.ProcesoActual.PID)
+		return
+	}
 
 	slog.Debug(fmt.Sprintf("Respuesta CPU: %s", string(respBody)))
 
@@ -70,8 +69,8 @@ func RegistrarCPU(id int, ip string, puerto int) {
 
 	globals.CPUs[id] = &globals.CPU{
 		ID:         id,
-		IP:			ip,
-		PUERTO:		puerto,
+		IP:         ip,
+		PUERTO:     puerto,
 		Disponible: true,
 	}
 }

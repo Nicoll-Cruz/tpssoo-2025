@@ -24,6 +24,20 @@ var ServerConfig *ConfigKernel
 var MutexColas sync.Mutex
 var MutexCPUs sync.Mutex
 
+////////////////////////* GENERADOR DE PIDs *////////////////////////
+
+var numeroPID int = 0
+var mutexPID sync.Mutex
+
+func ObtenerPID() int {
+	mutexPID.Lock()
+	defer mutexPID.Unlock()
+	
+	pidActual := numeroPID
+	numeroPID++
+	return pidActual
+}
+
 ////////////////////////* ESTRCUTURAS *////////////////////////
 
 type Estado int

@@ -54,10 +54,10 @@ func InitProc(pid int, parametros []string) {
 	globals.MutexColas.Lock()
 	defer globals.MutexColas.Unlock()
 
-	CrearProceso(pid, tamanio, nombreArchivo)
+	proceso := CrearProceso(tamanio, nombreArchivo)
 	//globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
 
-	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", pid))
+	slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PID))
 
 	// Intento inmediato de ingreso a READY si hay memoria disponible
 	IntentarInicializarProcesos()
@@ -83,9 +83,6 @@ func DumpMemory(pid int) {
 
 	globals.MutexColas.Lock()
 	CambiarEstadoProceso(proceso, globals.Blocked)
-	//QuitarDeColaPorPID(pid)
-	//ActualizarMetricasYCambiarEstado(proceso, globals.Blocked)
-	//globals.ProcesosBlocked.Procesos = append(globals.ProcesosBlocked.Procesos, proceso)
 	globals.MutexColas.Unlock()
 
 	go func() {
@@ -114,9 +111,6 @@ func DumpMemory(pid int) {
 		globals.MutexColas.Lock()
 		// Desbloqueo del proceso
 		CambiarEstadoProceso(proceso, globals.Ready)
-		//QuitarDeColaPorPID(pid)
-		//ActualizarMetricasYCambiarEstado(proceso, globals.Ready)
-		//globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)
 		globals.MutexColas.Unlock()
 
 		slog.Info(fmt.Sprintf("DUMP_MEMORY OK - PID %d desbloqueado", pid))

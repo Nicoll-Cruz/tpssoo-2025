@@ -26,8 +26,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	var rutaArcPseudo = os.Args[1] // primer argumento pasado por consola, archivo pseudocodigo
-	tamanioProceso, error := strconv.Atoi(os.Args[2])    // segundo argumento pasado por consola, tamanio proceso
+	var rutaArcPseudo = os.Args[1]                    // primer argumento pasado por consola, archivo pseudocodigo
+	tamanioProceso, error := strconv.Atoi(os.Args[2]) // segundo argumento pasado por consola, tamanio proceso
 
 	if error != nil {
 		slog.Error("Tamaño del proceso inválido")
@@ -37,9 +37,10 @@ func main() {
 
 	mux.HandleFunc("/paquetes", utils.RecibirPaquetes)
 	mux.HandleFunc("/mensaje", utils.RecibirMensaje)
-	mux.HandleFunc("/loggearIO", utils.RecibirEntradasSalida)
+	mux.HandleFunc("/loggearIO", utils.RecibirEntradasSalidas)
 	mux.HandleFunc("/loggearCPU", utils.RecibirCPU)
-	// mux.HandleFunc("/exit", utils.HandlerSyscallExit)
+	mux.HandleFunc("/respuestaIO", utils.ManejarRespuestaIO)
+	mux.HandleFunc("/syscall", utils.ManejoSyscalls)
 
 	go func() {
 		//Iniciamos el servidor

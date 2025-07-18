@@ -29,7 +29,7 @@ func IniciarTimerSuspension(proceso *globals.PCB) {
 			globals.ServerConfig.Ip_memory,
 			globals.ServerConfig.Port_memory,
 			bodyBytes,
-			"swap",
+			"suspenderProceso",
 		)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Error al enviar a swap - PID %d: %v", proceso.PID, err))

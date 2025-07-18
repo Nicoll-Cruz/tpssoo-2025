@@ -103,6 +103,26 @@ func intentarMoverProceso(proceso *globals.PCB) bool {
 	if ValidarEspacioMemoria(mem) {
 		//globals.MutexColas.Lock()
 		CambiarEstadoProceso(proceso, globals.Ready)
+
+		/*
+			if proceso.EstadoActual == globals.SuspReady {
+				// Informar a Memoria que debe mover de swap a RAM
+				body := map[string]int{"PID": proceso.PID}
+				bodyBytes, _ := json.Marshal(body)
+				_, err := general.EnviarMensaje(
+					globals.ServerConfig.Ip_memory,
+					globals.ServerConfig.Port_memory,
+					bodyBytes,
+					"desuspenderProceso",
+				)
+
+				if err != nil {
+					slog.Error(fmt.Sprintf("Error al enviar a swap - PID %d: %v", proceso.PID, err))
+				}
+
+				slog.Info(fmt.Sprintf("## (%d) - Enviado a swap", proceso.PID))
+			}
+		*/
 		//globals.MutexColas.Unlock()
 
 		return true
@@ -111,9 +131,11 @@ func intentarMoverProceso(proceso *globals.PCB) bool {
 	return false
 }
 
-func CrearProceso(nuevoPID int, tamanio int, NombreArch string) *globals.PCB {
+func CrearProceso(tamanio int, NombreArch string) *globals.PCB {
+	pid := globals.ObtenerPID()
+
 	PCB := &globals.PCB{
-		PID:           nuevoPID,
+		PID:           pid,
 		PC:            0,
 		EstadoActual:  globals.New,
 		NombreArchivo: NombreArch,
@@ -134,7 +156,7 @@ func CrearProceso(nuevoPID int, tamanio int, NombreArch string) *globals.PCB {
 	//Agregar proceso a la cola NEW y a la cola de procesos
 	AgregarACola(PCB, globals.New)
 
-	slog.Info(fmt.Sprintf("## (%d) - Se crea el proceso - Estado: NEW", nuevoPID))
+	slog.Info(fmt.Sprintf("## (%d) - Se crea el proceso - Estado: NEW", pid))
 
 	return PCB
 }

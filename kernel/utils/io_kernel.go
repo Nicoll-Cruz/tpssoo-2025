@@ -3,16 +3,15 @@ package utils
 import (
 	"encoding/json"
 	"fmt"
+	"general"
 	"kernel/globals"
 	"log/slog"
 	"net/http"
-	"general"
 )
 
 ////////////////////////* COMUNICACION *////////////////////////
 
-
-func RecibirEntradasSalida(w http.ResponseWriter, r *http.Request) {
+func RecibirEntradasSalidas(w http.ResponseWriter, r *http.Request) {
 	var data struct {
 		NombreIO string `json:"nombre"`
 		IP       string `json:"ip"`
@@ -27,10 +26,10 @@ func RecibirEntradasSalida(w http.ResponseWriter, r *http.Request) {
 
 	// Registrar el dispositivo en globals
 	globals.DispositivosIO[data.NombreIO] = &globals.DispositivoIO{
-		Nombre:     data.NombreIO,
+		Nombre: data.NombreIO,
 		//URL:        fmt.Sprintf("%s:%d", data.IP, data.Puerto),
-		IP:			data.IP,
-		PUERTO:		data.Puerto,
+		IP:         data.IP,
+		PUERTO:     data.Puerto,
 		Libres:     1, // Por ejemplo
 		Ejecutando: nil,
 		ColaEspera: []*globals.SolicitudIO{},
@@ -54,21 +53,20 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 	}
 
 	respBody, err := general.EnviarMensaje(
-			ioDispositivo.IP,
-			ioDispositivo.PUERTO,
-			bodyBytes,
-			"IORequest",
-		)
-	
+		ioDispositivo.IP,
+		ioDispositivo.PUERTO,
+		bodyBytes,
+		"IORequest",
+	)
+
 	if err != nil {
-			slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
-			Exit(solicitud.Proceso.PID)
-			return
-		}
+		slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
+		Exit(solicitud.Proceso.PID)
+		return
+	}
 
 	slog.Debug(fmt.Sprintf("Respuesta IO: %s", string(respBody)))
 }
-
 
 func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 	var data struct {
@@ -83,11 +81,19 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		// Desbloquear proceso ejecutando
 		proc := ioDispositivo.Ejecutando.Proceso
 
-		globals.MutexColas.Lock()
-		CambiarEstadoProceso(proc, globals.Ready)
-		//ActualizarMetricasYCambiarEstado(proc, globals.Ready)
-		//globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proc)
-		globals.MutexColas.Unlock()
+		if proc.EstadoActual == globals.Blocked {
+
+			globals.MutexColas.Lock()
+			CambiarEstadoProceso(proc, globals.Ready)
+			globals.MutexColas.Unlock()
+
+		} else if proc.EstadoActual == globals.SuspBlocked {
+
+			globals.MutexColas.Lock()
+			CambiarEstadoProceso(proc, globals.SuspReady)
+			globals.MutexColas.Unlock()
+
+		}
 
 		// Verificar si hay más procesos esperando
 		if len(ioDispositivo.ColaEspera) > 0 {

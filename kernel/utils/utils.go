@@ -84,7 +84,7 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 // //////////////////////* CREACION PROCESO INICIAL *////////////////////////
 
 func CrearProcesoKernel(ArcPseudo string, tamanioProceso int) {
-	CrearProceso(0, tamanioProceso, ArcPseudo)
+	CrearProceso(tamanioProceso, ArcPseudo)
 
 	go EjecutarPlanificadorLargoPlazo()
 	go EjecutarPlanificadorCortoPlazo()

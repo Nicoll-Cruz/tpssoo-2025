@@ -115,7 +115,7 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 		globals.MutexCPUs.Unlock()
 
 		// Enviar el nuevo proceso a la CPU
-		EnviarACPU(elegido, cpu)
+		go EnviarACPU(elegido, cpu)
 		slog.Info(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
 			actual.PID, elegido.PID, cpu.ID))
 	} else {
