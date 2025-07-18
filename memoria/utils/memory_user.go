@@ -20,7 +20,13 @@ func InicializarFrame(){
 }
 
 func CalcularCantFrame(tamanio int) (int){
+
+	if tamanio == 0 {
+		slog.Debug("Proceso con tamanio 0 — no requiere marcos")
+		return 1
+	}
     cantidadFrameNecesarias := int(math.Ceil(float64(tamanio) / float64(globals.ServerConfig.Page_size)))
+
     return cantidadFrameNecesarias
 }
 
@@ -127,7 +133,11 @@ func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error)
 
 func EspacioDisponible(tamanio int) bool {
     frameNecesarias := CalcularCantFrame(tamanio)
-    
+    if frameNecesarias == 0 {
+		slog.Debug("Proceso con tamanio 0 — no requiere marcos")
+		return true
+	}
+
     libres := 0
 
 	globals.MutexMarcos.Lock()
@@ -137,11 +147,11 @@ func EspacioDisponible(tamanio int) bool {
         if !ocupado { // si esta libre
             libres++
             if libres >= frameNecesarias {
-				slog.Debug("no hay espacio")
+				slog.Debug("hay espacio")
                 return true // alcanza con los disponibles
             }
         }
     }
-	slog.Debug("no hay espacio")
+	slog.Debug("no hay marcos libres para asignar al proceso")
     return false // no hay suficientes
 }

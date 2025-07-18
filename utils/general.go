@@ -122,7 +122,7 @@ func EnviarMensaje(ip string, puerto int, mensajeTxt []byte, endpoint string) ([
 		return nil, err
 	}
 
-	log.Printf("Cuerpo de la respuesta del servidor del MENSAJE: %s", string(respBody)) //Para ver el contenido que devolvió el servidor
+	slog.Debug(fmt.Sprintf("Cuerpo de la respuesta del servidor del MENSAJE: %s", string(respBody))) //Para ver el contenido que devolvió el servidor
 	return respBody, nil
 }
 
