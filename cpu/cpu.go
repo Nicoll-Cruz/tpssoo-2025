@@ -27,7 +27,7 @@ func main() {
 	//Confuración del logger
 	general.ConfigurarLogger("cpu.log", globals.ClientConfig.Log_level)
 
-	slog.Info(fmt.Sprintf("Configuración CPU cargada: %+v", globals.ClientConfig))
+	//slog.Info(fmt.Sprintf("Configuración CPU cargada: %+v", globals.ClientConfig))
 
 	// HANDSHAKE CON MEMORIA
 	err := utils.SolicitarConfiguracionMemoria()

@@ -11,7 +11,10 @@ import (
 )
 
 func ConfigMemoria(w http.ResponseWriter, r *http.Request) {
-	var mensaje string
+	var mensaje struct {
+		Mensaje string `json:"mensaje"`
+	}
+
 	err := json.NewDecoder(r.Body).Decode(&mensaje)
 	if err != nil {
 		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
@@ -20,15 +23,14 @@ func ConfigMemoria(w http.ResponseWriter, r *http.Request) {
 
 	slog.Info(fmt.Sprintf("Handshake recibido desde CPU: %s", mensaje))
 
-	respuesta := struct {
+	var respuesta struct {
 		TAM_PAGINA          int `json:"tam_pagina"`
 		CANT_NIVELES        int `json:"cant_niveles"`
 		CANT_ENTRADAS_TABLA int `json:"cant_entredas_tabla"`
-	}{
-		TAM_PAGINA:          globals.ServerConfig.Page_size,
-		CANT_NIVELES:        globals.ServerConfig.Number_of_levels,
-		CANT_ENTRADAS_TABLA: globals.ServerConfig.Entries_per_page,
 	}
+	respuesta.TAM_PAGINA = globals.ServerConfig.Page_size
+	respuesta.CANT_NIVELES = globals.ServerConfig.Number_of_levels
+	respuesta.CANT_ENTRADAS_TABLA = globals.ServerConfig.Entries_per_page
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)

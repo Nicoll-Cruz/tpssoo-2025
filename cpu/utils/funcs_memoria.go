@@ -11,7 +11,16 @@ import (
 
 // configsque me envia memoria
 func SolicitarConfiguracionMemoria() error {
-	respBody, err := general.EnviarMensaje(globals.ClientConfig.Ip_memory, globals.ClientConfig.Port_memory, []byte("solicito configuracion de memoria"), "configMemoria")
+	var data struct {
+		Mensaje string `json:"mensaje"`
+	}
+	data.Mensaje = "solicito configuracion de memoria"
+
+	jsonData, err := json.Marshal(data)
+	if err != nil {
+		return fmt.Errorf("error al serializar el mensaje de CPU: %v", err)
+	}
+	respBody, err := general.EnviarMensaje(globals.ClientConfig.Ip_memory, globals.ClientConfig.Port_memory, jsonData, "configMemoria")
 	if err != nil {
 		slog.Info("Error al enviar mensaje a Memoria:", "Error", err.Error())
 		return err
