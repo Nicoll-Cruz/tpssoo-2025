@@ -7,13 +7,22 @@ import (
 	"general"
 	"log/slog"
 	"net/http"
+	"os"
 	//"strings"
 	//"time"
 )
 
 func main() {
 
-	globals.ClientConfig = utils.IniciarConfiguracion("cpuConfig.json")
+	if len(os.Args) < 2 {
+		slog.Error("Falta el nombre clave dej .json de la CPU como argumento")
+		os.Exit(1)
+	}
+
+	configPath := fmt.Sprintf("%sConfig.json", os.Args[1]) // ej: cpu1Config.json
+	globals.ClientConfig = utils.IniciarConfiguracion(configPath)
+
+	//globals.ClientConfig = utils.IniciarConfiguracion("cpuConfig.json")
 	utils.InicializarTLB(globals.ClientConfig.Tlb_entries)
 	utils.InicializarCache(globals.ClientConfig.Cache_entries, globals.ClientConfig.Cache_replacement)
 

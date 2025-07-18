@@ -123,7 +123,10 @@ func IO(pid int, parametros []string) {
 	tiempo, _ := strconv.Atoi(parametros[1])
 
 	ioDispositivo, existe := globals.DispositivosIO[nombreIO]
+
+	globals.MutexColas.Lock()
 	proceso := BuscarPCB(pid)
+	globals.MutexColas.Unlock()
 
 	if !existe {
 		slog.Warn(fmt.Sprintf("IO - Dispositivo '%s' inexistente → EXIT", nombreIO))

@@ -32,11 +32,11 @@ func EjecutarPlanificadorLargoPlazo() {
 	IniciarPlanificadorLargoPlazo()
 
 	for {
-		//globals.MutexColas.Lock()
+		globals.MutexColas.Lock()
 
 		IntentarInicializarProcesos()
 
-		//globals.MutexColas.Unlock()
+		globals.MutexColas.Unlock()
 		time.Sleep(500 * time.Millisecond)
 	}
 }

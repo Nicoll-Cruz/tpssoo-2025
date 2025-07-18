@@ -66,21 +66,6 @@ func EjecutarPlanificadorCortoPlazo() {
 	}
 }
 
-/*
-	func ProcesarProcesosNew() {
-		candidatos := ObtenerCandidatosOrdenadosLargoPlazo(globals.ProcesosNew.Procesos)
-
-		for _, proceso := range candidatos {
-			if intentarMoverProceso(proceso) {
-				//slog.Info(fmt.Sprintf("Proceso PID %d pasó de NEW a READY", proceso.PID))
-			} else {
-				//slog.Debug(fmt.Sprintf("Proceso PID %d permanece en NEW esperando memoria", proceso.PID))
-				break
-			}
-		}
-	}
-*/
-
 func ObtenerCandidatosOrdenadosCortoPlazo(procesos []*globals.PCB) []*globals.PCB {
 	var candidatos []*globals.PCB
 
@@ -187,10 +172,6 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 
 	// Liberar la CPU
 	LiberarCPU(data.CPUID)
-
-	/*if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
-		ActualizarEstimacionSJF(proceso, data.RafagaReal)
-	}*/
 
 	switch data.Motivo {
 	case "IO":
