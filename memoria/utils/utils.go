@@ -41,77 +41,39 @@ func ConfigMemoria(w http.ResponseWriter, r *http.Request) {
 
 // funcion donde kernel envia json y verifica si hay espacio libre o no
 func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
-	var proceso globals.EspacioMemoriaProceso
+    var proceso globals.EspacioMemoriaProceso
 
-	// Decodificar el JSON recibido
-	err := json.NewDecoder(solicitud.Body).Decode(&proceso)
-	if err != nil {
-		slog.Error("Error al decodificar solicitud de memoria:", "error", err.Error())
-		http.Error(peticion, "Solicitud Invalida", http.StatusBadRequest)
-		return
-	}
+    // Decodificar el JSON recibido
+    err := json.NewDecoder(solicitud.Body).Decode(&proceso)
+    if err != nil {
+        slog.Error("Error al decodificar solicitud de memoria:", "error", err.Error())
+        http.Error(peticion, "Solicitud Invalida", http.StatusBadRequest)
+        return
+    }
 
-	//VERIFICA SI HAY CANTIDAD DE MARCOS LIBRES NECESARIOS PARA LA CANTIDAD DE PAGINAS QUE NECESITA EL PROCESO
-	if EspacioDisponible(proceso.TAMANIO) {
+    // VERIFICA SI HAY ESPACIO SUFICIENTE
+    if EspacioDisponible(proceso.TAMANIO) {
+        // Intentar crear el proceso
+        if err := IniciarProceso(proceso); err != nil {
+            slog.Error("Error al crear estructura del proceso", "error", err.Error())
+            http.Error(peticion, "Error interno al asignar memoria", http.StatusInternalServerError)
+            return
+        }
 
-		err := IniciarProceso(proceso)
+        // Respuesta exitosa
+        respuesta := globals.Respuesta{Status: "OK"}
+        peticion.Header().Set("Content-Type", "application/json")
+        json.NewEncoder(peticion).Encode(respuesta)
 
-		if err != nil {
-			slog.Error("Error al crear estructura del proceso", "error", err.Error())
-			http.Error(peticion, "Error interno al asignar memoria", http.StatusInternalServerError)
+        slog.Info(fmt.Sprintf("Creacion de Proceso: ## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
+    } else {
+        // No hay espacio
+        respuesta := globals.Respuesta{Status: "ERROR"}
+        peticion.Header().Set("Content-Type", "application/json")
+        json.NewEncoder(peticion).Encode(respuesta)
 
-			respuesta := globals.Respuesta{
-				Status: "ERROR", // Simulación de memoria siempre disponible
-			}
-			// Codificar y enviar respuesta
-			respJson, err := json.Marshal(respuesta)
-			if err != nil {
-				slog.Error("Error al codificar respuesta de memoria para PID:", "pid", proceso.PID)
-				http.Error(peticion, "Error al generar respuesta", http.StatusInternalServerError)
-				return
-			}
-
-			peticion.Header().Set("Content-Type", "application/json")
-			peticion.WriteHeader(http.StatusOK)
-			peticion.Write(respJson)
-		}
-
-		// Simulacion de respuesta de memoria disponible
-		respuesta := globals.Respuesta{
-			Status: "OK", // Simulacion de memoria siempre disponible
-		}
-		// Codificar y enviar respuesta
-		respJson, err := json.Marshal(respuesta)
-		if err != nil {
-			slog.Error("Error al codificar respuesta de memoria para PID:", "pid", proceso.PID)
-			http.Error(peticion, "Error al generar respuesta", http.StatusInternalServerError)
-			return
-		}
-
-		peticion.Header().Set("Content-Type", "application/json")
-		peticion.WriteHeader(http.StatusOK)
-		peticion.Write(respJson)
-
-		// Log obligatorio
-		slog.Info(fmt.Sprintf("Creacion de Proceso: ## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
-	} else {
-		respuesta := globals.Respuesta{
-			Status: "ERROR", // Simulación de memoria siempre disponible
-		}
-		// Codificar y enviar respuesta
-		respJson, err := json.Marshal(respuesta)
-		if err != nil {
-			slog.Error("Error al codificar respuesta de memoria para PID:", "pid", proceso.PID)
-			http.Error(peticion, "Error al generar respuesta", http.StatusInternalServerError)
-			return
-		}
-
-		peticion.Header().Set("Content-Type", "application/json")
-		peticion.WriteHeader(http.StatusOK)
-		peticion.Write(respJson)
-
-		slog.Debug("No se pudo Asignar Memoria al proceso PID:", "pid", proceso.PID)
-	}
+        slog.Debug(fmt.Sprintf("No se pudo Asignar Memoria al proceso PID: %d", proceso.PID))
+    }
 }
 
 // Devuelve como respuesta un string
