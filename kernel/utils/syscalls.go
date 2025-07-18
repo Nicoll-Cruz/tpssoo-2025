@@ -12,8 +12,8 @@ import (
 
 func ManejoSyscalls(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		PID         int `json:"pid"`
-		Instruccion string `json:"instruccion"`
+		PID         int      `json:"pid"`
+		Instruccion string   `json:"instruccion"`
 		Parametros  []string `json:"parametros"`
 	}
 
@@ -63,6 +63,7 @@ func InitProc(pid int, parametros []string) {
 }
 
 func Exit(pid int) {
+
 	proceso := BuscarPCB(pid)
 	if proceso == nil {
 		slog.Warn("EXIT - Proceso no encontrado")
@@ -124,6 +125,9 @@ func IO(pid int, parametros []string) {
 
 	ioDispositivo, existe := globals.DispositivosIO[nombreIO]
 
+	globals.MutexIO.Lock()
+	defer globals.MutexIO.Unlock()
+
 	globals.MutexColas.Lock()
 	proceso := BuscarPCB(pid)
 	globals.MutexColas.Unlock()
@@ -143,8 +147,10 @@ func IO(pid int, parametros []string) {
 
 	slog.Info(fmt.Sprintf("## (<%d>) - Bloqueado por IO: <%s>", pid, nombreIO))
 
-	if ioDispositivo.Ejecutando == nil {
-		ioDispositivo.Ejecutando = solicitud
-		go EnviarIO(ioDispositivo, solicitud)
+	if ioDispositivo.Ejecutando == nil && len(ioDispositivo.ColaEspera) > 0 {
+		siguiente := ioDispositivo.ColaEspera[0]
+		ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
+		ioDispositivo.Ejecutando = siguiente
+		go EnviarIO(ioDispositivo, siguiente)
 	}
 }
