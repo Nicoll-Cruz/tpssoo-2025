@@ -88,13 +88,22 @@ func hashString(s string) int {
 }
 
 func EnviarConfiguracionCPU() error {
-	body := map[string]interface{}{
-		"id":     globals.CPUID,
+
+	/* body := map[string]interface{}{
+		"id":     1, //globals.CPUID,
 		"ip":     globals.ClientConfig.Ip_cpu,
 		"puerto": globals.ClientConfig.Port_cpu,
+	} */
+	var data struct {
+		ID     int    `json:"id"`
+		IP     string `json:"ip"`
+		Puerto int    `json:"puerto"`
 	}
+	data.ID = 1
+	data.IP = globals.ClientConfig.Ip_cpu
+	data.Puerto = globals.ClientConfig.Port_cpu
 
-	jsonData, err := json.Marshal(body)
+	jsonData, err := json.Marshal(data)
 	if err != nil {
 		return fmt.Errorf("error al serializar el mensaje de CPU: %v", err)
 	}

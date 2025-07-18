@@ -23,8 +23,6 @@ func main() {
 	globals.ClientConfig = utils.IniciarConfiguracion(configPath)
 
 	//globals.ClientConfig = utils.IniciarConfiguracion("cpuConfig.json")
-	utils.InicializarTLB(globals.ClientConfig.Tlb_entries)
-	utils.InicializarCache(globals.ClientConfig.Cache_entries, globals.ClientConfig.Cache_replacement)
 
 	//Confuración del logger
 	general.ConfigurarLogger("cpu.log", globals.ClientConfig.Log_level)
@@ -51,6 +49,9 @@ func main() {
 	} else {
 		slog.Info(fmt.Sprintf("## CPU %d conectada al Kernel", globals.CPUID))
 	}
+
+	utils.InicializarTLB(globals.ClientConfig.Tlb_entries)
+	utils.InicializarCache(globals.ClientConfig.Cache_entries, globals.ClientConfig.Cache_replacement)
 
 	// Crear enrutador HTTP para manejar múltiples endpoints.
 	mux := http.NewServeMux()

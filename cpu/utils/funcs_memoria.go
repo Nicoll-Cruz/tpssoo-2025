@@ -11,7 +11,7 @@ import (
 
 // configsque me envia memoria
 func SolicitarConfiguracionMemoria() error {
-	respBody, err := general.EnviarMensaje(globals.ClientConfig.Ip_memory, globals.ClientConfig.Port_memory, []byte("solicito configuracion de memoria"), "/configMemoria")
+	respBody, err := general.EnviarMensaje(globals.ClientConfig.Ip_memory, globals.ClientConfig.Port_memory, []byte("solicito configuracion de memoria"), "configMemoria")
 	if err != nil {
 		slog.Info("Error al enviar mensaje a Memoria:", "Error", err.Error())
 		return err
