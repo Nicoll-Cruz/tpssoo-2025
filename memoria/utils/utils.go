@@ -338,3 +338,24 @@ func MemoryDump(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("OK"))
 }
+
+type Mensaje struct {
+	Mensaje string `json:"mensaje"`
+}
+
+func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
+	decoder := json.NewDecoder(r.Body)
+	var mensaje Mensaje
+	err := decoder.Decode(&mensaje)
+	if err != nil {
+		slog.Error("Error al decodificar mensaje: " + err.Error())
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Error al decodificar mensaje"))
+		return
+	}
+
+	slog.Debug("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("ok"))
+}

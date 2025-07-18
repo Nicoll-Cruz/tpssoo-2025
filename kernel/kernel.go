@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"strconv"
-	"time"
 )
 
 func main() {
@@ -49,16 +48,6 @@ func main() {
 
 	// enviar un mensaje al servidor con el valor de la config
 	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, []byte(globals.ServerConfig.Mensaje), "/mensaje")
-
-	go func() {
-		// leer de la consola el mensaje
-		//utils.LeerConsola()
-		for {
-			// generamos un paquete y lo enviamos al servidor
-			//general.GenerarYEnviarPaquete(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory)
-			time.Sleep(2 * time.Second) // Pausa de 2 segundos entre envíos para evitar saturación
-		}
-	}()
 
 	// crear proceso inicial
 	// falta verificar si esta pausado
