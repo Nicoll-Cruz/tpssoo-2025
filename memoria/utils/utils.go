@@ -260,8 +260,14 @@ func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	//Respuesta que espera kernel
+	respuesta := struct {
+		Status string `json:"status"`
+	}{Status: "OK"}
+	
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
+	json.NewEncoder(w).Encode(respuesta)
 }
 
 func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
