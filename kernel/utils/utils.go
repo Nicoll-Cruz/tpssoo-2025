@@ -268,6 +268,7 @@ func ObtenerProcesosNew() []*globals.PCB {
 
 	copia := make([]*globals.PCB, len(globals.ProcesosNew.Procesos))
 	copy(copia, globals.ProcesosNew.Procesos)
+	slog.Debug("Procesos en cola new ", "Cantidad: ", len(globals.ProcesosNew.Procesos))
 	return copia
 }
 

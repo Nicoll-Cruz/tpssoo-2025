@@ -226,10 +226,14 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudFinalizarProceso
 
+	
+
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
 		return
 	}
+
+	slog.Debug("Pedido de Finalizar proceso", "Pid:",req.PID, "Tamanio: ", req.TAMANIO)
 
 	err := EliminarProceso(req.PID)
 	if err != nil {
@@ -238,10 +242,15 @@ func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	respuesta := struct {
+		Status string `json:"status"`
+	}{Status: "OK"}
+	
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{"Status": "OK"})
+	json.NewEncoder(w).Encode(respuesta)
 }
+
 
 func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	var req struct {

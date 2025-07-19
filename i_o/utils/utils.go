@@ -76,7 +76,7 @@ func SimularIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Debug("Paquete recibido, PID: %d, Tiempo: %d", paquete.PID, paquete.TiempoIO)
+	slog.Debug("Paquete recibido", "PID", paquete.PID,"Tiempo:", paquete.TiempoIO)
 
 	// Validar que el PID no esté vacío y que el tiempo sea mayor a 0
 	if paquete.PID < 0 || paquete.TiempoIO <= 0 {

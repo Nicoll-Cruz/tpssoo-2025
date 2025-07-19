@@ -14,7 +14,7 @@ import (
 
 func EjecutarPlanificadorCortoPlazo() {
 	for {
-		slog.Debug("ITERACION DEL PLANIFICADOR DE CORTO PLAZO")
+		//slog.Debug("ITERACION DEL PLANIFICADOR DE CORTO PLAZO")
 
 		ready := ObtenerProcesosReady()
 		exec := ObtenerProcesosExec()
