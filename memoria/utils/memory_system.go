@@ -2,13 +2,13 @@ package utils
 
 import (
 	"encoding/json"
-	"net/http"
+	"errors"
 	"fmt"
 	"log/slog"
 	"memoria/globals"
+	"net/http"
 	"os"
 	"strconv"
-	"errors"
 	"strings"
 )
 
@@ -34,7 +34,6 @@ func IniciarConfiguracion(filePath string) *globals.MemoriaConfig {
 
 	return config
 }
-
 
 func RegistrarProceso(proceso *globals.Proceso) {
 	globals.MutexProcesos.Lock()
@@ -65,7 +64,7 @@ func BuscarInstruccion(pid int, pc int) (string, error) {
 	return "", errors.New("no hay mas instrucciones disponibles")
 }
 
-//Leemos las instrucciones y las cargamos a un slide de string
+// Leemos las instrucciones y las cargamos a un slide de string
 func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
 
 	//creamos ruta de archivo del proceso
@@ -86,7 +85,7 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	if err != nil {
 		slog.Error(fmt.Sprintf("error al cargar pseudocodigo para PID %d: %v", proceso.PID, err))
 		return err
-	}	
+	}
 
 	//Calcular la cantidad de páginas que necesita el proceso
 	cantPaginas := CalcularCantFrame(proceso.TAMANIO)
@@ -108,7 +107,8 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 		Metricas:        &globals.MetricasProceso{},
 		MarcosAsignados: marcosAsignados,
 		Estado:          "activo", //proceso suspendido o des-suspendido
-		PaginasEnSwap:   nil, //usarlo para buscarlo en la swap
+		PaginasEnSwap:   nil,      //usarlo para buscarlo en la swap
+		TAMANIO:         proceso.TAMANIO,
 	}
 
 	//Registrar el proceso en la memoria del sistema
@@ -135,13 +135,13 @@ func EliminarProceso(pid int) error {
 		LiberarFramesBitmap(proceso.TablaPaginas)
 		globals.MutexMarcos.Unlock()
 		proceso.MarcosAsignados = nil
-	}else{
+	} else {
 		//Liberar bloques de SWAP si está suspendido
 		for _, swapIndex := range proceso.PaginasEnSwap {
-		LiberarPaginaSwap(swapIndex)
+			LiberarPaginaSwap(swapIndex)
 		}
 	}
-	
+
 	slog.Info(fmt.Sprintf(
 		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
 		proceso.PID,

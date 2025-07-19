@@ -64,6 +64,7 @@ type Proceso struct {
 	Estado          string           //marcar suspendido, desuspendido
 	Metricas        *MetricasProceso // accesos, swap, etc.
 	PaginasEnSwap   map[int]int      // página lógica → índice del bitmap
+	TAMANIO         int
 }
 type MetricasProceso struct {
 	AccesosATablaPaginas  int // Total de accesos a entradas en la jerarquía

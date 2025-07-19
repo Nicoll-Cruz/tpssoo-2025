@@ -23,6 +23,7 @@ func SyscallIO(p globals.PedidoDeInstruccion, instruccion string, parametros []s
 		"pid":         p.PID,
 		"instruccion": instruccion, //sirve tambien como motivo
 		"parametros":  parametros,
+		"pc":          p.PC,
 	}
 
 	jsonData, err := json.Marshal(payload)
@@ -40,21 +41,23 @@ func SyscallIO(p globals.PedidoDeInstruccion, instruccion string, parametros []s
 
 }
 
-func SyscallInitProc(pidLlamador int, instruccion string, parametros []string) {
-	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: INIT_PROC", pidLlamador))
+func SyscallInitProc(p globals.PedidoDeInstruccion, instruccion string, parametros []string) {
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: INIT_PROC", p.PID))
 
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
 	url := fmt.Sprintf("http://%s:%s/syscall", ip, port)
 
 	var payload struct {
-		PID  int `json:"pid"`
-		Instruccion string `json:"instruccion"`
-		Parametros []string `json:"parametros"`
+		PID         int      `json:"pid"`
+		Instruccion string   `json:"instruccion"`
+		Parametros  []string `json:"parametros"`
+		PC          int      `json:"pc"`
 	}
-	payload.PID =pidLlamador
+	payload.PID = p.PID
 	payload.Instruccion = instruccion
 	payload.Parametros = parametros
+	payload.PC = p.PC
 
 	jsonData, _ := json.Marshal(payload)
 
@@ -68,15 +71,16 @@ func SyscallInitProc(pidLlamador int, instruccion string, parametros []string) {
 }
 
 // le solicita a la memoria, junto al PID que lo solicitó, que haga un Dump del proceso
-func SyscallDumpMemory(pid int, instruccion string, parametros []string) {
+func SyscallDumpMemory(p globals.PedidoDeInstruccion, instruccion string, parametros []string) {
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
 	url := fmt.Sprintf("http://%s:%s/syscall", ip, port)
 
 	payload := map[string]interface{}{
-		"pid_llamador": pid,
-		"instruccion":  instruccion,
-		"tamanio":      parametros,
+		"pid":         p.PID,
+		"instruccion": instruccion,
+		"tamanio":     parametros,
+		"pc":          p.PC,
 	}
 
 	jsonData, _ := json.Marshal(payload)
@@ -89,15 +93,16 @@ func SyscallDumpMemory(pid int, instruccion string, parametros []string) {
 	defer resp.Body.Close()
 
 	// Si todo va bien, el proceso se desbloquea. Si no, va a EXIT (eso lo resuelve Kernel)
-	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", pid))
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", p.PID))
 }
 
-func SyscallExit(pid int, instruccion string, parametros []string) error {
+func SyscallExit(p globals.PedidoDeInstruccion, instruccion string, parametros []string) error {
 
 	payload := map[string]interface{}{
-		"pid_llamador": pid,
-		"instruccion":  instruccion,
-		"tamanio":      parametros,
+		"pid":         p.PID,
+		"instruccion": instruccion,
+		"tamanio":     parametros,
+		"pc":          p.PC,
 	}
 
 	jsonData, err := json.Marshal(payload)
@@ -111,10 +116,10 @@ func SyscallExit(pid int, instruccion string, parametros []string) error {
 	var respuesta struct {
 		Mensaje string `json:"mensaje"`
 	}
-	err = json.Unmarshal(resp, &respuesta)
+	_ = json.Unmarshal(resp, &respuesta)
 	if respuesta.Mensaje == "OK" {
 		slog.Info("Proceso terminado correctamente")
 	}
-	log.Printf("Syscall EXIT enviada al Kernel para el PID: %d", pid)
+	log.Printf("Syscall EXIT enviada al Kernel para el PID: %d", p.PID)
 	return nil
 }

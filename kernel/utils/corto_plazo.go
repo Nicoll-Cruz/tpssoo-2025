@@ -14,13 +14,12 @@ import (
 
 func EjecutarPlanificadorCortoPlazo() {
 	for {
-		globals.MutexColas.Lock()
+		slog.Debug("ITERACION DEL PLANIFICADOR DE CORTO PLAZO")
 
-		ready := globals.ProcesosReady.Procesos
-		exec := globals.ProcesosExec.Procesos
+		ready := ObtenerProcesosReady()
+		exec := ObtenerProcesosExec()
 
 		if len(ready) == 0 {
-			globals.MutexColas.Unlock()
 			time.Sleep(300 * time.Millisecond)
 			continue
 		}
@@ -33,11 +32,8 @@ func EjecutarPlanificadorCortoPlazo() {
 			// Intentar obtener una CPU disponible
 			cpu, hayDisponible := ObtenerCPUDisponible()
 			if hayDisponible {
-
 				cpu.ProcesoActual = proceso
-				//globals.MutexColas.Lock()
 				CambiarEstadoProceso(proceso, globals.Exec)
-				//globals.MutexColas.Unlock()
 
 				go EnviarACPU(proceso, cpu)
 				slog.Debug(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU %d",
@@ -61,12 +57,14 @@ func EjecutarPlanificadorCortoPlazo() {
 			}
 		}
 
-		globals.MutexColas.Unlock()
 		time.Sleep(300 * time.Millisecond)
 	}
 }
 
 func ObtenerCandidatosOrdenadosCortoPlazo(procesos []*globals.PCB) []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
 	var candidatos []*globals.PCB
 
 	switch globals.ServerConfig.Ready_ingress_algorithm {
@@ -87,6 +85,8 @@ func ObtenerCandidatosOrdenadosCortoPlazo(procesos []*globals.PCB) []*globals.PC
 }
 
 func ObtenerExecOrdenado(procesos []*globals.PCB) []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
 
 	candidatos := make([]*globals.PCB, len(procesos))
 	copy(candidatos, procesos)
@@ -97,9 +97,9 @@ func ObtenerExecOrdenado(procesos []*globals.PCB) []*globals.PCB {
 
 }
 
+// Función thread-safe CPU
 func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 
-	globals.MutexCPUs.Lock()
 	cpu := BuscarCPUPorProceso(actual)
 
 	// Interrumpir el proceso en ejecución y esperar respuesta
@@ -131,12 +131,10 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 	// Verificar que la CPU aceptó la interrupción
 	if respuesta.Status == "OK" {
 		// CPU aceptó la interrupción
+		globals.MutexCPUs.Lock()
 		cpu.ProcesoActual = elegido
-		//globals.MutexColas.Lock()
-		CambiarEstadoProceso(elegido, globals.Exec)
-		//globals.MutexColas.Unlock()
-
 		globals.MutexCPUs.Unlock()
+		CambiarEstadoProceso(elegido, globals.Exec)
 
 		// Enviar el nuevo proceso a la CPU
 		go EnviarACPU(elegido, cpu)
@@ -144,11 +142,12 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 			actual.PID, elegido.PID, cpu.ID))
 	} else {
 		slog.Warn("CPU rechazó la interrupción", "status", respuesta.Status)
-		globals.MutexCPUs.Unlock()
 	}
 }
 
+// Función thread-safe CPU - Cola
 func BuscarCPUPorProceso(proceso *globals.PCB) *globals.CPU {
+
 	for _, cpu := range globals.CPUs {
 		if cpu.ProcesoActual == proceso {
 			return cpu
@@ -175,12 +174,10 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 
 	switch data.Motivo {
 	case "IO":
-		globals.MutexColas.Lock()
 		if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
 			ActualizarEstimacionSJF(proceso, data.RafagaReal)
 		}
 		CambiarEstadoProceso(proceso, globals.Blocked)
-		globals.MutexColas.Unlock()
 
 	case "EXIT":
 		FinalizarProceso(proceso)
@@ -188,8 +185,8 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 	case "DESALOJO":
 		globals.MutexColas.Lock()
 		proceso.DuracionEstimada -= TiempoEjecutado(proceso)
-		CambiarEstadoProceso(proceso, globals.Ready)
 		globals.MutexColas.Unlock()
+		CambiarEstadoProceso(proceso, globals.Ready)
 	}
 }
 
@@ -206,6 +203,8 @@ func TiempoEjecutado(p *globals.PCB) float64 {
 }
 
 func TiempoRestante(p *globals.PCB) float64 {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
 	return math.Max(0, p.DuracionEstimada-TiempoEjecutado(p))
 }
 

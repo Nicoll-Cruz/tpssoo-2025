@@ -79,6 +79,7 @@ func RegistrarCPU(id int, ip string, puerto int) {
 	}
 }
 
+// Función thread-safe CPU
 func ObtenerCPUDisponible() (*globals.CPU, bool) {
 	globals.MutexCPUs.Lock()
 	defer globals.MutexCPUs.Unlock()
@@ -99,5 +100,7 @@ func LiberarCPU(cpuID int) {
 	if cpu, existe := globals.CPUs[cpuID]; existe {
 		cpu.Disponible = true
 		cpu.ProcesoActual = nil
+	} else {
+		slog.Warn(fmt.Sprintf("No se encontró la CPU con ID %d para liberar", cpuID))
 	}
 }

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 
 	//"fmt"
 	"general"
@@ -52,13 +51,8 @@ func main() {
 	}()
 
 	// enviar un mensaje al servidor con el valor de la config
-	var mensaje globals.Mensaje
-	mensaje.Mensaje = "soy Kernel"
-	jsonData, err := json.Marshal(mensaje)
-	if err != nil {
-		slog.Error("Error al serializar el mensaje de CPU", "error", err)
-	}
-	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, jsonData, "mensaje")
+
+	utils.EnviarHandshakeAMemoria()
 
 	// crear proceso inicial
 	// falta verificar si esta pausado

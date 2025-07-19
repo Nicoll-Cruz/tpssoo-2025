@@ -15,11 +15,16 @@ func ManejoSyscalls(w http.ResponseWriter, r *http.Request) {
 		PID         int      `json:"pid"`
 		Instruccion string   `json:"instruccion"`
 		Parametros  []string `json:"parametros"`
+		PC          int      `json:"pc"`
 	}
 
 	json.NewDecoder(r.Body).Decode(&req)
 
 	slog.Info(fmt.Sprintf("## (<%d>) - Solicitó syscall : <%s>", req.PID, req.Instruccion))
+
+	proceso := BuscarPCB(req.PID)
+
+	proceso.PC = req.PC
 
 	switch req.Instruccion {
 	case "INIT_PROC":
@@ -51,9 +56,6 @@ func InitProc(pid int, parametros []string) {
 		return
 	}
 
-	globals.MutexColas.Lock()
-	defer globals.MutexColas.Unlock()
-
 	CrearProceso(tamanio, nombreArchivo)
 
 	//slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PID))
@@ -71,6 +73,17 @@ func Exit(pid int) {
 	}
 
 	FinalizarProceso(proceso)
+
+	// Liberar la CPU
+	globals.MutexCPUs.Lock()
+	cpu := BuscarCPUPorProceso(proceso)
+	cpuID := cpu.ID
+	globals.MutexCPUs.Unlock()
+
+	LiberarCPU(cpuID)
+
+	slog.Debug("Memoria liberada por el proceso PID:", "pid", pid)
+
 }
 
 // MEMORIA //
@@ -81,16 +94,14 @@ func DumpMemory(pid int) {
 		return
 	}
 
-	globals.MutexColas.Lock()
 	CambiarEstadoProceso(proceso, globals.Blocked)
-	globals.MutexColas.Unlock()
 
 	go func() {
 		body := map[string]int{"PID": pid}
 		bodyBytes, err := json.Marshal(body)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Error serializando mensaje dump: %v", err))
-			Exit(pid)
+			FinalizarProceso(proceso)
 			return
 		}
 
@@ -102,58 +113,19 @@ func DumpMemory(pid int) {
 		)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Error al enviar dump a Memoria: %v", err))
-			Exit(pid)
+			FinalizarProceso(proceso)
 			return
 		}
 
 		slog.Debug(fmt.Sprintf("Respuesta dump memoria: %s", string(respBody)))
 
-		globals.MutexColas.Lock()
-		// Desbloqueo del proceso
 		CambiarEstadoProceso(proceso, globals.Ready)
-		globals.MutexColas.Unlock()
 
 		slog.Info(fmt.Sprintf("DUMP_MEMORY OK - PID %d desbloqueado", pid))
 	}()
 }
 
 // IO //
-
-/*func IO(pid int, parametros []string) {
-	nombreIO := parametros[0]
-	tiempo, _ := strconv.Atoi(parametros[1])
-
-	ioDispositivo, existe := globals.DispositivosIO[nombreIO]
-
-	globals.MutexIO.Lock()
-	defer globals.MutexIO.Unlock()
-
-	globals.MutexColas.Lock()
-	proceso := BuscarPCB(pid)
-	globals.MutexColas.Unlock()
-
-	if !existe {
-		slog.Warn(fmt.Sprintf("IO - Dispositivo '%s' inexistente → EXIT", nombreIO))
-		Exit(pid)
-		return
-	}
-
-	globals.MutexColas.Lock()
-	CambiarEstadoProceso(proceso, globals.Blocked)
-	globals.MutexColas.Unlock()
-
-	solicitud := &globals.SolicitudIO{Proceso: proceso, Tiempo: tiempo}
-	ioDispositivo.ColaEspera = append(ioDispositivo.ColaEspera, solicitud)
-
-	slog.Info(fmt.Sprintf("## (<%d>) - Bloqueado por IO: <%s>", pid, nombreIO))
-
-	if ioDispositivo.Ejecutando == nil && len(ioDispositivo.ColaEspera) > 0 {
-		siguiente := ioDispositivo.ColaEspera[0]
-		ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
-		ioDispositivo.Ejecutando = siguiente
-		go EnviarIO(ioDispositivo, siguiente)
-	}
-}*/
 
 func IO(pid int, parametros []string) {
 	nombreIO := parametros[0]
@@ -167,10 +139,14 @@ func IO(pid int, parametros []string) {
 		return
 	}
 
-	globals.MutexColas.Lock()
 	proceso := BuscarPCB(pid)
+
 	CambiarEstadoProceso(proceso, globals.Blocked)
-	globals.MutexColas.Unlock()
+
+	globals.MutexCPUs.Lock()
+	cpu := BuscarCPUPorProceso(proceso)
+	globals.MutexCPUs.Unlock()
+	LiberarCPU(cpu.ID)
 
 	// Crear solicitud IO
 	solicitud := &globals.SolicitudIO{Proceso: proceso, Tiempo: tiempo}

@@ -3,6 +3,7 @@ package utils
 import (
 	"encoding/json"
 	"fmt"
+	"general"
 	"kernel/globals"
 	"log/slog"
 	"net/http"
@@ -81,18 +82,34 @@ func IniciarConfiguracion(filePath string) *globals.ConfigKernel {
 	return config
 }
 
+func EnviarHandshakeAMemoria() {
+	var mensaje globals.Mensaje
+	mensaje.Mensaje = "soy Kernel"
+	jsonData, err := json.Marshal(mensaje)
+	if err != nil {
+		slog.Error("Error al serializar el mensaje de CPU", "error", err)
+	}
+	general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, jsonData, "mensaje")
+}
+
 ////////////////////////* CREACION PROCESO INICIAL *////////////////////////
 
 func CrearProcesoKernel(ArcPseudo string, tamanioProceso int) {
 	CrearProceso(tamanioProceso, ArcPseudo)
 
+	slog.Debug("Ejecutar Largo Plazo")
 	go EjecutarPlanificadorLargoPlazo()
+	slog.Debug("Ejecutar Corto Plazo")
 	go EjecutarPlanificadorCortoPlazo()
 	// go EjecutarPlanificadorMedianoPlazo()
 
 }
 
+// Funcion thread-safe
 func BuscarPCB(pid int) *globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
 	todasLasColas := []*globals.ColaProcesos{
 		&globals.ProcesosNew,
 		&globals.ProcesosReady,
@@ -115,7 +132,10 @@ func BuscarPCB(pid int) *globals.PCB {
 
 ////////////////////////* MANEJO DE PROCESOS *////////////////////////
 
+// Funcion thread-safe
 func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
+
+	globals.MutexColas.Lock()
 
 	QuitarDeCola(proceso.EstadoActual, proceso.PID)
 	ActualizarMetricasYCambiarEstado(proceso, nuevoEstado)
@@ -123,7 +143,12 @@ func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
 	// VALIDAR
 	if nuevoEstado == globals.Blocked {
-		go IniciarTimerSuspension(proceso)
+		globals.MutexColas.Unlock()
+		cantidad := proceso.MEyMT[globals.Blocked].CantVeces
+		go IniciarTimerSuspension(proceso, cantidad)
+		slog.Debug(fmt.Sprintf("## (%d) - Timer de suspensión iniciado", proceso.PID))
+	} else {
+		globals.MutexColas.Unlock()
 	}
 }
 
@@ -161,23 +186,23 @@ func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
 
 	case globals.Ready:
 		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)
-		slog.Debug(fmt.Sprintf("## (<%d>) Pasa del estado <%s> al estado: READY", proceso.PID, proceso.EstadoActual.String()))
+		//slog.Debug(fmt.Sprintf("## (<%d>) Pasa del estado <%s> al estado: READY", proceso.PID, proceso.EstadoActual.String()))
 
 	case globals.Exec:
 		globals.ProcesosExec.Procesos = append(globals.ProcesosExec.Procesos, proceso)
-		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a EXEC", proceso.PID))
+		//slog.Debug(fmt.Sprintf("Proceso PID %d pasó a EXEC", proceso.PID))
 
 	case globals.Blocked:
 		globals.ProcesosBlocked.Procesos = append(globals.ProcesosBlocked.Procesos, proceso)
-		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a BLOCKED", proceso.PID))
+		//slog.Debug(fmt.Sprintf("Proceso PID %d pasó a BLOCKED", proceso.PID))
 
 	case globals.SuspBlocked:
 		globals.ProcesosSuspBlocked.Procesos = append(globals.ProcesosSuspBlocked.Procesos, proceso)
-		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a SUSPBLOCKED", proceso.PID))
+		//slog.Debug(fmt.Sprintf("Proceso PID %d pasó a SUSPBLOCKED", proceso.PID))
 
 	case globals.SuspReady:
 		globals.ProcesosSuspReady.Procesos = append(globals.ProcesosSuspReady.Procesos, proceso)
-		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a SUSPREADY", proceso.PID))
+		//slog.Debug(fmt.Sprintf("Proceso PID %d pasó a SUSPREADY", proceso.PID))
 	case globals.Exit:
 		globals.ProcesosExit.Procesos = append(globals.ProcesosExit.Procesos, proceso)
 		slog.Debug(fmt.Sprintf("Proceso PID %d pasó a EXIT", proceso.PID))
@@ -234,4 +259,74 @@ func LogMetricasEstado(pcb *globals.PCB) {
 	mensaje = mensaje[:len(mensaje)-1]
 
 	slog.Info(mensaje)
+}
+
+// Funcion thread-safe
+func ObtenerProcesosNew() []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	copia := make([]*globals.PCB, len(globals.ProcesosNew.Procesos))
+	copy(copia, globals.ProcesosNew.Procesos)
+	return copia
+}
+
+// Funcion thread-safe
+func ObtenerProcesosReady() []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	copia := make([]*globals.PCB, len(globals.ProcesosReady.Procesos))
+	copy(copia, globals.ProcesosReady.Procesos)
+	return copia
+}
+
+// Funcion thread-safe
+func ObtenerProcesosExec() []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	copia := make([]*globals.PCB, len(globals.ProcesosExec.Procesos))
+	copy(copia, globals.ProcesosExec.Procesos)
+	return copia
+}
+
+// Funcion thread-safe
+func ObtenerProcesosBlocked() []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	copia := make([]*globals.PCB, len(globals.ProcesosBlocked.Procesos))
+	copy(copia, globals.ProcesosBlocked.Procesos)
+	return copia
+}
+
+// Funcion thread-safe
+func ObtenerProcesosSuspReady() []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	copia := make([]*globals.PCB, len(globals.ProcesosSuspReady.Procesos))
+	copy(copia, globals.ProcesosSuspReady.Procesos)
+	return copia
+}
+
+// Funcion thread-safe
+func ObtenerProcesosSuspBlocked() []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	copia := make([]*globals.PCB, len(globals.ProcesosSuspBlocked.Procesos))
+	copy(copia, globals.ProcesosSuspBlocked.Procesos)
+	return copia
+}
+
+// Funcion thread-safe
+func ObtenerProcesosExit() []*globals.PCB {
+	globals.MutexColas.Lock()
+	defer globals.MutexColas.Unlock()
+
+	copia := make([]*globals.PCB, len(globals.ProcesosExit.Procesos))
+	copy(copia, globals.ProcesosExit.Procesos)
+	return copia
 }

@@ -80,7 +80,7 @@ func Decode(instruccion string, p globals.PedidoDeInstruccion) (globals.Instrucc
 }
 
 // Execute
-func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificada) bool {
+func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodificada) bool {
 	slog.Info(fmt.Sprintf("## PID: %d - Ejecutando: %s - %v", p.PID, instr.Operacion, instr.Parametros))
 	switch instr.Operacion {
 	case "NOOP":
@@ -110,23 +110,23 @@ func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificad
 		return true
 
 	case "IO":
-		SyscallIO(p, instr.Operacion, instr.Parametros)
+		SyscallIO(*p, instr.Operacion, instr.Parametros)
 		return false
 
 	case "INIT_PROC":
 
-		SyscallInitProc(p.PID, instr.Operacion, instr.Parametros)
+		SyscallInitProc(*p, instr.Operacion, instr.Parametros)
 		return true
 
 	case "DUMP_MEMORY":
-		SyscallDumpMemory(p.PID, instr.Operacion, instr.Parametros)
+		SyscallDumpMemory(*p, instr.Operacion, instr.Parametros)
 		return false
 
 	case "EXIT":
 		slog.Info("## Finaliza el proceso", "PID", p.PID)
 		LimpiarTLB(p.PID)
-		LimpiarCache(p.PID )
-		SyscallExit(p.PID, instr.Operacion, instr.Parametros)
+		LimpiarCache(p.PID)
+		SyscallExit(*p, instr.Operacion, instr.Parametros)
 		return false
 
 	default:
@@ -151,7 +151,8 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 		}
 
 		// EXECUTE
-		continuar := Execute(proceso, decoded)
+		proceso.PC++
+		continuar := Execute(&proceso, decoded)
 		if !continuar {
 			break
 		}
@@ -163,6 +164,6 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 		}
 
 		//PC++
-		proceso.PC++
+		//proceso.PC++
 	}
 }

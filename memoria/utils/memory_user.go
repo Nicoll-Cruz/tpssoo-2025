@@ -2,36 +2,38 @@ package utils
 
 import (
 	"fmt"
+	"log/slog"
+	"math"
 	"memoria/globals"
 	"time"
-    "math"
-	"log/slog"
 )
-//FALSE = LIBRE
-//TRUE = OCUPADO
-//Inicializa los marcos [false,false,false,3,4,5,....,n]
-func InicializarFrame(){
-    cantidadMarcos:= globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size
-    
-    for i := 0; i < cantidadMarcos; i++ {
+
+// FALSE = LIBRE
+// TRUE = OCUPADO
+// Inicializa los marcos [false,false,false,3,4,5,....,n]
+func InicializarFrame() {
+	cantidadMarcos := globals.ServerConfig.Memory_size / globals.ServerConfig.Page_size
+
+	for i := 0; i < cantidadMarcos; i++ {
 		globals.MarcosLibres = append(globals.MarcosLibres, false)
 	}
 
 }
 
-func CalcularCantFrame(tamanio int) (int){
+func CalcularCantFrame(tamanio int) int {
 
 	if tamanio == 0 {
-		slog.Debug("Proceso con tamanio 0 — no requiere marcos")
+		slog.Debug("Proceso con tamanio 0, calcularCantFrame")
 		return 1
 	}
-    cantidadFrameNecesarias := int(math.Ceil(float64(tamanio) / float64(globals.ServerConfig.Page_size)))
+	cantidadFrameNecesarias := int(math.Ceil(float64(tamanio) / float64(globals.ServerConfig.Page_size)))
 
-    return cantidadFrameNecesarias
+	return cantidadFrameNecesarias
 }
 
 // asigna y verifica los marcos para el proceso
 func AsignarFrame(cantPaginas int) ([]int, error) {
+
 	globals.MutexMarcos.Lock()
 	defer globals.MutexMarcos.Unlock()
 
@@ -44,6 +46,7 @@ func AsignarFrame(cantPaginas int) ([]int, error) {
 			marcos = append(marcos, i)
 			contador++
 			if contador == cantPaginas {
+				//slog.Debug("se le signa el marco:", "MARCO", marcos[0], "marco2", marcos[1])
 				return marcos, nil // listo, tenemos lo necesario
 			}
 		}
@@ -69,13 +72,13 @@ func LiberarFramesBitmap(tabla []*globals.EntradaPagina) {
 	}
 }
 
-func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) (globals.TablaPaginas){
+func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPaginas {
 	tabla := make(globals.TablaPaginas, entradasPorNivel)
 
 	if cantNiveles > 1 {
 		for i := 0; i < entradasPorNivel; i++ {
 			tabla[i] = &globals.EntradaPagina{
-				Subtabla: CrearTablaJerarquica(cantNiveles -1, entradasPorNivel),
+				Subtabla: CrearTablaJerarquica(cantNiveles-1, entradasPorNivel),
 			}
 		}
 	} else {
@@ -132,26 +135,26 @@ func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error)
 }
 
 func EspacioDisponible(tamanio int) bool {
-    frameNecesarias := CalcularCantFrame(tamanio)
-    if frameNecesarias == 0 {
-		slog.Debug("Proceso con tamanio 0 — no requiere marcos")
+	frameNecesarias := CalcularCantFrame(tamanio)
+	if frameNecesarias == 0 {
+		slog.Debug("Proceso con tamanio 0, EspacioDisponible")
 		return true
 	}
 
-    libres := 0
+	libres := 0
 
 	globals.MutexMarcos.Lock()
 	defer globals.MutexMarcos.Unlock()
 
-    for _, ocupado := range globals.MarcosLibres {
-        if !ocupado { // si esta libre
-            libres++
-            if libres >= frameNecesarias {
+	for _, ocupado := range globals.MarcosLibres {
+		if !ocupado { // si esta libre
+			libres++
+			if libres >= frameNecesarias {
 				slog.Debug("hay espacio")
-                return true // alcanza con los disponibles
-            }
-        }
-    }
+				return true // alcanza con los disponibles
+			}
+		}
+	}
 	slog.Debug("no hay marcos libres para asignar al proceso")
-    return false // no hay suficientes
+	return false // no hay suficientes
 }

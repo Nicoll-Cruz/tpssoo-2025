@@ -41,39 +41,39 @@ func ConfigMemoria(w http.ResponseWriter, r *http.Request) {
 
 // funcion donde kernel envia json y verifica si hay espacio libre o no
 func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
-    var proceso globals.EspacioMemoriaProceso
+	var proceso globals.EspacioMemoriaProceso
 
-    // Decodificar el JSON recibido
-    err := json.NewDecoder(solicitud.Body).Decode(&proceso)
-    if err != nil {
-        slog.Error("Error al decodificar solicitud de memoria:", "error", err.Error())
-        http.Error(peticion, "Solicitud Invalida", http.StatusBadRequest)
-        return
-    }
-	slog.Debug("Parametros que nos llega de KERNEL","PID: ", proceso.PID,"TAMANIO:", proceso.TAMANIO, "NombreArchivo", proceso.NOMBREARCHIVO)
-    // VERIFICA SI HAY ESPACIO SUFICIENTE
-    if EspacioDisponible(proceso.TAMANIO) {
-        // Intentar crear el proceso
-        if err := IniciarProceso(proceso); err != nil {
-            slog.Error("Error al crear estructura del proceso", "error", err.Error())
-            http.Error(peticion, "Error interno al asignar memoria", http.StatusInternalServerError)
-            return
-        }
+	// Decodificar el JSON recibido
+	err := json.NewDecoder(solicitud.Body).Decode(&proceso)
+	if err != nil {
+		slog.Error("Error al decodificar solicitud de memoria:", "error", err.Error())
+		http.Error(peticion, "Solicitud Invalida", http.StatusBadRequest)
+		return
+	}
+	slog.Debug("Parametros que nos llega de KERNEL", "PID: ", proceso.PID, "TAMANIO:", proceso.TAMANIO, "NombreArchivo", proceso.NOMBREARCHIVO)
+	// VERIFICA SI HAY ESPACIO SUFICIENTE
+	if EspacioDisponible(proceso.TAMANIO) {
+		// Intentar crear el proceso
+		if err := IniciarProceso(proceso); err != nil {
+			slog.Error("Error al crear estructura del proceso", "error", err.Error())
+			http.Error(peticion, "Error interno al asignar memoria", http.StatusInternalServerError)
+			return
+		}
 
-        // Respuesta exitosa
-        respuesta := globals.Respuesta{Status: "OK"}
-        peticion.Header().Set("Content-Type", "application/json")
-        json.NewEncoder(peticion).Encode(respuesta)
+		// Respuesta exitosa
+		respuesta := globals.Respuesta{Status: "OK"}
+		peticion.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(peticion).Encode(respuesta)
 
-        slog.Info(fmt.Sprintf("Creacion de Proceso: ## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
-    } else {
-        // No hay espacio
-        respuesta := globals.Respuesta{Status: "ERROR"}
-        peticion.Header().Set("Content-Type", "application/json")
-        json.NewEncoder(peticion).Encode(respuesta)
+		slog.Info(fmt.Sprintf("Creacion de Proceso: ## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
+	} else {
+		// No hay espacio
+		respuesta := globals.Respuesta{Status: "ERROR"}
+		peticion.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(peticion).Encode(respuesta)
 
-        slog.Debug(fmt.Sprintf("No se pudo Asignar Memoria al proceso PID: %d", proceso.PID))
-    }
+		slog.Debug(fmt.Sprintf("No se pudo Asignar Memoria al proceso PID: %d", proceso.PID))
+	}
 }
 
 // Devuelve como respuesta un string
@@ -237,7 +237,7 @@ func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{"Status": "OK"})
@@ -283,8 +283,13 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Responder OK
+	respuesta := struct {
+		Status string `json:"status"`
+	}{Status: "OK"}
+
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
+	json.NewEncoder(w).Encode(respuesta)
 }
 
 func MemoryDump(w http.ResponseWriter, r *http.Request) {
@@ -307,7 +312,6 @@ func MemoryDump(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("OK"))
 }
-
 
 func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)

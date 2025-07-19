@@ -5,16 +5,17 @@ import (
 	"general"
 	"kernel/globals"
 	"log/slog"
+	"strings"
 )
 
 func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
-
 	pcb := BuscarPCB(proceso.PID)
 	if pcb == nil {
 		slog.Warn("ValidarEspacioMemoria - Proceso no encontrado", "pid", proceso.PID)
 		return false
 	}
 
+	// Determinar el endpoint
 	var endpoint string
 	switch pcb.EstadoActual {
 	case globals.SuspReady:
@@ -26,7 +27,61 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 		return false
 	}
 
-	mensaje, err := json.Marshal(proceso) // codifica para mandar el espacio a memoria
+	// Serializar el proceso a JSON
+	mensaje, err := json.Marshal(proceso)
+	if err != nil {
+		slog.Error("Error codificando mensaje para memoria", "error", err)
+		return false
+	}
+
+	// Enviar mensaje a memoria
+	respMemoriaJson, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, mensaje, endpoint)
+	if err != nil {
+		slog.Warn("No hay espacio suficiente en memoria (error de conexión)", "pid", proceso.PID)
+		return false
+	}
+
+	// Decodificar respuesta JSON
+	var respuesta struct {
+		Status string `json:"status"`
+	}
+
+	if err := json.Unmarshal(respMemoriaJson, &respuesta); err != nil {
+		slog.Error("Fallo al decodificar respuesta de memoria", "pid", proceso.PID, "error", err)
+		return false
+	}
+
+	// Evaluar respuesta
+	if strings.ToUpper(respuesta.Status) == "OK" {
+		slog.Debug("Memoria disponible confirmada para PID", "pid", proceso.PID)
+		return true
+	}
+
+	slog.Warn("No hay memoria suficiente para PID", "pid", proceso.PID)
+	return false
+}
+
+/*
+func ValidarEspacioMemoria(procesoMemoria globals.ProcesoMemoria) bool {
+
+	pcb := BuscarPCB(procesoMemoria.PID)
+	if pcb == nil {
+		slog.Warn("ValidarEspacioMemoria - Proceso no encontrado", "pid", procesoMemoria.PID)
+		return false
+	}
+
+	var endpoint string
+	switch pcb.EstadoActual {
+	case globals.SuspReady:
+		endpoint = "desuspenderProceso"
+	case globals.New:
+		endpoint = "verificarMemoria"
+	default:
+		slog.Warn("ValidarEspacioMemoria - Estado no válido para validación", "pid", procesoMemoria.PID, "estado", pcb.EstadoActual.String())
+		return false
+	}
+
+	mensaje, err := json.Marshal(procesoMemoria) // codifica para mandar el espacio a memoria
 	if err != nil {
 		slog.Error("Error codificando mensaje.")
 		return false
@@ -34,30 +89,25 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 
 	respMemoriaJson, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, mensaje, endpoint)
 
-	if err != nil {
-		slog.Debug("No hay espacio suficiente en memoria para almacenar al proceso PID:", "pid", proceso.PID)
-		return false
-	}
-
 	var respuesta struct {
 		Status string `json:"status"`
 	}
 
 	err = json.Unmarshal(respMemoriaJson, &respuesta)
 	if err != nil {
-		slog.Error("Fallo al decodificar la respuesta de memoria para crear el proceso con PID:", "pid", proceso.PID)
+		slog.Error("Fallo al decodificar la respuesta de memoria para crear el proceso con PID:", "pid", procesoMemoria.PID)
 		return false
 	}
 
-	if respuesta.Status == "OK" {
-		slog.Debug("Memoria disponible confirmada para el proceso PID:", "pid", proceso.PID)
-		return true
+	disponible := respuesta.Status == "OK"
+	if disponible {
+		slog.Debug("Memoria disponible confirmada para el proceso PID:", "pid", procesoMemoria.PID)
 	} else {
-		slog.Warn("No hay memoria suficiente para el proceso PID:", "pid", proceso.PID)
-		return false
+		slog.Debug("Memoria NO disponible para el proceso PID:", "pid", procesoMemoria.PID)
 	}
 
-}
+	return disponible
+}*/
 
 // Syscall exit
 func LiberarMemoria(p globals.ProcesoMemoria) bool {
