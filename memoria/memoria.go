@@ -31,7 +31,7 @@ func main() {
 	//cpu
 	mux.HandleFunc("/configMemoria", utils.ConfigMemoria)
 	mux.HandleFunc("/obtenerInstruccion", utils.ObtenerInstruccion) //sirve para devolver la instruccion pedida por cpu
-	mux.HandleFunc("/leer", utils.LeerEspacioUsuario)               //lee
+	mux.HandleFunc("/leer", utils.LeerEspacioUsuario)               
 	mux.HandleFunc("/escribir", utils.EscribirEspacioUsuario)
 	mux.HandleFunc("/obtenerMarco", utils.ObtenerMarco)
 
