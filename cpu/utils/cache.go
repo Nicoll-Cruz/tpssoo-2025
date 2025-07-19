@@ -259,6 +259,5 @@ func EscribirPaginaEnMemoria(pid int, dirFisica int, contenido []byte) {
 	}
 	defer resp.Body.Close()
 
-	slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", pid, numeroPagina, frame))
-
+	slog.Info(fmt.Sprintf("Página actualizada en Memoria - PID: %d - DireccionFisica: %d", pid, dirFisica))
 }
