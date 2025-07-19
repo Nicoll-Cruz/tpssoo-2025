@@ -21,11 +21,12 @@ func InicializarFrame() {
 }
 
 func CalcularCantFrame(tamanio int) int {
-
+	//Si el tamanio es 0 no se calculan los marcos
 	if tamanio == 0 {
-		slog.Debug("Proceso con tamanio 0, calcularCantFrame")
-		return 1
+		slog.Debug("Proceso con tamanio 0, no necesita marcos")
+		return 0
 	}
+
 	cantidadFrameNecesarias := int(math.Ceil(float64(tamanio) / float64(globals.ServerConfig.Page_size)))
 
 	return cantidadFrameNecesarias

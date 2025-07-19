@@ -80,17 +80,37 @@ func CargarPseudocodigo(pid int, nombreArchivo string) ([]string, error) {
 
 // Iniciar proceso
 func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
-	//Leer el pseudocódigo desde el archivo
+	// Leer el pseudocódigo desde el archivo
 	instrucciones, err := CargarPseudocodigo(proceso.PID, proceso.NOMBREARCHIVO)
 	if err != nil {
 		slog.Error(fmt.Sprintf("error al cargar pseudocodigo para PID %d: %v", proceso.PID, err))
 		return err
 	}
 
-	//Calcular la cantidad de páginas que necesita el proceso
+	// Calcular la cantidad de páginas que necesita el proceso
 	cantPaginas := CalcularCantFrame(proceso.TAMANIO)
 
-	//Verificar si hay marcos suficientes disponibles y asiganarlos
+	// Si el proceso tiene tamaño 0 no le asignamos marcos ni tabla jerárquica
+	if cantPaginas == 0 {
+		newProceso := &globals.Proceso{
+			PID:             proceso.PID,
+			TablaPaginas:    nil,                        // no necesita tabla
+			Instrucciones:   instrucciones,
+			Metricas:        &globals.MetricasProceso{}, // inicializar métricas
+			MarcosAsignados: nil,                        // no tiene marcos
+			Estado:          "activo",
+			PaginasEnSwap:   nil,                        // no usa swap
+			TAMANIO:         0,
+		}
+
+		RegistrarProceso(newProceso)
+
+		slog.Info(fmt.Sprintf("## PID: %d - Proceso tamaño 0 creado (sin memoria asignada)", proceso.PID))
+		return nil
+	}
+
+	// Para los demas procesos 
+	// Verificar si hay marcos suficientes disponibles y asignarlos
 	marcosAsignados, err := AsignarFrame(cantPaginas)
 	if err != nil {
 		return fmt.Errorf("error al asignar marcos para PID %d: %v", proceso.PID, err)
@@ -106,19 +126,20 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 		Instrucciones:   instrucciones,
 		Metricas:        &globals.MetricasProceso{},
 		MarcosAsignados: marcosAsignados,
-		Estado:          "activo", //proceso suspendido o des-suspendido
-		PaginasEnSwap:   nil,      //usarlo para buscarlo en la swap
+		Estado:          "activo", // proceso suspendido o des-suspendido
+		PaginasEnSwap:   nil,      // usarlo para buscarlo en la swap
 		TAMANIO:         proceso.TAMANIO,
 	}
 
-	//Registrar el proceso en la memoria del sistema
+	// Registrar el proceso en la memoria del sistema
 	RegistrarProceso(newProceso)
 
-	//Log de creacion de proceso
-	slog.Info(fmt.Sprintf("## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
+	// Log de creación de proceso
+	slog.Info(fmt.Sprintf("## PID: %d - Proceso Creado - Tamaño: %d", proceso.PID, proceso.TAMANIO))
 
 	return nil
 }
+
 
 func EliminarProceso(pid int) error {
 	globals.MutexProcesos.Lock()

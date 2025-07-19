@@ -12,7 +12,6 @@ import (
 )
 
 // Inicialización
-
 func InicializarCache(entries int, algoritmo string) {
 	globals.EntradasCache = entries
 	globals.CacheReplacement = algoritmo
