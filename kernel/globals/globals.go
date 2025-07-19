@@ -23,6 +23,7 @@ var ServerConfig *ConfigKernel
 
 var MutexColas sync.Mutex
 var MutexCPUs sync.Mutex
+var MutexIO sync.Mutex
 
 ////////////////////////* GENERADOR DE PIDs *////////////////////////
 

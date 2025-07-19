@@ -49,6 +49,7 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error serializando mensaje a IO: %v", err))
 		Exit(solicitud.Proceso.PID)
+		ioDispositivo.Ejecutando = nil
 		return
 	}
 
@@ -62,6 +63,7 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
 		Exit(solicitud.Proceso.PID)
+		ioDispositivo.Ejecutando = nil
 		return
 	}
 
@@ -76,6 +78,9 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 	json.NewDecoder(r.Body).Decode(&data)
 
 	ioDispositivo := globals.DispositivosIO[data.Nombre]
+
+	globals.MutexIO.Lock()
+	defer globals.MutexIO.Unlock()
 
 	if data.Motivo == "FIN_IO" { // creo que mejor un switch, no cambia nada
 		// Desbloquear proceso ejecutando
@@ -99,7 +104,9 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		if len(ioDispositivo.ColaEspera) > 0 {
 			siguiente := ioDispositivo.ColaEspera[0]
 			ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
+			ioDispositivo.Ejecutando = siguiente
 			go EnviarIO(ioDispositivo, siguiente)
+
 		}
 		ioDispositivo.Ejecutando = nil
 
