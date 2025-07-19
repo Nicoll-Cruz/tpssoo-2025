@@ -119,7 +119,7 @@ func DumpMemory(pid int) {
 
 // IO //
 
-func IO(pid int, parametros []string) {
+/*func IO(pid int, parametros []string) {
 	nombreIO := parametros[0]
 	tiempo, _ := strconv.Atoi(parametros[1])
 
@@ -153,4 +153,45 @@ func IO(pid int, parametros []string) {
 		ioDispositivo.Ejecutando = siguiente
 		go EnviarIO(ioDispositivo, siguiente)
 	}
+}*/
+
+func IO(pid int, parametros []string) {
+	nombreIO := parametros[0]
+	tiempo, _ := strconv.Atoi(parametros[1])
+
+	// Buscar la lista de instancias
+	instancias, existe := globals.DispositivosIO[nombreIO]
+	if !existe || len(instancias) == 0 {
+		slog.Warn(fmt.Sprintf("IO - Dispositivo '%s' inexistente → EXIT", nombreIO))
+		Exit(pid)
+		return
+	}
+
+	globals.MutexColas.Lock()
+	proceso := BuscarPCB(pid)
+	CambiarEstadoProceso(proceso, globals.Blocked)
+	globals.MutexColas.Unlock()
+
+	// Crear solicitud IO
+	solicitud := &globals.SolicitudIO{Proceso: proceso, Tiempo: tiempo}
+
+	globals.MutexIO.Lock()
+	defer globals.MutexIO.Unlock()
+
+	// Buscar una instancia disponible
+	for _, ioDispositivo := range instancias {
+		if ioDispositivo.Disponible && ioDispositivo.Ejecutando == nil {
+			// Asignar la solicitud directamente
+			ioDispositivo.Ejecutando = solicitud
+			ioDispositivo.Disponible = false
+			go EnviarIO(ioDispositivo, solicitud)
+
+			slog.Info(fmt.Sprintf("## (%d) - IO asignado directamente a '%s'", pid, nombreIO))
+			return
+		}
+	}
+
+	// No hay instancia libre, encolar
+	instancias[0].ColaEspera = append(instancias[0].ColaEspera, solicitud)
+	slog.Info(fmt.Sprintf("## (%d) - Bloqueado por IO: <%s> (en cola)", pid, nombreIO))
 }
