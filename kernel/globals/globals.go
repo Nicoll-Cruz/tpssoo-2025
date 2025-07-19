@@ -74,16 +74,15 @@ const (
 )
 
 type DispositivoIO struct {
-	Nombre string // Ej. "DISCO"
-	//URL        string         // IP + puerto del módulo IO
+	Nombre     string // Ej. "DISCO"
 	IP         string
 	PUERTO     int
-	Libres     int            // Cantidad de instancias disponibles
+	Disponible bool
 	Ejecutando *SolicitudIO   // PID actual bloqueando la IO
 	ColaEspera []*SolicitudIO // Procesos esperando esta IO
 }
 
-var DispositivosIO map[string]*DispositivoIO = make(map[string]*DispositivoIO)
+var DispositivosIO map[string][]*DispositivoIO = make(map[string][]*DispositivoIO)
 
 type SolicitudIO struct {
 	Proceso *PCB
