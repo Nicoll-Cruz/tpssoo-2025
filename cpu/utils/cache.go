@@ -18,7 +18,7 @@ func InicializarCache(entries int, algoritmo string) {
 	globals.CacheReplacement = algoritmo
 	globals.Cache = []*globals.EntradaCache{}
 	globals.ClockPointer = 0
-	slog.Info(fmt.Sprintf("Cache inicializada - Entradas: %d - Algoritmo: %s", entries, algoritmo))
+	slog.Debug(fmt.Sprintf("Cache inicializada - Entradas: %d - Algoritmo: %s", entries, algoritmo))
 }
 
 // Leer una página desde la caché (si está). Si no traerla desde Memoria.
@@ -28,7 +28,7 @@ func LeerPagina(pid int, pagina int, dirFisica int, tam int) []byte {
 
 	if globals.EntradasCache == 0 {
 		// Cache deshabilitada
-		slog.Info(fmt.Sprintf("PID: %d - Cache deshabilitada - Leyendo directo Memoria", pid))
+		slog.Debug(fmt.Sprintf("PID: %d - Cache deshabilitada - Leyendo directo Memoria", pid))
 		return LeerPaginaDesdeMemoria(pid, dirFisica, tam)
 	}
 
@@ -152,7 +152,7 @@ func reemplazoClock(pid int, pagina int, contenido []byte, modificado bool, marc
 				Usado:      true,
 				Marco:      marco,
 			}
-			slog.Info(fmt.Sprintf("PID: %d - Cache Replace - Página: %d", pid, pagina))
+			slog.Debug(fmt.Sprintf("PID: %d - Cache Replace - Página: %d", pid, pagina))
 			globals.ClockPointer = (globals.ClockPointer + 1) % globals.EntradasCache
 			return
 		}
@@ -200,7 +200,7 @@ func reemplazarEntrada(vieja *globals.EntradaCache, pid int, pagina int, conteni
 		Usado:      true,
 		Marco:      marco,
 	}
-	slog.Info(fmt.Sprintf("PID: %d - Cache Replace - Página: %d", pid, pagina))
+	slog.Debug(fmt.Sprintf("PID: %d - Cache Replace - Página: %d", pid, pagina))
 	globals.ClockPointer = (globals.ClockPointer + 1) % globals.EntradasCache
 }
 
@@ -259,5 +259,6 @@ func EscribirPaginaEnMemoria(pid int, dirFisica int, contenido []byte) {
 	}
 	defer resp.Body.Close()
 
-	slog.Info(fmt.Sprintf("Página actualizada en Memoria - PID: %d - DireccionFisica: %d", pid, dirFisica))
+	slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", pid, numeroPagina, frame))
+
 }

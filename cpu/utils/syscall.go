@@ -49,12 +49,12 @@ func SyscallInitProc(pidLlamador int, instruccion string, parametros []string) {
 
 	var payload struct {
 		PID  int `json:"pid"`
-		INSTRUCCION string `json:"instruccion"`
-		PARAMETROS []string `json:"tamanio"`
+		Instruccion string `json:"instruccion"`
+		Parametros []string `json:"parametros"`
 	}
 	payload.PID =pidLlamador
-	payload.INSTRUCCION = instruccion
-	payload.PARAMETROS = parametros
+	payload.Instruccion = instruccion
+	payload.Parametros = parametros
 
 	jsonData, _ := json.Marshal(payload)
 

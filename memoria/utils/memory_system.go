@@ -162,6 +162,6 @@ func EliminarProceso(pid int) error {
 	//Eliminar del mapa global
 	delete(globals.Procesos, pid)
 
-	slog.Info(fmt.Sprintf("Proceso %d eliminado. Marcos y SWAP liberados", pid))
+	slog.Debug(fmt.Sprintf("Proceso %d eliminado. Marcos y SWAP liberados", pid))
 	return nil
 }

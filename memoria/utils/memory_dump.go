@@ -44,7 +44,7 @@ func crearArchivoMemoryDump(pid int) error {
 		}
 	}
 
-	slog.Info(fmt.Sprintf("Dump exitoso para PID %d en %s", pid, filename))
+	slog.Debug(fmt.Sprintf("Dump exitoso para PID %d en %s", pid, filename))
 	return nil
 }
 

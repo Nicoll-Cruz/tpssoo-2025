@@ -39,7 +39,7 @@ func InicializarSwap() error {
 	// Inicializamos el bitmap - todo libre por default (false)
 	globals.BitmapSwap = make([]bool, cantPaginas) // si el archivo esta vacio, arranca en 0 paginas
 
-	slog.Info(fmt.Sprintf("Swap inicializado - Paginas: %d ", cantPaginas))
+	slog.Debug(fmt.Sprintf("Swap inicializado - Paginas: %d ", cantPaginas))
 	return nil
 }
 
@@ -195,7 +195,7 @@ func Suspender(pid int) error {
 	proceso.MarcosAsignados = nil
 	proceso.Estado = "SUSPENDIDO"
 
-	slog.Info(fmt.Sprintf("PID %d - Suspendido con %d páginas en swap", pid, len(proceso.PaginasEnSwap)))
+	slog.Debug(fmt.Sprintf("PID %d - Suspendido con %d páginas en swap", pid, len(proceso.PaginasEnSwap)))
 	return nil
 }
 
@@ -287,6 +287,6 @@ func DesSuspender(pid int) error {
 	proceso.Estado = "DESUSPENDIDO"
 	proceso.Metricas.CantidadSubidadMP += cantPaginas
 
-	slog.Info(fmt.Sprintf("PID %d des-suspendido - %d páginas restauradas", pid, cantPaginas))
+	slog.Debug(fmt.Sprintf("PID %d des-suspendido - %d páginas restauradas", pid, cantPaginas))
 	return nil
 }

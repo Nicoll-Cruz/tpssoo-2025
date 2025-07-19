@@ -21,7 +21,7 @@ func ConfigMemoria(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info(fmt.Sprintf("Handshake recibido desde CPU: %s", mensaje))
+	slog.Debug(fmt.Sprintf("Handshake recibido desde CPU: %s", mensaje))
 
 	var respuesta struct {
 		TAM_PAGINA          int `json:"tam_pagina"`
@@ -36,7 +36,7 @@ func ConfigMemoria(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(respuesta)
 
-	slog.Info("CPU conectada - 	Respondiendo parametros de memoria")
+	slog.Debug("CPU conectada - 	Respondiendo parametros de memoria")
 }
 
 // funcion donde kernel envia json y verifica si hay espacio libre o no
@@ -200,10 +200,10 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		entradaFinal.Presente = true
 		entradaFinal.Modificado = false
 
-		slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Pagina asignada - Marco: %d", req.PID, marco))
+		slog.Debug(fmt.Sprintf("PID: %d - Obtener Marco - Pagina asignada - Marco: %d", req.PID, marco))
 
 	} else {
-		slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Pagina ya presente - Marco: %d", req.PID, entradaFinal.Marco))
+		slog.Debug(fmt.Sprintf("PID: %d - Obtener Marco - Pagina ya presente - Marco: %d", req.PID, entradaFinal.Marco))
 	}
 
 	respuesta := globals.RespuestaMarco{
