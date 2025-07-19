@@ -53,14 +53,14 @@ func LeerPagina(pid int, pagina int, dirFisica int, tam int) []byte {
 }
 
 // Escribir en una página (modificando el contenido en caché)
-func EscribirPagina(pid int, pagina int, contenido []byte) {
+func EscribirPagina(pid int, pagina int, contenido []byte, marco int) {
 	globals.CacheMutex.Lock()
 	defer globals.CacheMutex.Unlock()
 
 	if globals.EntradasCache == 0 {
 		// Cache deshabilitada - escribir directo en Memoria
 		slog.Info(fmt.Sprintf("PID: %d - Cache deshabilitada - Escribiendo directo Memoria", pid))
-		EscribirPaginaEnMemoria(pid, pagina, contenido)
+		EscribirPaginaEnMemoria(pid, pagina, contenido, marco)
 		time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 
 		return
@@ -78,7 +78,7 @@ func EscribirPagina(pid int, pagina int, contenido []byte) {
 	}
 
 	slog.Info(fmt.Sprintf("PID: %d - Cache Miss - Pagina: %d", pid, pagina))
-	marco := pagina
+	marco = pagina
 	AgregarACache(pid, pagina, contenido, true, marco)
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 
@@ -94,7 +94,7 @@ func LimpiarCache(pid int) {
 		entrada := globals.Cache[i]
 		if entrada.PID == pid {
 			if entrada.Modificado {
-				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido)
+				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido, entrada.Marco)
 				slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
 			}
 			globals.Cache = append(globals.Cache[:i], globals.Cache[i+1:]...)
@@ -140,7 +140,7 @@ func reemplazoClock(pid int, pagina int, contenido []byte, modificado bool, marc
 
 		if !entrada.Usado {
 			if entrada.Modificado {
-				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido)
+				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido, marco)
 				slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
 			}
 
@@ -177,7 +177,7 @@ func reemplazoClockM(pid int, pagina int, contenido []byte, modificado bool, mar
 
 			// Clase 2: U=0, M=1 → en segunda vuelta
 			if !entrada.Usado && entrada.Modificado && vueltas == 1 {
-				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido)
+				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido, marco)
 				slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
 				reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco)
 				return
@@ -239,7 +239,7 @@ func LeerPaginaDesdeMemoria(pid int, dirFisica int, tam int) []byte {
 
 }
 
-func EscribirPaginaEnMemoria(pid int, dirFisica int, contenido []byte) {
+func EscribirPaginaEnMemoria(pid int, dirFisica int, contenido []byte, marco int) {
 	ip := globals.ClientConfig.Ip_memory
 	port := strconv.Itoa(globals.ClientConfig.Port_memory)
 	url := fmt.Sprintf("http://%s:%s/escribir", ip, port)
@@ -259,5 +259,7 @@ func EscribirPaginaEnMemoria(pid int, dirFisica int, contenido []byte) {
 	}
 	defer resp.Body.Close()
 
-	slog.Info(fmt.Sprintf("Página actualizada en Memoria - PID: %d - DireccionFisica: %d", pid, dirFisica))
+	numeroPagina := dirFisica / globals.TAM_PAGINA
+	slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", pid, numeroPagina, marco))
+
 }

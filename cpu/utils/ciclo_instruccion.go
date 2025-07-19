@@ -125,7 +125,7 @@ func Execute(p globals.PedidoDeInstruccion, instr globals.InstruccionDecodificad
 	case "EXIT":
 		slog.Info("## Finaliza el proceso", "PID", p.PID)
 		LimpiarTLB(p.PID)
-		LimpiarCache(p.PID)
+		LimpiarCache(p.PID )
 		SyscallExit(p.PID, instr.Operacion, instr.Parametros)
 		return false
 

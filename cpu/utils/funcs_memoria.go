@@ -92,6 +92,9 @@ func EscribirEnMemoria(pid int, dirFisica int, valor int) {
 	pageSize := globals.TAM_PAGINA
 	numPagina := dirFisica / pageSize
 	desplazamiento := dirFisica % pageSize
+	marco := numPagina
+
+
 
 	// Paso 3: obtener página desde caché (o traerla desde memoria si no está)
 	pagina := LeerPagina(pid, numPagina, dirFisica, valor)
@@ -104,7 +107,7 @@ func EscribirEnMemoria(pid int, dirFisica int, valor int) {
 	pagina[desplazamiento] = byte(valor)
 
 	// Paso 5: guardar página modificada en caché
-	EscribirPagina(pid, numPagina, pagina)
+	EscribirPagina(pid, numPagina, pagina, marco)
 
 	// Paso 6: loguear
 	slog.Info(fmt.Sprintf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", pid, dirFisica, valor))
