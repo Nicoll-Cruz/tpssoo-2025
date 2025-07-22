@@ -34,7 +34,7 @@ func EnviarACPU(proceso *globals.PCB, solicitud *globals.CPU) {
 	)
 
 	if err != nil {
-		slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
+		slog.Error(fmt.Sprintf("Error al enviar a CPU: %v", err))
 		Exit(solicitud.ProcesoActual.PID)
 		return
 	}

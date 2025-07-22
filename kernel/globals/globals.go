@@ -76,20 +76,21 @@ const (
 var ID_IO int = 1
 
 type DispositivoIO struct {
-	ID 	  	   int    // ID único del dispositivo IO
+	ID         int    // ID único del dispositivo IO
 	Nombre     string // Ej. "DISCO"
 	IP         string
 	PUERTO     int
 	Disponible bool
-	Ejecutando *SolicitudIO   // PID actual bloqueando la IO
+	Ejecutando *SolicitudIO // PID actual bloqueando la IO
 	//ColaEspera []*SolicitudIO // Procesos esperando esta IO
 }
 
 //var DispositivosIO map[string][]*DispositivoIO = make(map[string][]*DispositivoIO)
 
-type DispositivosIOColas struct{
+type DispositivosIOColas struct {
+	Nombre       string
 	Dispositivos []*DispositivoIO
-	ColaEspera []*SolicitudIO
+	ColaEspera   []*SolicitudIO
 }
 
 var DispositivosIO map[string]*DispositivosIOColas = make(map[string]*DispositivosIOColas)

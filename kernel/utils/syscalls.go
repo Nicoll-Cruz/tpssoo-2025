@@ -75,10 +75,8 @@ func Exit(pid int) {
 	FinalizarProceso(proceso)
 
 	// Liberar la CPU
-	globals.MutexCPUs.Lock()
 	cpu := BuscarCPUPorProceso(proceso)
 	cpuID := cpu.ID
-	globals.MutexCPUs.Unlock()
 
 	LiberarCPU(cpuID)
 
@@ -132,12 +130,21 @@ func IO(pid int, parametros []string) {
 	tiempo, _ := strconv.Atoi(parametros[1])
 
 	// Buscar la lista de instancias
-	instancias, existe := globals.DispositivosIO[nombreIO]
+	/*instancias, existe := globals.DispositivosIO[nombreIO]
 	if !existe || len(instancias) == 0 {
 		slog.Warn(fmt.Sprintf("IO - Dispositivo '%s' inexistente → EXIT", nombreIO))
 		Exit(pid)
 		return
+	}*/
+
+	tipoDispositivo, existe := globals.DispositivosIO[nombreIO]
+	if !existe || len(tipoDispositivo.Dispositivos) == 0 {
+		slog.Warn(fmt.Sprintf("Respuesta IO - Dispositivo '%s' no encontrado", nombreIO))
+		Exit(pid)
+		return
 	}
+
+	instancias := tipoDispositivo.Dispositivos
 
 	proceso := BuscarPCB(pid)
 
@@ -168,6 +175,6 @@ func IO(pid int, parametros []string) {
 	}
 
 	// No hay instancia libre, encolar
-	instancias[0].ColaEspera = append(instancias[0].ColaEspera, solicitud)
+	tipoDispositivo.ColaEspera = append(tipoDispositivo.ColaEspera, solicitud)
 	slog.Info(fmt.Sprintf("## (%d) - Bloqueado por IO: <%s> (en cola)", pid, nombreIO))
 }

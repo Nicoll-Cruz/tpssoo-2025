@@ -37,13 +37,16 @@ func RecibirEntradasSalidas(w http.ResponseWriter, r *http.Request) {
 	})*/
 
 	globals.DispositivosIO[data.NombreIO].Dispositivos = append(globals.DispositivosIO[data.NombreIO].Dispositivos, &globals.DispositivoIO{
-		ID:		    globals.ID_IO, // Asignar un ID único al dispositivo IO
+		ID:         globals.ID_IO, // Asignar un ID único al dispositivo IO
 		Nombre:     data.NombreIO,
 		IP:         data.IP,
 		PUERTO:     data.Puerto,
 		Disponible: true,
 		Ejecutando: nil,
 	})
+
+	globals.DispositivosIO[data.NombreIO].ColaEspera = []*globals.SolicitudIO{} // Inicializar la cola de espera
+	globals.DispositivosIO[data.NombreIO].Nombre = data.NombreIO                // Asignar
 
 	globals.ID_IO++ // Incrementar el ID para el próximo dispositivo
 
@@ -64,7 +67,7 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 	bodyBytes, err := json.Marshal(body)
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error serializando mensaje a IO: %v", err))
-		Exit(solicitud.Proceso.PID)
+		FinalizarProceso(solicitud.Proceso)
 		ioDispositivo.Ejecutando = nil
 		return
 	}
@@ -78,7 +81,7 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
-		Exit(solicitud.Proceso.PID)
+		FinalizarProceso(solicitud.Proceso)
 		ioDispositivo.Ejecutando = nil
 		return
 	}
@@ -152,9 +155,9 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 
 func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 	var data struct {
-		ID     int	`json:"id"`// ID del dispositivo IO
-		Nombre string `json:"nombre`
-		Motivo string `json:"motivo"`// "FIN_IO" o "DESCONECTADO"
+		ID     int    `json:"id"` // ID del dispositivo IO
+		Nombre string `json:"nombre"`
+		Motivo string `json:"motivo"` // "FIN_IO" o "DESCONECTADO"
 	}
 	json.NewDecoder(r.Body).Decode(&data)
 
@@ -174,7 +177,6 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 
 	instancias := tipoDispositivo.Dispositivos
 
-
 	// Buscar la instancia específica por ID
 	var ioDispositivo *globals.DispositivoIO
 	for _, instancia := range instancias {
@@ -184,17 +186,18 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	proceso := ioDispositivo.Ejecutando.Proceso
+
 	switch data.Motivo {
 	case "FIN_IO":
-		proceso := ioDispositivo.Ejecutando.Proceso
 
 		// Determinar nuevo estado sin cambiar aún
 		if proceso.EstadoActual == globals.Blocked {
-			//procesoADesbloquear = proceso
+			procesoADesbloquear = proceso
 			nuevoEstado = globals.Ready
 		} else if proceso.EstadoActual == globals.SuspBlocked {
 			procesoADesbloquear = proceso
-			//nuevoEstado = globals.SuspReady	
+			nuevoEstado = globals.SuspReady
 		}
 
 		if len(tipoDispositivo.ColaEspera) > 0 {
@@ -207,73 +210,91 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			ioDispositivo.Disponible = true
 		}
 
-
 	case "DESCONECTADO":
-		FinalizarProceso(proceso)
-		for _, solicitud := range ioDispositivo.ColaEspera {
-			FinalizarProceso(solicitud.Proceso)
+		if proceso != nil {
+			FinalizarProceso(proceso)
+		} else {
+			slog.Debug("No hay proceso utilizando el dispositivo IO")
 		}
 
-		ioDispositivo.ColaEspera = nil
+		for i, disp := range tipoDispositivo.Dispositivos {
+			if disp.ID == ioDispositivo.ID {
+				tipoDispositivo.Dispositivos = append(tipoDispositivo.Dispositivos[:i], tipoDispositivo.Dispositivos[i+1:]...)
+				slog.Debug(fmt.Sprintf("Dispostivo IO ID: %d eliminado", ioDispositivo.ID))
+				return
+			}
+		}
+
+		if len(tipoDispositivo.Dispositivos) == 0 && len(tipoDispositivo.ColaEspera) > 0 {
+
+			for _, solicitud := range tipoDispositivo.ColaEspera {
+				FinalizarProceso(solicitud.Proceso)
+			}
+
+			delete(globals.DispositivosIO, data.Nombre)
+			slog.Debug(fmt.Sprintf("Dispositivo IO '%s' eliminado de la lista", data.Nombre))
+			globals.MutexIO.Unlock()
+			return
+		}
+
 		ioDispositivo.Ejecutando = nil
-		ioDispositivo.Disponible = false //False: no esta disponible 
+		ioDispositivo.Disponible = false //False: no esta disponible
 
 		slog.Warn(fmt.Sprintf("Dispositivo IO '%s' desconectado", ioDispositivo.Nombre))
 	}
 
-
-/*
-	for _, ioDispositivo := range instancias {
-		if ioDispositivo == nil || ioDispositivo.Ejecutando == nil || ioDispositivo.Ejecutando.Proceso == nil {
-			continue
-		}
-
-		proc := ioDispositivo.Ejecutando.Proceso
-
-		switch data.Motivo {
-		case "FIN_IO":
-			// Determinar nuevo estado sin cambiar aún
-			if proc.EstadoActual == globals.Blocked {
-				procesoADesbloquear = proc
-				nuevoEstado = globals.Ready
-			} else if proc.EstadoActual == globals.SuspBlocked {
-				procesoADesbloquear = proc
-				nuevoEstado = globals.SuspReady
+	/*
+		for _, ioDispositivo := range instancias {
+			if ioDispositivo == nil || ioDispositivo.Ejecutando == nil || ioDispositivo.Ejecutando.Proceso == nil {
+				continue
 			}
 
-			nombreDispositivo = ioDispositivo.Nombre
+			proc := ioDispositivo.Ejecutando.Proceso
 
-			// Manejar cola de espera
-			if len(ioDispositivo.ColaEspera) > 0 {
-				siguiente := ioDispositivo.ColaEspera[0]
-				ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
-				ioDispositivo.Ejecutando = siguiente
-				go EnviarIO(ioDispositivo, siguiente)
-			} else {
+			switch data.Motivo {
+			case "FIN_IO":
+				// Determinar nuevo estado sin cambiar aún
+				if proc.EstadoActual == globals.Blocked {
+					procesoADesbloquear = proc
+					nuevoEstado = globals.Ready
+				} else if proc.EstadoActual == globals.SuspBlocked {
+					procesoADesbloquear = proc
+					nuevoEstado = globals.SuspReady
+				}
+
+				nombreDispositivo = ioDispositivo.Nombre
+
+				// Manejar cola de espera
+				if len(ioDispositivo.ColaEspera) > 0 {
+					siguiente := ioDispositivo.ColaEspera[0]
+					ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
+					ioDispositivo.Ejecutando = siguiente
+					go EnviarIO(ioDispositivo, siguiente)
+				} else {
+					ioDispositivo.Ejecutando = nil
+					ioDispositivo.Disponible = true
+				}
+
+			case "DESCONECTADO":
+				FinalizarProceso(ioDispositivo.Ejecutando.Proceso)
+				for _, solicitud := range ioDispositivo.ColaEspera {
+					FinalizarProceso(solicitud.Proceso)
+				}
+
+				ioDispositivo.ColaEspera = nil
 				ioDispositivo.Ejecutando = nil
-				ioDispositivo.Disponible = true
+				ioDispositivo.Disponible = false //False: no esta disponible
+
+				slog.Warn(fmt.Sprintf("Dispositivo IO '%s' desconectado", ioDispositivo.Nombre))
 			}
-
-		case "DESCONECTADO":
-			FinalizarProceso(ioDispositivo.Ejecutando.Proceso)
-			for _, solicitud := range ioDispositivo.ColaEspera {
-				FinalizarProceso(solicitud.Proceso)
-			}
-
-			ioDispositivo.ColaEspera = nil
-			ioDispositivo.Ejecutando = nil
-			ioDispositivo.Disponible = false //False: no esta disponible 
-
-			slog.Warn(fmt.Sprintf("Dispositivo IO '%s' desconectado", ioDispositivo.Nombre))
 		}
-	}
-*/
+	*/
 	// Liberar MutexIO ANTES de cambiar estado
 	globals.MutexIO.Unlock()
 
 	// Cambiar estado del proceso fuera del MutexIO
 	if procesoADesbloquear != nil {
 		CambiarEstadoProceso(procesoADesbloquear, nuevoEstado)
-		slog.Info(fmt.Sprintf("## (<%d>) finalizó IO en %s y pasa a READY/SUSP READY", procesoADesbloquear.PID, nombreDispositivo))
+		slog.Info(fmt.Sprintf("## (<%d>) finalizó IO en %s y pasa a READY/SUSP READY", procesoADesbloquear.PID, tipoDispositivo.Nombre))
 	}
 }

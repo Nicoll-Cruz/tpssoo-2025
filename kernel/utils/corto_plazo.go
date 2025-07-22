@@ -145,7 +145,6 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 	}
 }
 
-// Función thread-safe CPU - Cola
 func BuscarCPUPorProceso(proceso *globals.PCB) *globals.CPU {
 
 	for _, cpu := range globals.CPUs {
