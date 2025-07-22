@@ -13,7 +13,7 @@ type ConfigIO struct {
 var ClientConfig *ConfigIO
 
 var NombreIO string
-
+var IdIO int
 
 type PaqueteIO struct {
 	PID      int `json:"pid"`

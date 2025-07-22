@@ -73,16 +73,26 @@ const (
 	SuspBlocked
 )
 
+var ID_IO int = 1
+
 type DispositivoIO struct {
+	ID 	  	   int    // ID único del dispositivo IO
 	Nombre     string // Ej. "DISCO"
 	IP         string
 	PUERTO     int
 	Disponible bool
 	Ejecutando *SolicitudIO   // PID actual bloqueando la IO
-	ColaEspera []*SolicitudIO // Procesos esperando esta IO
+	//ColaEspera []*SolicitudIO // Procesos esperando esta IO
 }
 
-var DispositivosIO map[string][]*DispositivoIO = make(map[string][]*DispositivoIO)
+//var DispositivosIO map[string][]*DispositivoIO = make(map[string][]*DispositivoIO)
+
+type DispositivosIOColas struct{
+	Dispositivos []*DispositivoIO
+	ColaEspera []*SolicitudIO
+}
+
+var DispositivosIO map[string]*DispositivosIOColas = make(map[string]*DispositivosIOColas)
 
 type SolicitudIO struct {
 	Proceso *PCB

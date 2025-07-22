@@ -28,7 +28,8 @@ func main() {
 	//globals.ClientConfig = utils.IniciarConfiguracion("cpuConfig.json")
 
 	//Confuración del logger
-	general.ConfigurarLogger("cpu.log", globals.ClientConfig.Log_level)
+	logPath := fmt.Sprintf("cpu%s.log", os.Args[2]) //
+	general.ConfigurarLogger(logPath, globals.ClientConfig.Log_level)
 
 	//slog.Info(fmt.Sprintf("Configuración CPU cargada: %+v", globals.ClientConfig))
 

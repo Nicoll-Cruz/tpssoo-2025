@@ -96,8 +96,8 @@ var BitmapSwap []bool // false = libre, true = ocupado
 
 // semaforos
 var MutexMarcos sync.Mutex
-var MutexProcesos sync.RWMutex
-var MutexMemoria sync.RWMutex
+var MutexProcesos sync.Mutex
+var MutexMemoria sync.Mutex
 var MutexSwap sync.Mutex
 var MutexSwapFile sync.Mutex
 

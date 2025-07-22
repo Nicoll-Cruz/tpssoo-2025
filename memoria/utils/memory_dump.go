@@ -10,9 +10,9 @@ import (
 
 func crearArchivoMemoryDump(pid int) error {
 	// Proteger acceso al mapa de procesos
-	globals.MutexProcesos.RLock()
+	globals.MutexProcesos.Lock()
 	proceso, ok := globals.Procesos[pid]
-	globals.MutexProcesos.RUnlock()
+	globals.MutexProcesos.Unlock()
 
 	if !ok {
 		return fmt.Errorf("proceso PID %d no encontrado", pid)
@@ -33,9 +33,9 @@ func crearArchivoMemoryDump(pid int) error {
 	for _, entrada := range entradas {
 		if entrada.Presente {
 			offset := entrada.Marco * pageSize
-			globals.MutexMemoria.RLock()
+			globals.MutexMemoria.Lock()
 			contenido := globals.EspacioDeMemoria[offset : offset+pageSize]
-			globals.MutexMemoria.RUnlock()
+			globals.MutexMemoria.Unlock()
 			
 			if _, err := file.Write(contenido); err != nil {
 				return fmt.Errorf("error escribiendo marco %d en dump: %v", entrada.Marco, err)

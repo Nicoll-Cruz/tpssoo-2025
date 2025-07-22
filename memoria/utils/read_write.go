@@ -14,9 +14,9 @@ func InicializarMemoriaUsuario() {
 
 // Leer Memoria
 func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
-	globals.MutexProcesos.RLock()
+	globals.MutexProcesos.Lock()
 	proceso, existe := globals.Procesos[pid]
-	globals.MutexProcesos.RUnlock()
+	globals.MutexProcesos.Unlock()
 
 	if !existe {
 		return nil, fmt.Errorf("proceso PID %d no existe", pid)
@@ -44,9 +44,9 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
 	//Realizar lectura
-	globals.MutexMemoria.RLock()
+	globals.MutexMemoria.Lock()
 	datos := memoria[direccionFisica:(direccionFisica + tamanio)]
-	globals.MutexMemoria.RUnlock()
+	globals.MutexMemoria.Unlock()
 
 	//Actualizar métricas
 	globals.MutexProcesos.Lock()
@@ -60,9 +60,9 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 
 // Escribir Memoria
 func EscribirMemoria(pid int, direccionFisica int, datos []byte) error {
-	globals.MutexProcesos.RLock()
+	globals.MutexProcesos.Lock()
 	proceso, existe := globals.Procesos[pid]
-	globals.MutexProcesos.RUnlock()
+	globals.MutexProcesos.Unlock()
 	if !existe {
 		return fmt.Errorf("proceso PID %d no encontrado", pid)
 	}

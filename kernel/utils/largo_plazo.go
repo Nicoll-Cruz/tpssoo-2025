@@ -32,7 +32,7 @@ func EjecutarPlanificadorLargoPlazo() {
 	IniciarPlanificadorLargoPlazo()
 
 	for {
-		slog.Debug("ITERACION DEL PLANIFICADOR DE LARGO PLAZO")
+		//slog.Debug("ITERACION DEL PLANIFICADOR DE LARGO PLAZO")
 
 		IntentarInicializarProcesos()
 
@@ -42,26 +42,26 @@ func EjecutarPlanificadorLargoPlazo() {
 
 // Funcion thread-safe
 func IntentarInicializarProcesos() {
-	slog.Debug("PLP - IntentarInicializarProcesos INICIO")
+	//slog.Debug("PLP - IntentarInicializarProcesos INICIO")
 
 	suspReady := ObtenerProcesosSuspReady()
 	new := ObtenerProcesosNew()
 
-	slog.Debug(fmt.Sprintf("PLP - SuspReady: %d, New: %d", len(suspReady), len(new)))
+	//slog.Debug(fmt.Sprintf("PLP - SuspReady: %d, New: %d", len(suspReady), len(new)))
 
 	if len(suspReady) > 0 {
-		slog.Debug("PLP - Procesando SuspReady...")
+		//slog.Debug("PLP - Procesando SuspReady...")
 		ProcesarSuspReady()
-		slog.Debug("PLP - SuspReady completado")
+		//slog.Debug("PLP - SuspReady completado")
 	}
 
 	if len(suspReady) == 0 && len(new) > 0 {
-		slog.Debug("PLP - Procesando New...")
+		//slog.Debug("PLP - Procesando New...")
 		ProcesarProcesosNew()
-		slog.Debug("PLP - New completado")
+		//slog.Debug("PLP - New completado")
 	}
 
-	slog.Debug("PLP - IntentarInicializarProcesos FIN")
+	//slog.Debug("PLP - IntentarInicializarProcesos FIN")
 }
 
 // Funcion thread-safe
@@ -116,7 +116,7 @@ func ObtenerCandidatosOrdenadosLargoPlazo(procesos []*globals.PCB) []*globals.PC
 	return candidatos
 }
 func intentarMoverProceso(proceso *globals.PCB) bool {
-	slog.Debug(fmt.Sprintf("PLP - intentarMoverProceso INICIO - PID %d", proceso.PID))
+	//slog.Debug(fmt.Sprintf("PLP - intentarMoverProceso INICIO - PID %d", proceso.PID))
 	estadoAnterior := proceso.EstadoActual
 
 	mem := globals.ProcesoMemoria{
@@ -127,7 +127,7 @@ func intentarMoverProceso(proceso *globals.PCB) bool {
 
 	// Validar memoria (ya maneja New y SuspReady internamente)
 	if ValidarEspacioMemoria(mem) {
-		slog.Debug(fmt.Sprintf("PLP - Memoria OK para PID %d", proceso.PID))
+		//slog.Debug(fmt.Sprintf("PLP - Memoria OK para PID %d", proceso.PID))
 		CambiarEstadoProceso(proceso, globals.Ready)
 
 		if estadoAnterior == globals.SuspReady {
@@ -138,7 +138,7 @@ func intentarMoverProceso(proceso *globals.PCB) bool {
 		return true
 	}
 
-	slog.Debug(fmt.Sprintf("PLP - No hay memoria para PID %d", proceso.PID))
+	//slog.Debug(fmt.Sprintf("PLP - No hay memoria para PID %d", proceso.PID))
 	return false
 }
 

@@ -54,12 +54,22 @@ func EnviarConfiguracionIO(nombreIO string) {
 	if err != nil {
 		slog.Error("Error al serializar el handshake IO:", "error", err)
 	} else {
-		_, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "loggearIO")
+		id, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "loggearIO")
+		var idNum int
+		errID := json.Unmarshal(id, &idNum)
+		if errID != nil {
+			slog.Error("No se pudo decodificar el ID del Kernel:", "error", err)
+		} else {
+			globals.IdIO = idNum
+			slog.Debug(fmt.Sprintf("ID recibido del Kernel: %d", idNum))
+		}
+		
 		if err != nil {
 			slog.Error("No se pudo enviar handshake al Kernel", "error", err)
 		} else {
 			slog.Info("Handshake IO enviado correctamente al Kernel")
 		}
+
 	}
 }
 
@@ -107,6 +117,7 @@ func IniciarsimulacionIO(tiempo int) {
 
 func NotificarFinIO(nombre string, pid int) {
 	body := map[string]interface{}{
+		"id":   globals.IdIO,
 		"nombre": nombre,
 		"motivo": "FIN_IO",
 	}
@@ -124,6 +135,7 @@ func ManejoDeDesconeccion(nombre string) {
 	go func() {
 		<-sigs
 		body := map[string]interface{}{
+			"id":   globals.IdIO,
 			"nombre": nombre,
 			"motivo": "DESCONECTADO",
 		}

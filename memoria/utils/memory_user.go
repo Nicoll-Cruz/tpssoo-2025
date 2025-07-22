@@ -95,9 +95,9 @@ func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPagina
 }
 
 func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error) {
-	globals.MutexProcesos.RLock()
+	globals.MutexProcesos.Lock()
 	proceso, ok := globals.Procesos[pid]
-	globals.MutexProcesos.RUnlock()
+	globals.MutexProcesos.Unlock()
 	if !ok {
 		return nil, fmt.Errorf("PID %d no existe", pid)
 	}

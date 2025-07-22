@@ -42,17 +42,17 @@ func RegistrarProceso(proceso *globals.Proceso) {
 }
 
 func ObtenerProceso(pid int) (*globals.Proceso, bool) {
-	globals.MutexProcesos.RLock()
+	globals.MutexProcesos.Lock()
 	proceso, existe := globals.Procesos[pid]
-	globals.MutexProcesos.RUnlock()
+	globals.MutexProcesos.Unlock()
 	return proceso, existe
 }
 
 // -------------------comunicacion CPU
 func BuscarInstruccion(pid int, pc int) (string, error) {
-	globals.MutexProcesos.RLock()
+	globals.MutexProcesos.Lock()
 	proceso, existe := globals.Procesos[pid]
-	globals.MutexProcesos.RUnlock()
+	globals.MutexProcesos.Unlock()
 	if !existe {
 		return "", fmt.Errorf("proceso PID %d no encontrado", pid)
 	}
