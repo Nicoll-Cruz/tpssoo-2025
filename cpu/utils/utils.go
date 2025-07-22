@@ -64,7 +64,7 @@ func IniciarProceso(respuesta http.ResponseWriter, solicitud *http.Request) {
 
 func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
-	var mensaje general.Mensaje
+	var mensaje globals.Mensaje
 	err := decoder.Decode(&mensaje)
 	if err != nil {
 		slog.Info("Error al decodificar mensaje" + err.Error())

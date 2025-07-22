@@ -21,6 +21,10 @@ var ClientConfig *ConfigCpu
 
 var CPUID int
 
+type Mensaje struct {
+	Mensaje string `json:"mensaje"`
+}
+
 // config memoria
 var TAM_PAGINA int
 var CANT_NIVELES int

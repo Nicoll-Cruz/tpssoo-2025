@@ -47,9 +47,9 @@ func EjecutarPlanificadorCortoPlazo() {
 						procesosExec[i].PID,
 					))
 
-					slog.Debug("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
+					slog.Debug(fmt.Sprintf("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
 						proceso.PID, proceso.DuracionEstimada,
-						procesosExec[i].PID, TiempoRestante(procesosExec[i]))
+						procesosExec[i].PID, TiempoRestante(procesosExec[i])))
 
 					go InterrumpirCPU(procesosExec[0], proceso)
 				}
