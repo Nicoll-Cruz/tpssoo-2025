@@ -55,12 +55,14 @@ func EnviarConfiguracionIO(nombreIO string) {
 		slog.Error("Error al serializar el handshake IO:", "error", err)
 	} else {
 		id, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "loggearIO")
-		var idNum int
+		idNum := struct {
+			IO_ID  int `json:"IO_ID"`
+		}{}
 		errID := json.Unmarshal(id, &idNum)
 		if errID != nil {
 			slog.Error("No se pudo decodificar el ID del Kernel:", "error", err)
 		} else {
-			globals.IdIO = idNum
+			globals.IdIO = idNum.IO_ID
 			slog.Debug(fmt.Sprintf("ID recibido del Kernel: %d", idNum))
 		}
 		

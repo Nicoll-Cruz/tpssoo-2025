@@ -167,6 +167,7 @@ func IO(pid int, parametros []string) {
 			// Asignar la solicitud directamente
 			ioDispositivo.Ejecutando = solicitud
 			ioDispositivo.Disponible = false
+			slog.Debug("Enviando a IO por Syscall IO")
 			go EnviarIO(ioDispositivo, solicitud)
 
 			slog.Info(fmt.Sprintf("## (%d) - IO asignado directamente a '%s'", pid, nombreIO))

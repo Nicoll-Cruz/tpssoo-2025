@@ -36,22 +36,46 @@ func RecibirEntradasSalidas(w http.ResponseWriter, r *http.Request) {
 		ColaEspera: []*globals.SolicitudIO{},
 	})*/
 
+	id := globals.ID_IO
+
+	/* globals.DispositivosIO[data.NombreIO] = append(globals.DispositivosIO[data.NombreIO], {
+		Nombre:     data.NombreIO,
+		Dispositivos: []*globals.DispositivoIO{},
+		ColaEspera: []*globals.SolicitudIO{},
+	}) */
+
+	_, existe := globals.DispositivosIO[data.NombreIO]
+	if !existe {
+		globals.DispositivosIO[data.NombreIO] = &globals.DispositivosIOColas{
+			Nombre:     data.NombreIO,
+			Dispositivos: []*globals.DispositivoIO{},
+			ColaEspera: []*globals.SolicitudIO{},
+		}
+	}
+
 	globals.DispositivosIO[data.NombreIO].Dispositivos = append(globals.DispositivosIO[data.NombreIO].Dispositivos, &globals.DispositivoIO{
-		ID:         globals.ID_IO, // Asignar un ID único al dispositivo IO
+		ID:         id, // Asignar un ID único al dispositivo IO
 		Nombre:     data.NombreIO,
 		IP:         data.IP,
 		PUERTO:     data.Puerto,
 		Disponible: true,
 		Ejecutando: nil,
 	})
+	
 
-	globals.DispositivosIO[data.NombreIO].ColaEspera = []*globals.SolicitudIO{} // Inicializar la cola de espera
-	globals.DispositivosIO[data.NombreIO].Nombre = data.NombreIO                // Asignar
+	// Incrementar el ID para el próximo dispositivo
+	globals.ID_IO++
+	
+	respuesta := struct {
+		IO_ID  int `json:"IO_ID"`
+	}{IO_ID: id}
 
-	globals.ID_IO++ // Incrementar el ID para el próximo dispositivo
-
-	slog.Debug(fmt.Sprintf("Se conectó dispositivo IO: %s (%s)", data.NombreIO, data.IP))
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(respuesta)
+	
+	slog.Debug(fmt.Sprintf("Se conectó dispositivo IO: %s (%s)", data.NombreIO, data.IP))
+
 }
 
 func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.SolicitudIO) {
@@ -204,6 +228,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			siguiente := tipoDispositivo.ColaEspera[0]
 			tipoDispositivo.ColaEspera = tipoDispositivo.ColaEspera[1:]
 			ioDispositivo.Ejecutando = siguiente
+			slog.Debug("Enviando a IO por FIN_IO")
 			go EnviarIO(ioDispositivo, siguiente)
 		} else {
 			ioDispositivo.Ejecutando = nil
@@ -225,7 +250,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		if len(tipoDispositivo.Dispositivos) == 0 && len(tipoDispositivo.ColaEspera) > 0 {
+		if len(tipoDispositivo.Dispositivos) == 0{ //&& len(tipoDispositivo.ColaEspera) > 0 {
 
 			for _, solicitud := range tipoDispositivo.ColaEspera {
 				FinalizarProceso(solicitud.Proceso)
