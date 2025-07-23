@@ -47,9 +47,9 @@ func RecibirEntradasSalidas(w http.ResponseWriter, r *http.Request) {
 	_, existe := globals.DispositivosIO[data.NombreIO]
 	if !existe {
 		globals.DispositivosIO[data.NombreIO] = &globals.DispositivosIOColas{
-			Nombre:     data.NombreIO,
+			Nombre:       data.NombreIO,
 			Dispositivos: []*globals.DispositivoIO{},
-			ColaEspera: []*globals.SolicitudIO{},
+			ColaEspera:   []*globals.SolicitudIO{},
 		}
 	}
 
@@ -61,19 +61,18 @@ func RecibirEntradasSalidas(w http.ResponseWriter, r *http.Request) {
 		Disponible: true,
 		Ejecutando: nil,
 	})
-	
 
 	// Incrementar el ID para el próximo dispositivo
 	globals.ID_IO++
-	
+
 	respuesta := struct {
-		IO_ID  int `json:"IO_ID"`
+		IO_ID int `json:"IO_ID"`
 	}{IO_ID: id}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(respuesta)
-	
+
 	slog.Debug(fmt.Sprintf("Se conectó dispositivo IO: %s (%s)", data.NombreIO, data.IP))
 
 }
@@ -113,70 +112,6 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 	slog.Debug(fmt.Sprintf("Respuesta IO: %s", string(respBody)))
 }
 
-/*
-func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
-	var data struct {
-		Nombre string
-		Motivo string // "FIN_IO" o "DESCONECTADO"
-	}
-	json.NewDecoder(r.Body).Decode(&data)
-
-	globals.MutexIO.Lock()
-
-	instancias, existe := globals.DispositivosIO[data.Nombre]
-	if !existe || len(instancias) == 0 {
-		slog.Warn(fmt.Sprintf("Respuesta IO - Dispositivo '%s' no encontrado", data.Nombre))
-		http.Error(w, "Dispositivo no registrado", http.StatusNotFound)
-		return
-	}
-
-	for _, ioDispositivo := range instancias {
-		if ioDispositivo == nil || ioDispositivo.Ejecutando == nil || ioDispositivo.Ejecutando.Proceso == nil {
-			continue
-		}
-
-		proc := ioDispositivo.Ejecutando.Proceso
-
-		switch data.Motivo {
-		case "FIN_IO":
-			if proc.EstadoActual == globals.Blocked {
-
-				CambiarEstadoProceso(proc, globals.Ready)
-
-			} else if proc.EstadoActual == globals.SuspBlocked {
-
-				CambiarEstadoProceso(proc, globals.SuspReady)
-
-			}
-
-			slog.Info(fmt.Sprintf("## (%d) finalizó IO en %s y pasa a READY", proc.PID, ioDispositivo.Nombre))
-
-			if len(ioDispositivo.ColaEspera) > 0 {
-				siguiente := ioDispositivo.ColaEspera[0]
-				ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
-				ioDispositivo.Ejecutando = siguiente
-				go EnviarIO(ioDispositivo, siguiente)
-			} else {
-				ioDispositivo.Ejecutando = nil
-				ioDispositivo.Disponible = true
-			}
-
-		case "DESCONECTADO":
-			FinalizarProceso(ioDispositivo.Ejecutando.Proceso)
-			for _, solicitud := range ioDispositivo.ColaEspera {
-				FinalizarProceso(solicitud.Proceso)
-			}
-			ioDispositivo.ColaEspera = nil
-			ioDispositivo.Ejecutando = nil
-			ioDispositivo.Disponible = false
-
-			slog.Warn(fmt.Sprintf("Dispositivo IO '%s' desconectado", ioDispositivo.Nombre))
-		}
-	}
-}
-
-*/
-
 func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 	var data struct {
 		ID     int    `json:"id"` // ID del dispositivo IO
@@ -215,6 +150,8 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 	switch data.Motivo {
 	case "FIN_IO":
 
+		slog.Debug("Recibida respuesta de IO: FIN_IO")
+
 		// Determinar nuevo estado sin cambiar aún
 		if proceso.EstadoActual == globals.Blocked {
 			procesoADesbloquear = proceso
@@ -236,6 +173,9 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		}
 
 	case "DESCONECTADO":
+
+		slog.Debug("Recibida respuesta de IO: DESCONECTADO")
+
 		if proceso != nil {
 			FinalizarProceso(proceso)
 		} else {
@@ -250,7 +190,9 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		if len(tipoDispositivo.Dispositivos) == 0{ //&& len(tipoDispositivo.ColaEspera) > 0 {
+		if len(tipoDispositivo.Dispositivos) == 0 { //&& len(tipoDispositivo.ColaEspera) > 0 {
+
+			slog.Debug(fmt.Sprintf("No quedan dispositivos IO para '%s', finalizando solicitudes en cola", data.Nombre))
 
 			for _, solicitud := range tipoDispositivo.ColaEspera {
 				FinalizarProceso(solicitud.Proceso)
@@ -260,60 +202,16 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			slog.Debug(fmt.Sprintf("Dispositivo IO '%s' eliminado de la lista", data.Nombre))
 			globals.MutexIO.Unlock()
 			return
+		} else {
+
 		}
 
-		ioDispositivo.Ejecutando = nil
-		ioDispositivo.Disponible = false //False: no esta disponible
+		//ioDispositivo.Ejecutando = nil
+		//ioDispositivo.Disponible = false //False: no esta disponible
 
 		slog.Warn(fmt.Sprintf("Dispositivo IO '%s' desconectado", ioDispositivo.Nombre))
 	}
 
-	/*
-		for _, ioDispositivo := range instancias {
-			if ioDispositivo == nil || ioDispositivo.Ejecutando == nil || ioDispositivo.Ejecutando.Proceso == nil {
-				continue
-			}
-
-			proc := ioDispositivo.Ejecutando.Proceso
-
-			switch data.Motivo {
-			case "FIN_IO":
-				// Determinar nuevo estado sin cambiar aún
-				if proc.EstadoActual == globals.Blocked {
-					procesoADesbloquear = proc
-					nuevoEstado = globals.Ready
-				} else if proc.EstadoActual == globals.SuspBlocked {
-					procesoADesbloquear = proc
-					nuevoEstado = globals.SuspReady
-				}
-
-				nombreDispositivo = ioDispositivo.Nombre
-
-				// Manejar cola de espera
-				if len(ioDispositivo.ColaEspera) > 0 {
-					siguiente := ioDispositivo.ColaEspera[0]
-					ioDispositivo.ColaEspera = ioDispositivo.ColaEspera[1:]
-					ioDispositivo.Ejecutando = siguiente
-					go EnviarIO(ioDispositivo, siguiente)
-				} else {
-					ioDispositivo.Ejecutando = nil
-					ioDispositivo.Disponible = true
-				}
-
-			case "DESCONECTADO":
-				FinalizarProceso(ioDispositivo.Ejecutando.Proceso)
-				for _, solicitud := range ioDispositivo.ColaEspera {
-					FinalizarProceso(solicitud.Proceso)
-				}
-
-				ioDispositivo.ColaEspera = nil
-				ioDispositivo.Ejecutando = nil
-				ioDispositivo.Disponible = false //False: no esta disponible
-
-				slog.Warn(fmt.Sprintf("Dispositivo IO '%s' desconectado", ioDispositivo.Nombre))
-			}
-		}
-	*/
 	// Liberar MutexIO ANTES de cambiar estado
 	globals.MutexIO.Unlock()
 

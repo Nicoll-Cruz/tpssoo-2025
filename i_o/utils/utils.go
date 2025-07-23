@@ -56,7 +56,7 @@ func EnviarConfiguracionIO(nombreIO string) {
 	} else {
 		id, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "loggearIO")
 		idNum := struct {
-			IO_ID  int `json:"IO_ID"`
+			IO_ID int `json:"IO_ID"`
 		}{}
 		errID := json.Unmarshal(id, &idNum)
 		if errID != nil {
@@ -65,7 +65,7 @@ func EnviarConfiguracionIO(nombreIO string) {
 			globals.IdIO = idNum.IO_ID
 			slog.Debug(fmt.Sprintf("ID recibido del Kernel: %d", idNum))
 		}
-		
+
 		if err != nil {
 			slog.Error("No se pudo enviar handshake al Kernel", "error", err)
 		} else {
@@ -88,7 +88,7 @@ func SimularIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Debug("Paquete recibido", "PID", paquete.PID,"Tiempo:", paquete.TiempoIO)
+	slog.Debug("Paquete recibido", "PID", paquete.PID, "Tiempo:", paquete.TiempoIO)
 
 	// Validar que el PID no esté vacío y que el tiempo sea mayor a 0
 	if paquete.PID < 0 || paquete.TiempoIO <= 0 {
@@ -119,7 +119,7 @@ func IniciarsimulacionIO(tiempo int) {
 
 func NotificarFinIO(nombre string, pid int) {
 	body := map[string]interface{}{
-		"id":   globals.IdIO,
+		"id":     globals.IdIO,
 		"nombre": nombre,
 		"motivo": "FIN_IO",
 	}
@@ -130,18 +130,27 @@ func NotificarFinIO(nombre string, pid int) {
 	}
 }
 
-func ManejoDeDesconeccion(nombre string) {
+func ManejoDeDesconexion(nombre string) {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
 	go func() {
-		<-sigs
+
+		sig := <-sigs
+		slog.Debug(fmt.Sprintf("Señal recibida: %v. Iniciando desconexión...", sig))
+
 		body := map[string]interface{}{
-			"id":   globals.IdIO,
+			"id":     globals.IdIO,
 			"nombre": nombre,
 			"motivo": "DESCONECTADO",
 		}
 		jsonData, _ := json.Marshal(body)
+
+		slog.Debug("Enviando mensaje de desconexión al kernel",
+			"ip", globals.ClientConfig.Ip_kernel,
+			"port", globals.ClientConfig.Port_kernel,
+			"data", string(jsonData))
+
 		_, err := general.EnviarMensaje(globals.ClientConfig.Ip_kernel, globals.ClientConfig.Port_kernel, jsonData, "respuestaIO")
 		if err != nil {
 			slog.Error("Error al enviar DESCONECTADO al Kernel", "error", err)
@@ -150,4 +159,7 @@ func ManejoDeDesconeccion(nombre string) {
 		}
 		os.Exit(0)
 	}()
+
+	time.Sleep(100 * time.Millisecond)
+	slog.Debug("Manejo de desconexión inicializado correctamente")
 }

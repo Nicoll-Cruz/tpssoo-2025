@@ -27,10 +27,11 @@ func main() {
 
 	globals.NombreIO = os.Args[1] //argumeto pasado por parametro: Nombre de la io
 
-	// Maneja señales de desconexión (SIGINT, SIGTERM)
-	utils.ManejoDeDesconeccion(globals.NombreIO)
 	// Enviamos la configuración de IO al KERNEL, handshake
 	utils.EnviarConfiguracionIO(globals.NombreIO)
+
+	// Maneja señales de desconexión (SIGINT, SIGTERM)
+	utils.ManejoDeDesconexion(globals.NombreIO)
 
 	// Crear enrutador HTTP para manejar múltiples endpoints.
 	mux := http.NewServeMux()
