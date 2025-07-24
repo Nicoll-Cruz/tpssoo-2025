@@ -95,6 +95,8 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 		return
 	}
 
+	slog.Debug(fmt.Sprintf("Enviando a IO: %d", body.PID))
+
 	respBody, err := general.EnviarMensaje(
 		ioDispositivo.IP,
 		ioDispositivo.PUERTO,
@@ -104,12 +106,18 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
-		FinalizarProceso(solicitud.Proceso)
-		ioDispositivo.Ejecutando = nil
+
+		if solicitud.Proceso.EstadoActual == globals.Exit {
+			slog.Debug(fmt.Sprintf("Proceso %d ya está en estado EXIT, no se puede finalizar", solicitud.Proceso.PID))
+		} else {
+			slog.Debug(fmt.Sprintf("Finalizando proceso %d debido a error de IO", solicitud.Proceso.PID))
+			FinalizarProceso(solicitud.Proceso)
+			ioDispositivo.Ejecutando = nil
+		}
 		return
 	}
 
-	slog.Debug(fmt.Sprintf("Respuesta IO: %s", string(respBody)))
+	slog.Debug(fmt.Sprintf("Respuesta IO: %s, PID: %d", string(respBody), body.PID))
 }
 
 func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
@@ -130,7 +138,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var procesoADesbloquear *globals.PCB
+	var procesoADesbloquear *globals.PCB = nil
 	var nuevoEstado globals.Estado
 	//var nombreDispositivo string
 
@@ -165,7 +173,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			siguiente := tipoDispositivo.ColaEspera[0]
 			tipoDispositivo.ColaEspera = tipoDispositivo.ColaEspera[1:]
 			ioDispositivo.Ejecutando = siguiente
-			slog.Debug("Enviando a IO por FIN_IO")
+			slog.Debug("Enviando a IO por FIN_IO, IO ID: %d, Proceso PID: %d", ioDispositivo.ID, siguiente.Proceso.PID)
 			go EnviarIO(ioDispositivo, siguiente)
 		} else {
 			ioDispositivo.Ejecutando = nil
@@ -182,13 +190,17 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			slog.Debug("No hay proceso utilizando el dispositivo IO")
 		}
 
+		slog.Debug("Cantidad de dispositivos IO: %d", len(tipoDispositivo.Dispositivos))
+
 		for i, disp := range tipoDispositivo.Dispositivos {
 			if disp.ID == ioDispositivo.ID {
 				tipoDispositivo.Dispositivos = append(tipoDispositivo.Dispositivos[:i], tipoDispositivo.Dispositivos[i+1:]...)
 				slog.Debug(fmt.Sprintf("Dispostivo IO ID: %d eliminado", ioDispositivo.ID))
-				return
+				break
 			}
 		}
+
+		slog.Debug("Cantidad de dispositivos IO: %d", len(tipoDispositivo.Dispositivos))
 
 		if len(tipoDispositivo.Dispositivos) == 0 { //&& len(tipoDispositivo.ColaEspera) > 0 {
 
@@ -201,23 +213,27 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			delete(globals.DispositivosIO, data.Nombre)
 			slog.Debug(fmt.Sprintf("Dispositivo IO '%s' eliminado de la lista", data.Nombre))
 			globals.MutexIO.Unlock()
-			return
-		} else {
 
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte("OK"))
+
+			return
 		}
 
 		//ioDispositivo.Ejecutando = nil
 		//ioDispositivo.Disponible = false //False: no esta disponible
 
-		slog.Warn(fmt.Sprintf("Dispositivo IO '%s' desconectado", ioDispositivo.Nombre))
 	}
 
 	// Liberar MutexIO ANTES de cambiar estado
 	globals.MutexIO.Unlock()
 
 	// Cambiar estado del proceso fuera del MutexIO
-	if procesoADesbloquear != nil {
+	if procesoADesbloquear != nil && data.Motivo == "FIN_IO" {
 		CambiarEstadoProceso(procesoADesbloquear, nuevoEstado)
 		slog.Info(fmt.Sprintf("## (<%d>) finalizó IO en %s y pasa a READY/SUSP READY", procesoADesbloquear.PID, tipoDispositivo.Nombre))
 	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("OK"))
 }
