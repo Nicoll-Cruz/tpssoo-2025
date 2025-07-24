@@ -7,34 +7,37 @@ import (
 	"kernel/globals"
 	"log/slog"
 	"math"
-	"net/http"
 	"sort"
 	"time"
 )
 
 func EjecutarPlanificadorCortoPlazo() {
-	for {
-		//slog.Debug("ITERACION DEL PLANIFICADOR DE CORTO PLAZO")
 
+	for {
 		ready := ObtenerProcesosReady()
 		exec := ObtenerProcesosExec()
 
 		if len(ready) == 0 {
 			time.Sleep(300 * time.Millisecond)
-			continue
 		}
 
 		candidatos := ObtenerCandidatosOrdenadosCortoPlazo(ready)
-		/*var pids []int
+		var pids []int
 		for _, candidato := range candidatos {
 			pids = append(pids, candidato.PID)
 		}
 		slog.Debug(fmt.Sprintf("PCP [%s] - PIDs de candidatos ordenados: %v",
-			globals.ServerConfig.Scheduler_algorithm, pids))*/
+			globals.ServerConfig.Scheduler_algorithm, pids))
 
 		procesosExec := ObtenerExecOrdenado(exec)
 
-		i := 0
+		var pidsExec []int
+		for _, proceso := range procesosExec {
+			pidsExec = append(pidsExec, proceso.PID)
+		}
+		slog.Debug(fmt.Sprintf("PCP [%s] - Procesos en ejecución: %v",
+			globals.ServerConfig.Scheduler_algorithm, pidsExec))
+
 		for _, proceso := range candidatos {
 			// Intentar obtener una CPU disponible
 			cpu, hayDisponible := ObtenerCPUDisponible()
@@ -49,21 +52,25 @@ func EjecutarPlanificadorCortoPlazo() {
 			} else if globals.ServerConfig.Scheduler_algorithm == SRT && len(procesosExec) > 0 {
 
 				// Lógica de desalojo para SRT cuando no hay CPUs disponibles
-				if proceso.DuracionEstimada < TiempoRestante(procesosExec[i]) {
+
+				slog.Debug(fmt.Sprintf("Evaluando desalojo: PID %d (%.2fs) vs PID %d (%.2fs)",
+					proceso.PID, proceso.DuracionEstimada,
+					procesosExec[0].PID, TiempoRestante(procesosExec[0])))
+
+				if proceso.DuracionEstimada < TiempoRestante(procesosExec[0]) {
 					slog.Info(fmt.Sprintf("## (<%d>) SRT - Desalojado por algoritmo SJF/SRT",
-						procesosExec[i].PID,
+						procesosExec[0].PID,
 					))
 
 					slog.Debug(fmt.Sprintf("SRT - Desalojo: PID %d (%.2fs) reemplaza a PID %d (%.2fs)",
 						proceso.PID, proceso.DuracionEstimada,
-						procesosExec[i].PID, TiempoRestante(procesosExec[i])))
+						procesosExec[0].PID, TiempoRestante(procesosExec[0])))
 
 					go InterrumpirCPU(procesosExec[0], proceso)
 				}
-				i++
+				break
 			}
 		}
-
 		time.Sleep(300 * time.Millisecond)
 	}
 }
@@ -78,6 +85,7 @@ func ObtenerCandidatosOrdenadosCortoPlazo(procesos []*globals.PCB) []*globals.PC
 	case FIFO:
 		candidatos = procesos
 	case SJF, SRT:
+
 		candidatos = make([]*globals.PCB, len(procesos))
 		copy(candidatos, procesos)
 		sort.Slice(candidatos, func(i, j int) bool {
@@ -100,8 +108,8 @@ func ObtenerExecOrdenado(procesos []*globals.PCB) []*globals.PCB {
 	sort.Slice(candidatos, func(i, j int) bool {
 		return int(candidatos[i].DuracionEstimada) > int(candidatos[j].DuracionEstimada)
 	})
-	return candidatos
 
+	return candidatos
 }
 
 // Función thread-safe CPU
@@ -121,26 +129,24 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 	resp, err := general.EnviarMensaje(cpu.IP, cpu.PUERTO, jsonData, "checkInterrupt") //http.Post("http://CPU_IP/interrupt", "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
 		slog.Error("Error enviando interrupción a CPU", "error", err)
-		globals.MutexCPUs.Unlock()
 		return
 	}
 
-	var respuesta struct {
-		Status string `json:"status"`
-	}
-	err = json.Unmarshal(resp, &respuesta)
+	var r struct{ Status string }
+	err = json.Unmarshal(resp, &r)
 	if err != nil {
 		slog.Error("Error al interpretar respuesta de interrupción", "error", err)
-		globals.MutexCPUs.Unlock()
 		return
 	}
 
 	// Verificar que la CPU aceptó la interrupción
-	if respuesta.Status == "OK" {
+	if r.Status == "OK" {
 		// CPU aceptó la interrupción
 		globals.MutexCPUs.Lock()
 		cpu.ProcesoActual = elegido
+		actual.DuracionEstimada -= TiempoEjecutado(actual)
 		globals.MutexCPUs.Unlock()
+		CambiarEstadoProceso(actual, globals.Ready)
 		CambiarEstadoProceso(elegido, globals.Exec)
 
 		// Enviar el nuevo proceso a la CPU
@@ -148,7 +154,7 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 		slog.Debug(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
 			actual.PID, elegido.PID, cpu.ID))
 	} else {
-		slog.Warn("CPU rechazó la interrupción", "status", respuesta.Status)
+		slog.Warn("CPU rechazó la interrupción", "status", r.Status)
 	}
 }
 
@@ -162,6 +168,7 @@ func BuscarCPUPorProceso(proceso *globals.PCB) *globals.CPU {
 	return nil
 }
 
+/*
 // agregue el cpuid
 func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 	var data struct {
@@ -183,6 +190,7 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 		slog.Debug(fmt.Sprintf("PCP [%s] - PID %d devuelto a Blocked por IO",
 			globals.ServerConfig.Scheduler_algorithm, proceso.PID))
 
+		// movi este bloque a
 		if globals.ServerConfig.Scheduler_algorithm == "SJF" || globals.ServerConfig.Scheduler_algorithm == "SRT" {
 			globals.MutexColas.Lock()
 			ActualizarEstimacionSJF(proceso)
@@ -199,18 +207,17 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 		globals.MutexColas.Unlock()
 		CambiarEstadoProceso(proceso, globals.Ready)
 	}
-}
+}*/
 
 ////////////////////////* CALCULO SJF *////////////////////////
 
 // Metodo que calcula el tiempo restante
 func TiempoEjecutado(p *globals.PCB) float64 {
-	for _, metrica := range p.MEyMT {
-		if metrica.Estado == globals.Exec {
-			return float64(time.Now().UnixMilli() - p.TiempoEntradaEstado) /// 1e6 // Division por milisegundos
-		}
+	if p.EstadoActual == globals.Exec {
+		return float64(time.Now().UnixMilli() - p.TiempoEntradaEstado)
+	} else {
+		return 0
 	}
-	return 0
 }
 
 func TiempoRestante(p *globals.PCB) float64 {
@@ -221,7 +228,7 @@ func TiempoRestante(p *globals.PCB) float64 {
 
 func ActualizarEstimacionSJF(p *globals.PCB) {
 
-	rafagaReal := CalcularRafagaReal(p)
+	rafagaReal := TiempoEjecutado(p)
 	// p.UltimaRafagaReal = rafagaReal
 	alpha := globals.ServerConfig.Alpha
 	anterior := p.DuracionEstimada
@@ -232,11 +239,10 @@ func ActualizarEstimacionSJF(p *globals.PCB) {
 		p.PID, rafagaReal, anterior, nueva))
 }
 
-func CalcularRafagaReal(p *globals.PCB) float64 {
-	for _, metrica := range p.MEyMT {
-		if metrica.Estado == globals.Exec {
-			return float64(time.Now().UnixMilli()-p.TiempoEntradaEstado) / 1e3 // Division por milisegundos
-		}
+/*func CalcularRafagaReal(p *globals.PCB) float64 {
+	if p.EstadoActual == globals.Exec {
+		return float64(time.Now().UnixMilli() - p.TiempoEntradaEstado)
+	} else {
+		return 0
 	}
-	return 0
-}
+}*/

@@ -190,7 +190,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			slog.Debug("No hay proceso utilizando el dispositivo IO")
 		}
 
-		slog.Debug("Cantidad de dispositivos IO: %d", len(tipoDispositivo.Dispositivos))
+		//slog.Debug("Cantidad de dispositivos IO: %d", len(tipoDispositivo.Dispositivos))
 
 		for i, disp := range tipoDispositivo.Dispositivos {
 			if disp.ID == ioDispositivo.ID {
@@ -200,7 +200,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		slog.Debug("Cantidad de dispositivos IO: %d", len(tipoDispositivo.Dispositivos))
+		//slog.Debug("Cantidad de dispositivos IO: %d", len(tipoDispositivo.Dispositivos))
 
 		if len(tipoDispositivo.Dispositivos) == 0 { //&& len(tipoDispositivo.ColaEspera) > 0 {
 

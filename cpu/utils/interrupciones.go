@@ -26,7 +26,14 @@ func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
 	globals.InterruptMutex.Unlock()
 
 	slog.Info("## Llega interrupcion al puerto Interrupt")
+
+	respuesta := struct {
+		Status string `json:"status"`
+	}{Status: "OK"}
+
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(respuesta)
 }
 
 func CheckInterrupt(pid int, pc int) bool {
