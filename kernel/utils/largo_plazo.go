@@ -210,8 +210,8 @@ func CrearProceso(tamanio int, NombreArch string) *globals.PCB {
 			},
 			// Los otros 6 elementos quedan con valores por defecto (Estado: "", Tiempo: 0, CantVeces: 0)
 		},
-		DuracionEstimada:    globals.ServerConfig.Initial_estimate,
-		UltimaRafagaReal:    0,
+		DuracionEstimada: globals.ServerConfig.Initial_estimate,
+		// UltimaRafagaReal:    0,
 		TiempoEntradaEstado: time.Now().UnixMilli(),
 	}
 

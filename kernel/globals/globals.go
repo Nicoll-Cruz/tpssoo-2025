@@ -52,7 +52,7 @@ type PCB struct {
 	Tamanio             int
 	TiempoEntradaEstado int64 // Tiempo en el que entró al estado actual
 	DuracionEstimada    float64
-	UltimaRafagaReal    float64
+	//UltimaRafagaReal    float64
 }
 
 // Struct de metricas de estado y tiempo

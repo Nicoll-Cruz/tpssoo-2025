@@ -148,6 +148,15 @@ func IO(pid int, parametros []string) {
 
 	proceso := BuscarPCB(pid)
 
+	slog.Debug(fmt.Sprintf("PCP [%s] - PID %d devuelto a Blocked por IO",
+		globals.ServerConfig.Scheduler_algorithm, proceso.PID))
+
+	if globals.ServerConfig.Scheduler_algorithm == "SJF" || globals.ServerConfig.Scheduler_algorithm == "SRT" {
+		globals.MutexColas.Lock()
+		ActualizarEstimacionSJF(proceso)
+		globals.MutexColas.Unlock()
+	}
+
 	CambiarEstadoProceso(proceso, globals.Blocked)
 
 	globals.MutexCPUs.Lock()

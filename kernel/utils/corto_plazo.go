@@ -185,7 +185,7 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 
 		if globals.ServerConfig.Scheduler_algorithm == "SJF" || globals.ServerConfig.Scheduler_algorithm == "SRT" {
 			globals.MutexColas.Lock()
-			ActualizarEstimacionSJF(proceso, data.RafagaReal)
+			ActualizarEstimacionSJF(proceso)
 			globals.MutexColas.Unlock()
 		}
 		CambiarEstadoProceso(proceso, globals.Blocked)
@@ -219,8 +219,10 @@ func TiempoRestante(p *globals.PCB) float64 {
 	return math.Max(0, p.DuracionEstimada-TiempoEjecutado(p))
 }
 
-func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
-	p.UltimaRafagaReal = rafagaReal
+func ActualizarEstimacionSJF(p *globals.PCB) {
+
+	rafagaReal := CalcularRafagaReal(p)
+	// p.UltimaRafagaReal = rafagaReal
 	alpha := globals.ServerConfig.Alpha
 	anterior := p.DuracionEstimada
 	nueva := alpha*rafagaReal + (1-alpha)*anterior
@@ -228,4 +230,13 @@ func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
 
 	slog.Debug(fmt.Sprintf("Estimación actualizada - PID %d: R(n)=%.2f | Est(n)=%.2f → Est(n+1)=%.2f",
 		p.PID, rafagaReal, anterior, nueva))
+}
+
+func CalcularRafagaReal(p *globals.PCB) float64 {
+	for _, metrica := range p.MEyMT {
+		if metrica.Estado == globals.Exec {
+			return float64(time.Now().UnixMilli()-p.TiempoEntradaEstado) / 1e3 // Division por milisegundos
+		}
+	}
+	return 0
 }
