@@ -25,6 +25,13 @@ func EjecutarPlanificadorCortoPlazo() {
 		}
 
 		candidatos := ObtenerCandidatosOrdenadosCortoPlazo(ready)
+		/*var pids []int
+		for _, candidato := range candidatos {
+			pids = append(pids, candidato.PID)
+		}
+		slog.Debug(fmt.Sprintf("PCP [%s] - PIDs de candidatos ordenados: %v",
+			globals.ServerConfig.Scheduler_algorithm, pids))*/
+
 		procesosExec := ObtenerExecOrdenado(exec)
 
 		i := 0
@@ -37,9 +44,9 @@ func EjecutarPlanificadorCortoPlazo() {
 
 				go EnviarACPU(proceso, cpu)
 				slog.Debug(fmt.Sprintf("PCP [%s] - PID %d enviado a CPU %d",
-					globals.ServerConfig.Sheduler_algorithm, proceso.PID, cpu.ID))
+					globals.ServerConfig.Scheduler_algorithm, proceso.PID, cpu.ID))
 
-			} else if globals.ServerConfig.Sheduler_algorithm == "SRT" && len(procesosExec) > 0 {
+			} else if globals.ServerConfig.Scheduler_algorithm == SRT && len(procesosExec) > 0 {
 
 				// Lógica de desalojo para SRT cuando no hay CPUs disponibles
 				if proceso.DuracionEstimada < TiempoRestante(procesosExec[i]) {
@@ -67,7 +74,7 @@ func ObtenerCandidatosOrdenadosCortoPlazo(procesos []*globals.PCB) []*globals.PC
 
 	var candidatos []*globals.PCB
 
-	switch globals.ServerConfig.Ready_ingress_algorithm {
+	switch globals.ServerConfig.Scheduler_algorithm {
 	case FIFO:
 		candidatos = procesos
 	case SJF, SRT:
@@ -77,7 +84,7 @@ func ObtenerCandidatosOrdenadosCortoPlazo(procesos []*globals.PCB) []*globals.PC
 			return int(candidatos[i].DuracionEstimada) < int(candidatos[j].DuracionEstimada)
 		})
 	default:
-		slog.Warn(fmt.Sprintf("Algoritmo no reconocido: %s", globals.ServerConfig.Ready_ingress_algorithm))
+		slog.Warn(fmt.Sprintf("Algoritmo no reconocido: %s", globals.ServerConfig.Scheduler_algorithm))
 		candidatos = procesos
 	}
 
@@ -112,12 +119,12 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 
 	// Enviar interrupción y esperar respuesta sincrónica
 	resp, err := general.EnviarMensaje(cpu.IP, cpu.PUERTO, jsonData, "checkInterrupt") //http.Post("http://CPU_IP/interrupt", "application/json", bytes.NewBuffer(jsonData))
-	/* if err != nil {
+	if err != nil {
 		slog.Error("Error enviando interrupción a CPU", "error", err)
 		globals.MutexCPUs.Unlock()
 		return
 	}
-	defer resp.Close() */
+
 	var respuesta struct {
 		Status string `json:"status"`
 	}
@@ -173,8 +180,13 @@ func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
 
 	switch data.Motivo {
 	case "IO":
-		if globals.ServerConfig.Sheduler_algorithm == "SJF" || globals.ServerConfig.Sheduler_algorithm == "SRT" {
+		slog.Debug(fmt.Sprintf("PCP [%s] - PID %d devuelto a Blocked por IO",
+			globals.ServerConfig.Scheduler_algorithm, proceso.PID))
+
+		if globals.ServerConfig.Scheduler_algorithm == "SJF" || globals.ServerConfig.Scheduler_algorithm == "SRT" {
+			globals.MutexColas.Lock()
 			ActualizarEstimacionSJF(proceso, data.RafagaReal)
+			globals.MutexColas.Unlock()
 		}
 		CambiarEstadoProceso(proceso, globals.Blocked)
 
@@ -208,6 +220,7 @@ func TiempoRestante(p *globals.PCB) float64 {
 }
 
 func ActualizarEstimacionSJF(p *globals.PCB, rafagaReal float64) {
+	p.UltimaRafagaReal = rafagaReal
 	alpha := globals.ServerConfig.Alpha
 	anterior := p.DuracionEstimada
 	nueva := alpha*rafagaReal + (1-alpha)*anterior

@@ -7,7 +7,7 @@ import (
 type ConfigKernel struct {
 	Ip_memory               string  `json:"ip_memory"`
 	Port_memory             int     `json:"port_memory"`
-	Sheduler_algorithm      string  `json:"sheduler_algorithm"`
+	Scheduler_algorithm     string  `json:"scheduler_algorithm"`
 	Ready_ingress_algorithm string  `json:"ready_ingress_algorithm"`
 	New_algorithm           string  `json:"new_algorithm"`
 	Alpha                   float64 `json:"alpha"`
