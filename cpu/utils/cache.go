@@ -36,6 +36,7 @@ func LeerPagina(pid int, pagina int, dirFisica int, tam int) []byte {
 		if entrada.PID == pid && entrada.Pagina == pagina {
 			entrada.Usado = true
 			slog.Info(fmt.Sprintf("PID: %d - Cache Hit - Pagina: %d", pid, pagina))
+			time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 			return entrada.Contenido
 		}
 	}
@@ -46,6 +47,7 @@ func LeerPagina(pid int, pagina int, dirFisica int, tam int) []byte {
 	contenido := LeerPaginaDesdeMemoria(pid, dirFisica, tam)
 	marco := dirFisica / globals.TAM_PAGINA
 	AgregarACache(pid, pagina, contenido, false, marco)
+
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 
 	return contenido
