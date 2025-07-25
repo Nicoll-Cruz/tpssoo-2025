@@ -200,9 +200,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		//slog.Debug("Cantidad de dispositivos IO: %d", len(tipoDispositivo.Dispositivos))
-
-		if len(tipoDispositivo.Dispositivos) == 0 { //&& len(tipoDispositivo.ColaEspera) > 0 {
+		if len(tipoDispositivo.Dispositivos) == 0 {
 
 			slog.Debug(fmt.Sprintf("No quedan dispositivos IO para '%s', finalizando solicitudes en cola", data.Nombre))
 
@@ -213,9 +211,6 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			delete(globals.DispositivosIO, data.Nombre)
 			slog.Debug(fmt.Sprintf("Dispositivo IO '%s' eliminado de la lista", data.Nombre))
 			globals.MutexIO.Unlock()
-
-			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("OK"))
 
 			return
 		}

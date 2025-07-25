@@ -75,12 +75,23 @@ func Exit(pid int) {
 	FinalizarProceso(proceso)
 
 	// Liberar la CPU
+	globals.MutexCPUs.Lock()
 	cpu := BuscarCPUPorProceso(proceso)
-	cpuID := cpu.ID
+	globals.MutexCPUs.Unlock()
 
-	LiberarCPU(cpuID)
+	if cpu != nil {
 
-	slog.Debug("Memoria liberada por el proceso PID:", "pid", pid)
+		cpuID := cpu.ID
+		LiberarCPU(cpuID)
+
+		slog.Debug("Memoria liberada por el proceso PID:", "pid", pid)
+
+	} else {
+
+		slog.Debug(fmt.Sprintf("EXIT - Proceso %d no estaba en ejecución (Interrumpido)", pid))
+
+	}
+
 
 }
 
@@ -93,6 +104,23 @@ func DumpMemory(pid int) {
 	}
 
 	CambiarEstadoProceso(proceso, globals.Blocked)
+
+	globals.MutexCPUs.Lock()
+	cpu := BuscarCPUPorProceso(proceso)
+	globals.MutexCPUs.Unlock()
+
+	if cpu != nil {
+
+		cpuID := cpu.ID
+		LiberarCPU(cpuID)
+
+		slog.Debug("Memoria liberada por el proceso PID:", "pid", pid)
+
+	} else {
+
+		slog.Debug(fmt.Sprintf("IO - Proceso %d no estaba en ejecución (Interrumpido)", pid))
+
+	}
 
 	go func() {
 		body := map[string]int{"PID": pid}
@@ -139,8 +167,8 @@ func IO(pid int, parametros []string) {
 
 	tipoDispositivo, existe := globals.DispositivosIO[nombreIO]
 	if !existe || len(tipoDispositivo.Dispositivos) == 0 {
-		slog.Warn(fmt.Sprintf("Respuesta IO - Dispositivo '%s' no encontrado", nombreIO))
-		Exit(pid)
+		slog.Debug(fmt.Sprintf("Respuesta IO - Dispositivo '%s' no encontrado", nombreIO))
+		FinalizarProceso(BuscarPCB(pid))
 		return
 	}
 
@@ -162,7 +190,19 @@ func IO(pid int, parametros []string) {
 	globals.MutexCPUs.Lock()
 	cpu := BuscarCPUPorProceso(proceso)
 	globals.MutexCPUs.Unlock()
-	LiberarCPU(cpu.ID)
+
+	if cpu != nil {
+
+		cpuID := cpu.ID
+		LiberarCPU(cpuID)
+
+		slog.Debug("Memoria liberada por el proceso PID:", "pid", pid)
+
+	} else {
+
+		slog.Debug(fmt.Sprintf("IO - Proceso %d no estaba en ejecución (Interrumpido)", pid))
+
+	}
 
 	// Crear solicitud IO
 	solicitud := &globals.SolicitudIO{Proceso: proceso, Tiempo: tiempo}

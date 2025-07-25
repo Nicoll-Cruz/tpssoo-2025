@@ -119,8 +119,9 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 
 	// Interrumpir el proceso en ejecución y esperar respuesta
 	interrupcionBody := map[string]interface{}{
-		"PID":   actual.PID,
-		"CPUID": cpu.ID,
+		"PidActual":   actual.PID,
+		"PidNuevo":    elegido.PID,
+		"PCNuevo":     elegido.PC, 
 	}
 
 	jsonData, _ := json.Marshal(interrupcionBody)
@@ -150,7 +151,7 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 		CambiarEstadoProceso(elegido, globals.Exec)
 
 		// Enviar el nuevo proceso a la CPU
-		go EnviarACPU(elegido, cpu)
+		// go EnviarACPU(elegido, cpu)
 		slog.Debug(fmt.Sprintf("Interrumpiendo PID %d y enviando PID %d a CPU %d",
 			actual.PID, elegido.PID, cpu.ID))
 	} else {

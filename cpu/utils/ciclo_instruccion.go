@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
-	"time"
+	//"time"
 )
 
 func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
@@ -84,7 +84,6 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 	slog.Info(fmt.Sprintf("## PID: %d - Ejecutando: %s - %v", p.PID, instr.Operacion, instr.Parametros))
 	switch instr.Operacion {
 	case "NOOP":
-		time.Sleep(1 * time.Second)
 		return true
 
 	case "WRITE":
@@ -136,6 +135,10 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 }
 
 func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
+	var interrumpido bool
+	var pidNuevo int
+	var pcNuevo int
+
 	for {
 		// FETCH
 		rawInstr, err := Fetch(proceso)
@@ -143,6 +146,7 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 			slog.Error("Error obteniendo instruccion", "error", err)
 			break
 		}
+		
 		// DECODE
 		decoded, err := Decode(rawInstr, proceso)
 		if err != nil {
@@ -152,18 +156,33 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 
 		// EXECUTE
 		proceso.PC++
-		continuar := Execute(&proceso, decoded)
-		if !continuar {
+		flagExecute := Execute(&proceso, decoded)
+		/*if !flagExecute {
 			break
-		}
+		}*/
 
 		// CHECK INTERRUPT
-		if CheckInterrupt(proceso.PID, proceso.PC) {
+		interrumpido, pidNuevo, pcNuevo = CheckInterrupt(proceso.PID, proceso.PC)
+		if interrumpido {
 			slog.Info(fmt.Sprintf("## PID: %d - Proceso interrumpido", proceso.PID))
+
 			break // Detenes el ciclo de instruccion
 		}
 
+		if !flagExecute {
+			break
+		}
 		//PC++
 		//proceso.PC++
 	}
+	
+	if interrumpido {
+		var procesoAEjecutar globals.PedidoDeInstruccion
+
+		procesoAEjecutar.PID = pidNuevo
+		procesoAEjecutar.PC = pcNuevo
+
+		slog.Debug("Me llego el proceso:", "PID", procesoAEjecutar.PID)
+		CicloInstruccion(procesoAEjecutar)
+	} 
 }

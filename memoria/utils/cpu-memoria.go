@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"memoria/globals"
 	"net/http"
+	"time"
 )
-
 
 // Devuelve como respuesta un string
 func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
@@ -42,6 +42,8 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al generar respuesta", http.StatusInternalServerError)
 		return
 	}
+	//Agregamos acá el delay para probar
+	time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
 	// Devolvemos la instruccion como JSON
 	w.Header().Set("Content-Type", "application/json")
@@ -49,7 +51,7 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 	w.Write(respJson) // Enviamos la instruccion
 
 	// Log obligatorio
-	slog.Info(fmt.Sprintf("Obtener instruccion: ## PID:%d PC: %d -> Instruccion:%s", pedido.PID, pedido.PC, instruccion))
+	slog.Info(fmt.Sprintf("Obtener instruccion: ## PID:%d - Obtener instruccion - PC:%d - Instruccion:%s", pedido.PID, pedido.PC, instruccion))
 
 }
 
@@ -71,68 +73,72 @@ func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write(contenido)
 }
-//nueva propuesta 1: se le agrega la opcion de si un proceso esta suspendido
-func ObtenerMarco1(w http.ResponseWriter, r *http.Request) {
-    var req globals.SolicitudMarco
 
-    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-        http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
-        return
-    }
+// nueva propuesta 2: tiene mas logs y mejor manejo de errores
+func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
+	var req globals.SolicitudMarco
 
-    globals.MutexProcesos.Lock()
-    proceso, ok := globals.Procesos[req.PID]
-    globals.MutexProcesos.Unlock()
-    if !ok || proceso == nil {
-        http.Error(w, "Proceso no encontrado en memoria", http.StatusNotFound)
-        return
-    }
+	// Decodificar la solicitud
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Solicitud invalida", http.StatusBadRequest)
+		return
+	}
 
-    // Si está suspendido, traerlo de SWAP
-    if proceso.Estado == "SUSPENDIDO" {
-        if err := DesSuspender(req.PID); err != nil {
-            http.Error(w, fmt.Sprintf("Error al des-suspender proceso: %v", err), http.StatusInternalServerError)
-            return
-        }
-        slog.Info(fmt.Sprintf("PID: %d - Proceso des-suspendido para asignar marco", req.PID))
-    }
+	// Verificar que el proceso existe en Memoria
+	globals.MutexProcesos.Lock()
+	proceso, ok := globals.Procesos[req.PID]
+	globals.MutexProcesos.Unlock()
+	if !ok || proceso == nil {
+		slog.Error(fmt.Sprintf("PID %d no encontrado en Memoria", req.PID))
+		http.Error(w, fmt.Sprintf("PID %d no encontrado en Memoria", req.PID), http.StatusNotFound)
+		return
+	}
 
-    entradaFinal, err := AccederTablaPagina(req.PID, req.Entradas)
-    if err != nil {
-        http.Error(w, fmt.Sprintf("Error en tabla de páginas: %v", err), http.StatusInternalServerError)
-        return
-    }
+	// Intentar acceder a la tabla de páginas
+	entradaFinal, err := AccederTablaPagina(req.PID, req.Entradas)
+	if err != nil {
+		slog.Error(fmt.Sprintf("Error en tabla de páginas para PID %d: %v", req.PID, err))
+		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: err.Error()})
+		return
+	}
 
-    if entradaFinal == nil {
-        http.Error(w, "Entrada final en tabla de páginas es nula", http.StatusInternalServerError)
-        return
-    }
+	// Validar que la entrada final no sea nula
+	if entradaFinal == nil {
+		slog.Error(fmt.Sprintf("Tabla de páginas corrupta para PID %d", req.PID))
+		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: "Tabla de páginas corrupta"})
+		return
+	}
 
-    // Asignar marco si no está presente
-    if !entradaFinal.Presente {
-        if proceso.MarcosAsignados == nil || len(proceso.MarcosAsignados) == 0 {
-            http.Error(w, "Sin marcos disponibles para asignar", http.StatusConflict)
-            return
-        }
+	// Asignar marco si la página no está presente
+	if !entradaFinal.Presente {
+		if proceso.MarcosAsignados == nil || len(proceso.MarcosAsignados) == 0 {
+			slog.Warn(fmt.Sprintf("PID %d sin marcos disponibles para asignar", req.PID))
+			json.NewEncoder(w).Encode(globals.RespuestaMarco{
+				Error: "Sin marcos disponibles para asignar",
+			})
+			return
+		}
 
-        marco := proceso.MarcosAsignados[0]
-        proceso.MarcosAsignados = proceso.MarcosAsignados[1:]
+		marco := proceso.MarcosAsignados[0]
+		proceso.MarcosAsignados = proceso.MarcosAsignados[1:]
 
-        entradaFinal.Marco = marco
-        entradaFinal.Presente = true
-        entradaFinal.Modificado = false
+		entradaFinal.Marco = marco
+		entradaFinal.Presente = true
+		entradaFinal.Modificado = false
 
-        slog.Debug(fmt.Sprintf("PID: %d - Pagina asignada - Marco: %d", req.PID, marco))
-    } else {
-        slog.Debug(fmt.Sprintf("PID: %d - Pagina ya presente - Marco: %d", req.PID, entradaFinal.Marco))
-    }
+		slog.Debug(fmt.Sprintf("PID: %d - Página asignada - Marco: %d", req.PID, marco))
+	} else {
+		slog.Debug(fmt.Sprintf("PID: %d - Página ya presente - Marco: %d", req.PID, entradaFinal.Marco))
+	}
 
-    respuesta := globals.RespuestaMarco{
-        Marco:    entradaFinal.Marco,
-        Presente: true,
-    }
-    json.NewEncoder(w).Encode(respuesta)
-	/*
+	//agregar memory_delay
+	time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
+
+	// Preparar y enviar la respuesta
+	respuesta := globals.RespuestaMarco{
+		Marco:    entradaFinal.Marco,
+		Presente: true,
+	}
 	respJson, err := json.Marshal(respuesta)
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error al serializar respuesta de marco presente: %v", err))
@@ -143,81 +149,6 @@ func ObtenerMarco1(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	w.Write(respJson)
-	*/
-}
-
-//nueva propuesta 2: tiene mas logs y mejor manejo de errores
-func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
-    var req globals.SolicitudMarco
-
-    // Decodificar la solicitud
-    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-        http.Error(w, "Solicitud inválida", http.StatusBadRequest)
-        return
-    }
-
-    // Verificar que el proceso existe en Memoria
-    globals.MutexProcesos.Lock()
-    proceso, ok := globals.Procesos[req.PID]
-    globals.MutexProcesos.Unlock()
-    if !ok || proceso == nil {
-        slog.Error(fmt.Sprintf("PID %d no encontrado en Memoria", req.PID))
-        http.Error(w, fmt.Sprintf("PID %d no encontrado en Memoria", req.PID), http.StatusNotFound)
-        return
-    }
-
-    // Intentar acceder a la tabla de páginas
-    entradaFinal, err := AccederTablaPagina(req.PID, req.Entradas)
-    if err != nil {
-        slog.Error(fmt.Sprintf("Error en tabla de páginas para PID %d: %v", req.PID, err))
-        json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: err.Error()})
-        return
-    }
-
-    // Validar que la entrada final no sea nula
-    if entradaFinal == nil {
-        slog.Error(fmt.Sprintf("Tabla de páginas corrupta para PID %d", req.PID))
-        json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: "Tabla de páginas corrupta"})
-        return
-    }
-
-    // Asignar marco si la página no está presente
-    if !entradaFinal.Presente {
-        if proceso.MarcosAsignados == nil || len(proceso.MarcosAsignados) == 0 {
-            slog.Warn(fmt.Sprintf("PID %d sin marcos disponibles para asignar", req.PID))
-            json.NewEncoder(w).Encode(globals.RespuestaMarco{
-                Error: "Sin marcos disponibles para asignar",
-            })
-            return
-        }
-
-        marco := proceso.MarcosAsignados[0]
-        proceso.MarcosAsignados = proceso.MarcosAsignados[1:]
-
-        entradaFinal.Marco = marco
-        entradaFinal.Presente = true
-        entradaFinal.Modificado = false
-
-        slog.Debug(fmt.Sprintf("PID: %d - Página asignada - Marco: %d", req.PID, marco))
-    } else {
-        slog.Debug(fmt.Sprintf("PID: %d - Página ya presente - Marco: %d", req.PID, entradaFinal.Marco))
-    }
-
-    // Preparar y enviar la respuesta
-    respuesta := globals.RespuestaMarco{
-        Marco:    entradaFinal.Marco,
-        Presente: true,
-    }
-    respJson, err := json.Marshal(respuesta)
-    if err != nil {
-        slog.Error(fmt.Sprintf("Error al serializar respuesta de marco presente: %v", err))
-        http.Error(w, "Error interno al codificar respuesta", http.StatusInternalServerError)
-        return
-    }
-
-    w.Header().Set("Content-Type", "application/json")
-    w.WriteHeader(http.StatusOK)
-    w.Write(respJson)
 }
 
 func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
@@ -251,7 +182,7 @@ func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(respuesta)
 }
 
-//fución anterior propuesto
+// fución anterior propuesto
 func ObtenerMarco0(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudMarco
 

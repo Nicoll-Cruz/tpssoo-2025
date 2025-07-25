@@ -22,7 +22,7 @@ func EnviarACPU(proceso *globals.PCB, solicitud *globals.CPU) {
 
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error serializando mensaje a CPU: %v", err))
-		Exit(solicitud.ProcesoActual.PID)
+		FinalizarProceso(solicitud.ProcesoActual)
 		return
 	}
 
@@ -35,7 +35,7 @@ func EnviarACPU(proceso *globals.PCB, solicitud *globals.CPU) {
 
 	if err != nil {
 		slog.Error(fmt.Sprintf("Error al enviar a CPU: %v", err))
-		Exit(solicitud.ProcesoActual.PID)
+		FinalizarProceso(solicitud.ProcesoActual)
 		return
 	}
 
