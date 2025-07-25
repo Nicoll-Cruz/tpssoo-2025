@@ -47,6 +47,7 @@ func AsignarFrame(cantPaginas int) ([]int, error) {
 			marcos = append(marcos, i)
 			contador++
 			if contador == cantPaginas {
+				slog.Debug("Se asignaron", "Marcos: ", marcos)
 				//slog.Debug("se le signa el marco:", "MARCO", marcos[0], "marco2", marcos[1])
 				return marcos, nil // listo, tenemos lo necesario
 			}
@@ -68,9 +69,27 @@ func LiberarFramesBitmap(tabla []*globals.EntradaPagina) {
 		}
 
 		if entrada.Presente && entrada.Marco >= 0 {
+			slog.Debug("se librero ","Frame: ", entrada.Marco)
 			globals.MarcosLibres[entrada.Marco] = false //se marca como libre
 		}
 	}
+}
+
+func LiberarFramesAsignados(pid int) {
+	proceso, ok := globals.Procesos[pid]
+	if !ok {
+		slog.Warn(fmt.Sprintf("PID %d no encontrado para liberar frames asignados", pid))
+		return
+	}
+
+	
+	for _, marco := range proceso.MarcosAsignados {
+		if marco >= 0 && marco < len(globals.MarcosLibres) {
+			globals.MarcosLibres[marco] = false
+			slog.Debug(fmt.Sprintf("PID %d - Marco %d liberado de FramesAsignados", pid, marco))
+		}
+	}
+
 }
 
 func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPaginas {
@@ -158,6 +177,6 @@ func EspacioDisponible(tamanio int) bool {
 			}
 		}
 	}
-	slog.Debug("no hay marcos libres para asignar al proceso")
+	slog.Debug("no hay marcos libres para asignar al proceso", "BitMapFrames: ", globals.MarcosLibres)
 	return false // no hay suficientes
 }

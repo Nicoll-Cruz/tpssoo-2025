@@ -124,6 +124,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 		)
 
 		if nivelActual == globals.ServerConfig.Number_of_levels {
+			slog.Debug("estoy en el ultimo nivel de la tabla", "pid", pid)
 			if entrada.Presente && entrada.Marco >= 0 {
 				// Obtener contenido de memoria
 				globals.MutexMarcos.Lock()
@@ -186,6 +187,7 @@ func Suspender(pid int) error {
 	}
 
 	// Abrimos archivo swap
+	slog.Debug("se abre archivo swap")
 	globals.MutexSwapFile.Lock()
 	file, err := os.OpenFile(globals.ServerConfig.Swapfile_path, os.O_RDWR, 0666)
 	if err != nil {
@@ -201,12 +203,16 @@ func Suspender(pid int) error {
 	// Recorrer tabla jerárquica y swappear páginas con marco
 	err = SwappearTablaJerarquica(proceso.TablaPaginas, 1, 0, pid, file)
 	if err != nil {
-		return err
+		
+		return fmt.Errorf("no se pudo acceder a la tabla para swappear los marcos")
 	}
 
 	// Liberar marcos físicos marcados en la jerarquía
 	globals.MutexMarcos.Lock()
+	slog.Debug(fmt.Sprintf("PID %d - Swap completado. Liberando marcos...", pid))
 	LiberarFramesBitmap(proceso.TablaPaginas)
+	LiberarFramesAsignados(pid)
+	slog.Debug(fmt.Sprintf("PID %d - Marcos liberados. Estado final: SUSPENDIDO", pid))
 	globals.MutexMarcos.Unlock()
 
 	proceso.MarcosAsignados = nil
