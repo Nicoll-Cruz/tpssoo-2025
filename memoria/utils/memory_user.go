@@ -23,7 +23,7 @@ func InicializarFrame() {
 func CalcularCantFrame(tamanio int) int {
 	//Si el tamanio es 0 no se calculan los marcos
 	if tamanio == 0 {
-		slog.Debug("Proceso con tamanio 0, no necesita marcos")
+		slog.Debug("Calcular Frames, Proceso con tamanio 0")
 		return 0
 	}
 

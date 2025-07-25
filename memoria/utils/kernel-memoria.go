@@ -102,19 +102,17 @@ func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
 }
 
 func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		PID int `json:"pid"`
-	}
+	var proceso globals.EspacioMemoriaProceso
 
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(r.Body).Decode(&proceso); err != nil {
 		http.Error(w, "solicitud inválida", http.StatusBadRequest)
 		return
 	}
 
 	// Llamar a la lógica de des-suspensión
-	err := DesSuspender(req.PID)
+	err := DesSuspender(proceso.PID)
 	if err != nil {
-		slog.Error(fmt.Sprintf("Error al des-suspender proceso %d: %v", req.PID, err))
+		slog.Error(fmt.Sprintf("Error al des-suspender proceso %d: %v", proceso.PID, err))
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

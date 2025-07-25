@@ -154,6 +154,7 @@ func EliminarProceso(pid int) error {
 	if proceso.Estado == "DESUSPENDIDO" {
 		globals.MutexMarcos.Lock()
 		LiberarFramesBitmap(proceso.TablaPaginas)
+		LiberarFramesAsignados(proceso.PID)
 		globals.MutexMarcos.Unlock()
 		proceso.MarcosAsignados = nil
 	} else {
