@@ -109,6 +109,7 @@ func CalcularNumeroPagina(nivelActual, indiceEntrada, nivelesTotales, entradasPo
 }
 
 func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase, pid int, file *os.File) error {
+	
 	for i, entrada := range tabla {
 		if entrada == nil {
 			continue
@@ -124,8 +125,15 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 		)
 
 		if nivelActual == globals.ServerConfig.Number_of_levels {
+			//eliminar despues
 			slog.Debug("estoy en el ultimo nivel de la tabla", "pid", pid)
-			if entrada.Presente && entrada.Marco >= 0 {
+
+			//swapear toda página con marco válido, aunque Presente sea false
+			if entrada.Marco >= 0 {
+				if !entrada.Presente {
+					entrada.Presente = true // aseguramos flag
+				}
+
 				// Obtener contenido de memoria
 				globals.MutexMarcos.Lock()
 				inicio := entrada.Marco * globals.ServerConfig.Page_size
@@ -133,6 +141,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 				copy(contenido, globals.EspacioDeMemoria[inicio:inicio+globals.ServerConfig.Page_size])
 				globals.MutexMarcos.Unlock()
 
+				// Asignar página en SWAP y escribir contenido
 				swapIndex := AsignarPaginaSwap()
 				err := EscribirEnSwap(swapIndex, contenido)
 				if err != nil {
@@ -140,16 +149,18 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 					return fmt.Errorf("error al escribir en SWAP: %v", err)
 				}
 
-				// Actualizar estado de página
+				//Guardar en el mapa de páginas en swap
 				globals.MutexProcesos.Lock()
 				globals.Procesos[pid].PaginasEnSwap[paginaLogica] = swapIndex
 				globals.Procesos[pid].Metricas.CantidadBajadasSwap++
 				globals.MutexProcesos.Unlock()
 
+				// Liberar el marco físico
 				globals.MutexMarcos.Lock()
 				if entrada.Marco >= 0 && entrada.Marco < len(globals.MarcosLibres) {
 					globals.MarcosLibres[entrada.Marco] = false
 				}
+				
 				entrada.Marco = -1
 				entrada.Presente = false
 				globals.MutexMarcos.Unlock()
@@ -157,13 +168,16 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 				slog.Debug(fmt.Sprintf("PID %d - Página lógica %d swappeada en bloque %d", pid, paginaLogica, swapIndex))
 				time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Swap_delay))
 			}
+
 		} else if entrada.Subtabla != nil {
+			// Recursión para niveles superiores
 			err := SwappearTablaJerarquica(entrada.Subtabla, nivelActual+1, paginaLogica, pid, file)
 			if err != nil {
 				return err
 			}
 		}
 	}
+	
 	return nil
 }
 
@@ -317,11 +331,16 @@ func DesSuspender(pid int) error {
 			// Liberar swap y loguear
 			LiberarPaginaSwap(swapIndex)
 			slog.Debug(fmt.Sprintf("PID %d - Página lógica %d restaurada en marco %d", pid, paginaLogica, marco))
-		time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Swap_delay))
-		i++
+			
+			time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Swap_delay))
+			i++
 		}
 	} else if len(proceso.PaginasEnSwap) == 0 {
 		slog.Debug("el proceso tiene 0 paginas en swap")
+		// Si no hay páginas en swap, asignamos marcos directamente
+		if !EspacioDisponible(proceso.TAMANIO) {
+			return fmt.Errorf("memoria insuficiente para des-suspender proceso %d", pid)
+		}	
 		cantidadMarcos := CalcularCantFrame(proceso.TAMANIO)
 		proceso.MarcosAsignados, _= AsignarFrame(cantidadMarcos)
 		

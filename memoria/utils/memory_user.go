@@ -75,6 +75,7 @@ func LiberarFramesBitmap(tabla []*globals.EntradaPagina) {
 	}
 }
 
+
 func LiberarFramesAsignados(pid int) {
 	proceso, ok := globals.Procesos[pid]
 	if !ok {
