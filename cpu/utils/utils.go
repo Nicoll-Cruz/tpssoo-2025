@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	//"crypto/sha256"
 )
 
 // Función que recibe cómo parámetro la ubicación del .json con las configuraciones
@@ -85,7 +86,13 @@ func hashString(s string) int {
 		hash += int(c)
 	}
 	return hash
-}
+} 
+/* func hashString(input string) []byte {
+    // Usa una función de hash que devuelva un []byte, como SHA256
+    hasher := sha256.New()
+    hasher.Write([]byte(input))
+    return hasher.Sum(nil)
+} */
 
 func EnviarConfiguracionCPU() error {
 

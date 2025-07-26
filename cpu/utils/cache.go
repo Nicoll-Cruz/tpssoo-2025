@@ -230,6 +230,7 @@ func LeerPaginaDesdeMemoria(pid int, dirFisica int, tam int) []byte {
 	var res struct {
 		Contenido []byte `json:"contenido"`
 	}
+	
 	err = json.NewDecoder(resp.Body).Decode(&res)
 	if err != nil {
 		slog.Error("Error al decodificar contenido de página", "error", err)

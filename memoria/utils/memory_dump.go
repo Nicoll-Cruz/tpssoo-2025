@@ -18,8 +18,14 @@ func crearArchivoMemoryDump(pid int) error {
 		return fmt.Errorf("proceso PID %d no encontrado", pid)
 	}
 
+
 	timestamp := time.Now().Format("20060102-150405")
 	filename := fmt.Sprintf("%s/%d-%s.dmp", globals.ServerConfig.Dump_path, pid, timestamp)
+
+	// Crear la carpeta si no existe
+	if err := os.MkdirAll(globals.ServerConfig.Dump_path, os.ModePerm); err != nil {
+		return fmt.Errorf("error creando carpeta dump: %v", err)
+	}
 
 	file, err := os.Create(filename)
 	if err != nil {

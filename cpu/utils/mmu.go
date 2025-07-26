@@ -1,15 +1,13 @@
 package utils
 
 import (
-	"bytes"
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
 	"log/slog"
 	"math"
-	"net/http"
-	"strconv"
 	"time"
+	"general"
 )
 
 // Traduce una dirección lógica a física simulando MMU + TLB
@@ -39,8 +37,10 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 
 	// Paso 4: solicitar a Memoria el marco correspondiente
 	ip := globals.ClientConfig.Ip_memory
-	port := strconv.Itoa(globals.ClientConfig.Port_memory)
-	url := fmt.Sprintf("http://%s:%s/obtenerMarco", ip, port)
+	port := globals.ClientConfig.Port_memory
+	//url := fmt.Sprintf("http://%s:%s/obtenerMarco", ip, port)
+	slog.Debug(fmt.Sprintf("Obteniendo marco de Memoria para PID: %d, Página: %d, Entradas: %v", pid, nroPagina, entradas))
+	// Preparar el payload para enviar a Memoria
 
 	payload := map[string]interface{}{
 		"pid":     pid,
@@ -48,24 +48,24 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 	}
 	jsonData, _ := json.Marshal(payload)
 
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
+	resp, err := general.EnviarMensaje(ip,port,jsonData,"obtenerMarco")
+	//resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
 		slog.Error("Error al obtener marco desde Memoria", "error", err)
 		return 0, err
 	}
-	defer resp.Body.Close()
 
-	var res struct {
+	var data struct {
 		Marco    int  `json:"marco"`
 		Presente bool `json:"presente"`
 	}
-	err = json.NewDecoder(resp.Body).Decode(&res)
+	err = json.Unmarshal(resp,&data)
 	if err != nil {
 		slog.Error("Error al parsear marco de Memoria", "error", err)
 		return 0, err
 	}
 
-	marco := res.Marco
+	marco := data.Marco
 	slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nroPagina, marco))
 
 	// Paso 5: actualizar TLB si está habilitada
