@@ -9,76 +9,83 @@ import (
 	"time"
 )
 
-// Devuelve como respuesta un string
 func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
-	var pedido globals.PedidoDeInstruccion
+    var pedido globals.PedidoDeInstruccion
 
-	// Decodificamos el JSON que envia la CPU
-	err := json.NewDecoder(r.Body).Decode(&pedido)
-	if err != nil {
-		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
-		return
-	}
+    // Decodificamos el JSON de CPU
+    if err := json.NewDecoder(r.Body).Decode(&pedido); err != nil {
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]string{"error": "Solicitud inválida"})
+        return
+    }
 
-	// Buscamos las instrucciones del proceso en nuestra "memoria"
-	instruccion, err := BuscarInstruccion(pedido.PID, pedido.PC)
-	if err != nil {
-		http.Error(w, "PID o PC invalido", http.StatusNotFound)
-		return
-	}
+    // Buscamos las instrucciones del proceso en nuestra "memoria"
+    instruccion, err := BuscarInstruccion(pedido.PID, pedido.PC)
+    if err != nil {
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusNotFound)
+        json.NewEncoder(w).Encode(map[string]string{"error": "PID o PC inválido"})
+        return
+    }
 
-	globals.MutexProcesos.Lock()
-	proceso := globals.Procesos[pedido.PID]
-	proceso.Metricas.CantidadInstrucciones++
-	globals.MutexProcesos.Unlock()
+    // Actualizamos métricas
+    globals.MutexProcesos.Lock()
+    proceso := globals.Procesos[pedido.PID]
+    proceso.Metricas.CantidadInstrucciones++
+    globals.MutexProcesos.Unlock()
 
-	var resp struct {
-		Instruccion string `json:"instruccion"`
-	}
-	resp.Instruccion = instruccion
-	// Codificar y enviar respuesta
-	respJson, err := json.Marshal(resp)
-	if err != nil {
-		http.Error(w, "Error al generar respuesta", http.StatusInternalServerError)
-		return
-	}
+    // Codificar y enviar respuesta
+    var resp struct {
+        Instruccion string `json:"instruccion"`
+    }
+    resp.Instruccion = instruccion
+
 	//Agregamos acá el delay para probar
-	time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
+    time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
-	// Devolvemos la instruccion como JSON
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	w.Write(respJson) // Enviamos la instruccion
+    // Devolvemos la instruccion como JSON
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(http.StatusOK)
+    json.NewEncoder(w).Encode(resp)
 
-	// Log obligatorio
-	slog.Info(fmt.Sprintf("Obtener instruccion: ## PID:%d - Obtener instruccion - PC:%d - Instruccion:%s", pedido.PID, pedido.PC, instruccion))
-
+    //Log
+    slog.Info(fmt.Sprintf(
+        "Obtener instruccion: ## PID:%d - Obtener instruccion - PC:%d - Instruccion:%s",
+        pedido.PID, pedido.PC, instruccion,
+    ))
 }
+
 
 // Devuelve un slice de bytes
 func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
     var lectura globals.LecturaMemoria
 
     if err := json.NewDecoder(r.Body).Decode(&lectura); err != nil {
-        http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]string{"error": "Solicitud inválida"})
         return
     }
 
     contenido, err := LeerMemoria(lectura.PID, lectura.DireccionFisica, lectura.Tamanio)
     if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusInternalServerError)
+        json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
         return
     }
-    
-    var respuesta struct {
+
+    // Respuesta correcta
+    respuesta := struct {
         Datos []byte `json:"datos"`
-    }
-    respuesta.Datos = contenido
+    }{Datos: contenido}
 
     w.Header().Set("Content-Type", "application/json")
     w.WriteHeader(http.StatusOK)
     json.NewEncoder(w).Encode(respuesta)
 }
+
 
 // nueva propuesta 2: tiene mas logs y mejor manejo de errores
 func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
@@ -147,32 +154,40 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 }
 
 func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
-	var req globals.EscrituraMemoria
+    var req globals.EscrituraMemoria
 
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		slog.Warn(fmt.Sprintf("Error al decodificar solicitud de escritura: %v", err))
-		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
-		return
-	}
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+        slog.Warn(fmt.Sprintf("Error al decodificar solicitud de escritura: %v", err))
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusBadRequest)
+        resp, _ := json.Marshal(map[string]string{"error": "Solicitud inválida"})
+        w.Write(resp)
+        return
+    }
 
-	//Validar campos
-	if req.PID < 0 || req.DireccionFisica < 0 || len(req.Datos) == 0 {
-		http.Error(w, "Campos invalidos en la solicitud", http.StatusBadRequest)
-		return
-	}
+    if req.PID < 0 || req.DireccionFisica < 0 || len(req.Datos) == 0 {
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusBadRequest)
+        resp, _ := json.Marshal(map[string]string{"error": "Campos inválidos en la solicitud"})
+        w.Write(resp)
+        return
+    }
 
-	//Ejecutar la escritura en memoria principal
-	if err := EscribirMemoria(req.PID, req.DireccionFisica, req.Datos); err != nil {
-		slog.Error(fmt.Sprintf("Error al escribir en memoria: %v", err))
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
+    if err := EscribirMemoria(req.PID, req.DireccionFisica, req.Datos); err != nil {
+        slog.Error(fmt.Sprintf("Error al escribir en memoria: %v", err))
+        w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(http.StatusInternalServerError)
+        resp, _ := json.Marshal(map[string]string{"error": err.Error()})
+        w.Write(resp)
+        return
+    }
 
-	respuesta := struct {
-		Status string `json:"status"`
-	}{Status: "OK"}
+    respuesta := struct {
+        Status string `json:"status"`
+    }{Status: "OK"}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(respuesta)
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(http.StatusOK)
+    resp, _ := json.Marshal(respuesta)
+    w.Write(resp)
 }

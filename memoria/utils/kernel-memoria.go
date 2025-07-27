@@ -50,7 +50,6 @@ func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudFinalizarProceso
 
 	
-
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
 		return

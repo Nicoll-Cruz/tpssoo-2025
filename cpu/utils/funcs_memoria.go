@@ -79,6 +79,7 @@ func LeerDeMemoria(pid int, dirFisica int, tam int) []byte {
 	return pagina
 }
 
+
 // Escribe un valor entero en la dirección lógica (con caché)
 func EscribirEnMemoria(pid int, dirFisica int, valor int) {
 	// Paso 1: traducir dirección lógica a física
@@ -95,9 +96,15 @@ func EscribirEnMemoria(pid int, dirFisica int, valor int) {
 	marco := numPagina
 
 
-
 	// Paso 3: obtener página desde caché (o traerla desde memoria si no está)
-	pagina := LeerPagina(pid, numPagina, dirFisica, valor)
+	pagina := LeerPagina(pid, numPagina, dirFisica, pageSize)
+
+	 // Garantizar tamaño correcto
+    if len(pagina) < pageSize {
+        tmp := make([]byte, pageSize)
+        copy(tmp, pagina)
+        pagina = tmp
+    }
 
 	// Paso 4: escribir en el desplazamiento
 	if desplazamiento >= len(pagina) {
