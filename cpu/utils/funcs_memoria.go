@@ -63,7 +63,7 @@ func LeerDeMemoria(pid int, dirFisica int, tam int) []byte {
 	desplazamiento := dirFisica % pageSize
 
 	// Paso 3: leer la página desde caché (o memoria si no está)
-	pagina := LeerPagina(pid, numPagina, dirFisica, tam)
+	pagina := LeerPaginaEnCache(pid, numPagina, dirFisica, tam)
 
 	// Paso 4: obtener el valor
 	if desplazamiento >= len(pagina) {
@@ -79,9 +79,8 @@ func LeerDeMemoria(pid int, dirFisica int, tam int) []byte {
 	return pagina
 }
 
-
 // Escribe un valor entero en la dirección lógica (con caché)
-func EscribirEnMemoria(pid int, dirFisica int, valor int) {
+func EscribirEnMemoria(pid int, dirFisica int, valor []byte) {
 	// Paso 1: traducir dirección lógica a física
 	//dirFisica, err := TraducirDireccionLogica(pid, dirLog)
 	/* if err != nil {
@@ -92,29 +91,28 @@ func EscribirEnMemoria(pid int, dirFisica int, valor int) {
 	// Paso 2: calcular número de página y desplazamiento
 	pageSize := globals.TAM_PAGINA
 	numPagina := dirFisica / pageSize
-	desplazamiento := dirFisica % pageSize
+	//desplazamiento := dirFisica % pageSize
 	marco := numPagina
 
+	/* // Paso 3: obtener página desde caché (o traerla desde memoria si no está)
+		pagina := LeerPagina(pid, numPagina, dirFisica, pageSize)
 
-	// Paso 3: obtener página desde caché (o traerla desde memoria si no está)
-	pagina := LeerPagina(pid, numPagina, dirFisica, pageSize)
+		 // Garantizar tamaño correcto
+	    if len(pagina) < pageSize {
+	        tmp := make([]byte, pageSize)
+	        copy(tmp, pagina)
+	        pagina = tmp
+	    }
 
-	 // Garantizar tamaño correcto
-    if len(pagina) < pageSize {
-        tmp := make([]byte, pageSize)
-        copy(tmp, pagina)
-        pagina = tmp
-    }
-
-	// Paso 4: escribir en el desplazamiento
-	if desplazamiento >= len(pagina) {
-		slog.Warn("Desplazamiento fuera de rango en escritura", "desplazamiento", desplazamiento)
-		return
-	}
-	pagina[desplazamiento] = byte(valor)
+		// Paso 4: escribir en el desplazamiento
+		if desplazamiento >= len(pagina) {
+			slog.Warn("Desplazamiento fuera de rango en escritura", "desplazamiento", desplazamiento)
+			return
+		}
+		pagina[desplazamiento] = byte(valor) */
 
 	// Paso 5: guardar página modificada en caché
-	EscribirPagina(pid, numPagina, pagina, marco)
+	EscribirPaginaEnCache(pid, numPagina, valor, marco, dirFisica)
 
 	// Paso 6: loguear
 	slog.Info(fmt.Sprintf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", pid, dirFisica, valor))

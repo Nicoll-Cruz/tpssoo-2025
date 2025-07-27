@@ -138,7 +138,7 @@ func MemoryDump(w http.ResponseWriter, r *http.Request) {
 
 	slog.Info(fmt.Sprintf("## PID: %d - Memory Dump solicitado", req.PID))
 
-	if err := crearArchivoMemoryDump(req.PID); err != nil {
+	if err := CrearArchivoMemoryDump(req.PID); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

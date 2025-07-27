@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-//Inicializamos la swap
+// Inicializamos la swap
 func InicializarSwap() error {
 	swapPath := globals.ServerConfig.Swapfile_path
 
@@ -44,7 +44,7 @@ func InicializarSwap() error {
 	return nil
 }
 
-//Asignamos paginas
+// Asignamos paginas
 func AsignarPaginaSwap() int {
 	globals.MutexSwap.Lock()
 	defer globals.MutexSwap.Unlock()
@@ -60,7 +60,7 @@ func AsignarPaginaSwap() int {
 	return len(globals.BitmapSwap) - 1
 }
 
-//Liberar Paginas
+// Liberar Paginas
 func LiberarPaginaSwap(indice int) {
 	globals.MutexSwap.Lock()
 	defer globals.MutexSwap.Unlock()
@@ -70,8 +70,8 @@ func LiberarPaginaSwap(indice int) {
 	}
 }
 
-//Escribir Swap
-func EscribirEnSwap(indice int, datos []byte) error {
+// Escribir Swap
+/* func EscribirEnSwap(indice int, datos []byte) error {
 	globals.MutexSwapFile.Lock()
 	defer globals.MutexSwapFile.Unlock()
 
@@ -84,10 +84,69 @@ func EscribirEnSwap(indice int, datos []byte) error {
 	offset := int64(indice * globals.ServerConfig.Page_size)
 	_, err = file.WriteAt(datos, offset)
 	return err
+} */
+
+func EscribirEnSwap(indice int, datos []byte) error {
+    globals.MutexSwapFile.Lock()
+    defer globals.MutexSwapFile.Unlock()
+
+    file, err := os.OpenFile(globals.ServerConfig.Swapfile_path, os.O_RDWR, 0644)
+    if err != nil {
+        return err
+    }
+    defer file.Close()
+
+    offset := int64(indice * globals.ServerConfig.Page_size)
+    // Expandir archivo si es necesario
+    info, err := file.Stat()
+    if err != nil {
+        return err
+    }
+    requiredSize := offset + int64(len(datos))
+    if info.Size() < requiredSize {
+        if err := file.Truncate(requiredSize); err != nil {
+            return err
+        }
+    }
+
+    _, err = file.WriteAt(datos, offset)
+    return err
 }
 
-//Leer desde la swap
 func LeerDesdeSwap(indice int) ([]byte, error) {
+    globals.MutexSwapFile.Lock()
+    defer globals.MutexSwapFile.Unlock()
+
+    file, err := os.Open(globals.ServerConfig.Swapfile_path)
+    if err != nil {
+        return nil, fmt.Errorf("error al abrir archivo SWAP: %v", err)
+    }
+    defer file.Close()
+
+    offset := int64(indice * globals.ServerConfig.Page_size)
+    buffer := make([]byte, globals.ServerConfig.Page_size)
+
+    // Validar tamaño del archivo antes de leer
+    info, err := file.Stat()
+    if err != nil {
+        return nil, fmt.Errorf("error al obtener información del archivo SWAP: %v", err)
+    }
+	
+    if offset+int64(len(buffer)) > info.Size() {
+        return nil, fmt.Errorf("lectura fuera de rango: offset %d, tamaño %d, archivo %d", offset, len(buffer), info.Size())
+    }
+
+    // Realizar lectura
+    _, err = file.ReadAt(buffer, offset)
+    if err != nil {
+        return nil, fmt.Errorf("error al leer desde SWAP en offset %d: %v", offset, err)
+    }
+
+    return buffer, nil
+}
+
+// Leer desde la swap
+func LeerDesdeSwap0(indice int) ([]byte, error) {  
 	globals.MutexSwapFile.Lock()
 	defer globals.MutexSwapFile.Unlock()
 
@@ -109,7 +168,7 @@ func CalcularNumeroPagina(nivelActual, indiceEntrada, nivelesTotales, entradasPo
 }
 
 func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase, pid int, file *os.File) error {
-	
+
 	for i, entrada := range tabla {
 		if entrada == nil {
 			continue
@@ -160,7 +219,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 				if entrada.Marco >= 0 && entrada.Marco < len(globals.MarcosLibres) {
 					globals.MarcosLibres[entrada.Marco] = false
 				}
-				
+
 				entrada.Marco = -1
 				entrada.Presente = false
 				globals.MutexMarcos.Unlock()
@@ -177,11 +236,11 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 			}
 		}
 	}
-	
+
 	return nil
 }
 
-//Suspender
+// Suspender
 func Suspender(pid int) error {
 	globals.MutexProcesos.Lock()
 	defer globals.MutexProcesos.Unlock()
@@ -217,7 +276,7 @@ func Suspender(pid int) error {
 	// Recorrer tabla jerárquica y swappear páginas con marco
 	err = SwappearTablaJerarquica(proceso.TablaPaginas, 1, 0, pid, file)
 	if err != nil {
-		
+
 		return fmt.Errorf("no se pudo acceder a la tabla para swappear los marcos")
 	}
 
@@ -236,7 +295,6 @@ func Suspender(pid int) error {
 	return nil
 }
 
-
 func ObtenerIndicesEntrada(direccionLogica int) []int {
 	indices := []int{}
 	niveles := globals.ServerConfig.Number_of_levels
@@ -251,7 +309,7 @@ func ObtenerIndicesEntrada(direccionLogica int) []int {
 	return indices
 }
 
-//DesSuspender
+// DesSuspender
 func DesSuspender(pid int) error {
 	globals.MutexProcesos.Lock()
 	defer globals.MutexProcesos.Unlock()
@@ -277,7 +335,7 @@ func DesSuspender(pid int) error {
 	cantPaginas := len(proceso.PaginasEnSwap)
 
 	if len(proceso.PaginasEnSwap) > 0 {
-		
+
 		if !EspacioDisponible(cantPaginas * globals.ServerConfig.Page_size) {
 			return fmt.Errorf("memoria insuficiente para des-suspender proceso %d", pid)
 		}
@@ -331,7 +389,7 @@ func DesSuspender(pid int) error {
 			// Liberar swap y loguear
 			LiberarPaginaSwap(swapIndex)
 			slog.Debug(fmt.Sprintf("PID %d - Página lógica %d restaurada en marco %d", pid, paginaLogica, marco))
-			
+
 			time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Swap_delay))
 			i++
 		}
@@ -340,16 +398,16 @@ func DesSuspender(pid int) error {
 		// Si no hay páginas en swap, asignamos marcos directamente
 		if !EspacioDisponible(proceso.TAMANIO) {
 			return fmt.Errorf("memoria insuficiente para des-suspender proceso %d", pid)
-		}	
+		}
 		cantidadMarcos := CalcularCantFrame(proceso.TAMANIO)
-		proceso.MarcosAsignados, _= AsignarFrame(cantidadMarcos)
-		
+		proceso.MarcosAsignados, _ = AsignarFrame(cantidadMarcos)
+
 	}
 
 	proceso.PaginasEnSwap = make(map[int]int)
 	proceso.Estado = "DESUSPENDIDO"
 	proceso.Metricas.CantidadSubidadMP += cantPaginas
-	
+
 	slog.Debug(fmt.Sprintf("PID %d des-suspendido - %d páginas restauradas", pid, cantPaginas))
 	return nil
 }

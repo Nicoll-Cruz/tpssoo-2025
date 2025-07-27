@@ -21,7 +21,7 @@ func InicializarCache(entries int, algoritmo string) {
 }
 
 // Leer una página desde la caché (si está). Si no traerla desde Memoria.
-func LeerPagina(pid int, pagina int, dirFisica int, tam int) []byte {
+func LeerPaginaEnCache(pid int, pagina int, dirFisica int, tam int) []byte {
 	globals.CacheMutex.Lock()
 	defer globals.CacheMutex.Unlock()
 
@@ -54,14 +54,14 @@ func LeerPagina(pid int, pagina int, dirFisica int, tam int) []byte {
 }
 
 // Escribir en una página (modificando el contenido en caché)
-func EscribirPagina(pid int, pagina int, contenido []byte, marco int) {
+func EscribirPaginaEnCache(pid int, pagina int, contenido []byte, marco int, dirFisica int) {
 	globals.CacheMutex.Lock()
 	defer globals.CacheMutex.Unlock()
 
 	if globals.EntradasCache == 0 {
 		// Cache deshabilitada - escribir directo en Memoria
 		slog.Info(fmt.Sprintf("PID: %d - Cache deshabilitada - Escribiendo directo Memoria", pid))
-		EscribirPaginaEnMemoria(pid, pagina, contenido, marco)
+		EscribirPaginaEnMemoria(pid, dirFisica, contenido, marco)
 		time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 
 		return
@@ -82,8 +82,6 @@ func EscribirPagina(pid int, pagina int, contenido []byte, marco int) {
 	marco = pagina
 	AgregarACache(pid, pagina, contenido, true, marco)
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
-
-	//
 }
 
 // Limpia la caché de un proceso y escribe páginas modificadas en Memoria
@@ -106,7 +104,6 @@ func LimpiarCache(pid int) {
 }
 
 // Algoritmo de reemplazo
-
 func AgregarACache(pid int, pagina int, contenido []byte, modificado bool, marco int) {
 	if len(globals.Cache) < globals.EntradasCache {
 		// Espacio disponible
@@ -230,7 +227,7 @@ func LeerPaginaDesdeMemoria(pid int, dirFisica int, tam int) []byte {
 	var res struct {
 		Contenido []byte `json:"contenido"`
 	}
-	
+
 	err = json.NewDecoder(resp.Body).Decode(&res)
 	if err != nil {
 		slog.Error("Error al decodificar contenido de página", "error", err)

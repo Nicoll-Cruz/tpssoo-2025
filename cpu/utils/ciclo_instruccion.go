@@ -89,7 +89,8 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 	case "WRITE":
 		valorTexto := instr.Parametros[1]
 		valorInt := hashString(valorTexto)
-		EscribirEnMemoria(p.PID, instr.DireccionFisica, valorInt)
+		data := []byte(valorTexto)
+		EscribirEnMemoria(p.PID, instr.DireccionFisica, data)
 		slog.Info(fmt.Sprintf("## PID:%d - WRITE - Direccion fisica:%d - Dato:%s - Valor guardado:%d",
 			p.PID, instr.DireccionFisica, valorTexto, valorInt))
 		return true
@@ -146,7 +147,7 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 			slog.Error("Error obteniendo instruccion", "error", err)
 			break
 		}
-		
+
 		// DECODE
 		decoded, err := Decode(rawInstr, proceso)
 		if err != nil {
@@ -175,7 +176,7 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 		//PC++
 		//proceso.PC++
 	}
-	
+
 	if interrumpido {
 		var procesoAEjecutar globals.PedidoDeInstruccion
 
@@ -184,5 +185,5 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 
 		slog.Debug("Me llego el proceso:", "PID", procesoAEjecutar.PID)
 		CicloInstruccion(procesoAEjecutar)
-	} 
+	}
 }

@@ -4,10 +4,10 @@ import (
 	"cpu/globals"
 	"encoding/json"
 	"fmt"
+	"general"
 	"log/slog"
 	"math"
 	"time"
-	"general"
 )
 
 // Traduce una dirección lógica a física simulando MMU + TLB
@@ -48,7 +48,7 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 	}
 	jsonData, _ := json.Marshal(payload)
 
-	resp, err := general.EnviarMensaje(ip,port,jsonData,"obtenerMarco")
+	resp, err := general.EnviarMensaje(ip, port, jsonData, "obtenerMarco")
 	//resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
 		slog.Error("Error al obtener marco desde Memoria", "error", err)
@@ -59,7 +59,7 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 		Marco    int  `json:"marco"`
 		Presente bool `json:"presente"`
 	}
-	err = json.Unmarshal(resp,&data)
+	err = json.Unmarshal(resp, &data)
 	if err != nil {
 		slog.Error("Error al parsear marco de Memoria", "error", err)
 		return 0, err
