@@ -75,9 +75,9 @@ var InterruptMutex sync.Mutex
 
 
 type Interrupcion struct{
-	PidActual 	int 	`json: "pidActual"`
-	PidNuevo 	int		`json: "pidNuevo"`
-	PCNuevo 	int 	`json: "pcnuevo"`
+	PidActual 	int 	`json:"pidActual"`
+	PidNuevo 	int		`json:"pidNuevo"`
+	PCNuevo 	int 	`json:"pcnuevo"`
 }
 
 var Interrupciones []Interrupcion
