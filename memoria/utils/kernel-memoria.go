@@ -1,4 +1,5 @@
 package utils
+
 import (
 	"encoding/json"
 	"fmt"
@@ -6,7 +7,6 @@ import (
 	"memoria/globals"
 	"net/http"
 )
-
 
 // funcion donde kernel envia json y verifica si hay espacio libre o no
 func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
@@ -49,13 +49,12 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
 func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudFinalizarProceso
 
-	
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Solicitud Invalida", http.StatusBadRequest)
 		return
 	}
 
-	slog.Debug("Pedido de Finalizar proceso", "Pid:",req.PID, "Tamanio: ", req.TAMANIO)
+	slog.Debug("Pedido de Finalizar proceso", "Pid:", req.PID, "Tamanio: ", req.TAMANIO)
 
 	err := EliminarProceso(req.PID)
 	if err != nil {
@@ -67,7 +66,7 @@ func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
 	respuesta := struct {
 		Status string `json:"status"`
 	}{Status: "OK"}
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(respuesta)
@@ -94,7 +93,7 @@ func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	respuesta := struct {
 		Status string `json:"status"`
 	}{Status: "OK"}
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(respuesta)
@@ -108,6 +107,8 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	slog.Debug("Llamar a DesSuspender()")
+
 	// Llamar a la lógica de des-suspensión
 	err := DesSuspender(proceso.PID)
 	if err != nil {
@@ -115,7 +116,7 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-
+	slog.Debug("Des-suspender Exitoso antes de enviar a kernel")
 	// Responder OK
 	respuesta := struct {
 		Status string `json:"status"`
@@ -124,6 +125,7 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(respuesta)
+	slog.Debug("Des-suspender Exitoso")
 }
 
 func MemoryDump(w http.ResponseWriter, r *http.Request) {

@@ -173,7 +173,7 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 			siguiente := tipoDispositivo.ColaEspera[0]
 			tipoDispositivo.ColaEspera = tipoDispositivo.ColaEspera[1:]
 			ioDispositivo.Ejecutando = siguiente
-			slog.Debug("Enviando a IO por FIN_IO, IO ID: %d, Proceso PID: %d", ioDispositivo.ID, siguiente.Proceso.PID)
+			slog.Debug(fmt.Sprintf("Enviando a IO por FIN_IO, IO ID: %d, Proceso PID: %d", ioDispositivo.ID, siguiente.Proceso.PID))
 			go EnviarIO(ioDispositivo, siguiente)
 		} else {
 			ioDispositivo.Ejecutando = nil
@@ -229,6 +229,6 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		slog.Info(fmt.Sprintf("## (<%d>) finalizó IO en %s y pasa a READY/SUSP READY", procesoADesbloquear.PID, tipoDispositivo.Nombre))
 	}
 
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
+	//w.WriteHeader(http.StatusOK)
+	//w.Write([]byte("OK"))
 }

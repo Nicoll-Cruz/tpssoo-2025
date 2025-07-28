@@ -34,12 +34,18 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 		return false
 	}
 
+	slog.Debug("ValidarEspacioMemoria - Enviando mensaje a memoria", "pid", proceso.PID, "endpoint", endpoint)
+
+
 	// Enviar mensaje a memoria
 	respMemoriaJson, err := general.EnviarMensaje(globals.ServerConfig.Ip_memory, globals.ServerConfig.Port_memory, mensaje, endpoint)
 	if err != nil {
 		slog.Warn("No hay espacio suficiente en memoria (error de conexión)", "pid", proceso.PID)
 		return false
 	}
+
+	slog.Debug("ValidarEspacioMemoria - Respuesta de memoria recibida", "pid", proceso.PID)
+
 
 	// Decodificar respuesta JSON
 	var respuesta struct {

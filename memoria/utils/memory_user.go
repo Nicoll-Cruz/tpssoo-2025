@@ -117,9 +117,9 @@ func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPagina
 func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error) {
 
 	slog.Debug(fmt.Sprintf("AccederTablaPagina: PID %d, Entradas %v", pid, entradas))
-	globals.MutexProcesos.Lock()
+	//globals.MutexProcesos.Lock()
 	proceso, ok := globals.Procesos[pid]
-	globals.MutexProcesos.Unlock()
+	//globals.MutexProcesos.Unlock()
 
 	if !ok {
 		return nil, fmt.Errorf("PID %d no existe", pid)
@@ -139,9 +139,9 @@ func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error)
 		}
 
 		// conteo de acceso y retardo por cada nivel
-		globals.MutexProcesos.Lock()
+		//globals.MutexProcesos.Lock()
 		proceso.Metricas.AccesosATablaPaginas++
-		globals.MutexProcesos.Unlock()
+		//globals.MutexProcesos.Unlock()
 		
 		time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
