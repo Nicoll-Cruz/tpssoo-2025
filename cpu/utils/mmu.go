@@ -44,7 +44,7 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 
 	payload := map[string]interface{}{
 		"pid":     pid,
-		"niveles": entradas,
+		"entradas": entradas,
 	}
 	jsonData, _ := json.Marshal(payload)
 

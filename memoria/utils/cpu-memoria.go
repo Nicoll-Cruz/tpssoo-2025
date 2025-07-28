@@ -88,10 +88,12 @@ func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 // nueva propuesta 2: tiene mas logs y mejor manejo de errores
 func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudMarco
-	slog.Debug("ObtenerMarco: Iniciando solicitud de marco")
+	//SIOSI
+	slog.Debug("ObtenerMarco: INICIANDO SOLICITUD DE MARCO")
 	// Decodificar solicitud
+	
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: "Solicitud invalida"})
+		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: "Solicitud inválida"})
 		return
 	}
 
@@ -99,13 +101,20 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	globals.MutexProcesos.Lock()
 	proceso, ok := globals.Procesos[req.PID]
 	globals.MutexProcesos.Unlock()
+	
+	//SIOSI
+	slog.Debug(fmt.Sprintf("ObtenerMarco: PID %d, Proceso encontrado: %v", proceso.PID, ok))
 	if !ok || proceso == nil {
 		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: fmt.Sprintf("PID %d no encontrado en Memoria", req.PID)})
 		return
 	}
 
+	//SIOSI
+	slog.Debug(fmt.Sprintf("ObtenerMarco: Proceso encontrado - PID: %d, Nombre: %v", req.PID, req.Entradas))
+
 	// Validar entradas
 	if len(req.Entradas) == 0 {
+		slog.Error("ObtenerMarco: Entradas vacías en la solicitud")
 		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: "Entradas inválidas en la solicitud"})
 		return
 	}
@@ -121,8 +130,11 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: "Tabla de páginas corrupta"})
 		return
 	}
+	
+	//SIOSI
+	slog.Debug(fmt.Sprintf("ObtenerMarco: EntradaFinal - Presente: %v, Marco: %d", entradaFinal.Presente, entradaFinal.Marco))
 
-	// Si la página no está presente, asignar marco
+	//Si la página no está presente, asignar marco
 	if !entradaFinal.Presente {
 		if len(proceso.MarcosAsignados) == 0 {
 			json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: "Sin marcos disponibles para asignar"})
@@ -132,11 +144,14 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		marco := proceso.MarcosAsignados[0]
 		proceso.MarcosAsignados = proceso.MarcosAsignados[1:]
 
+		slog.Debug(fmt.Sprintf("Antes de modificar: Marco: %d, Presente: %v", entradaFinal.Marco, entradaFinal.Presente))
 		entradaFinal.Marco = marco
 		entradaFinal.Presente = true
-		entradaFinal.Modificado = false
+		slog.Debug(fmt.Sprintf("Después de modificar: Marco: %d, Presente: %v", entradaFinal.Marco, entradaFinal.Presente))	
 
-		slog.Debug(fmt.Sprintf("PID: %d - Página asignada - Marco: %d", req.PID, marco))
+		//entradaFinal.Modificado = false
+
+		slog.Debug(fmt.Sprintf("PID: %d - Página asignada - Marco: %d, presente: %v", req.PID, entradaFinal.Marco, entradaFinal.Presente))
 	} else {
 		slog.Debug(fmt.Sprintf("PID: %d - Página ya presente - Marco: %d", req.PID, entradaFinal.Marco))
 	}

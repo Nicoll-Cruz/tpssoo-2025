@@ -104,7 +104,7 @@ var MutexSwapFile sync.Mutex
 // Para el acceso a espacio de usuario
 type EscrituraMemoria struct {
 	PID             int    `json:"pid"`
-	DireccionFisica int    `json:"direccion_fisica"`
+	DireccionFisica int    `json:"direccionFisica"`
 	Datos           []byte `json:"datos"`
 }
 

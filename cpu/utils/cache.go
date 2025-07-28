@@ -244,9 +244,9 @@ func EscribirPaginaEnMemoria(pid int, dirFisica int, contenido []byte, marco int
 	url := fmt.Sprintf("http://%s:%s/escribir", ip, port)
 
 	payload := map[string]interface{}{
-		"pid":       pid,
-		"pagina":    dirFisica,
-		"contenido": contenido,
+		"pid":       			      pid,
+		"direccionFisica": 	dirFisica,
+		"datos":            				contenido,
 	}
 
 	jsonData, _ := json.Marshal(payload)

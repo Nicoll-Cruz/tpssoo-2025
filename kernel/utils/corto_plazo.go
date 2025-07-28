@@ -26,8 +26,8 @@ func EjecutarPlanificadorCortoPlazo() {
 		for _, candidato := range candidatos {
 			pids = append(pids, candidato.PID)
 		}
-		slog.Debug(fmt.Sprintf("PCP [%s] - PIDs de candidatos ordenados: %v",
-			globals.ServerConfig.Scheduler_algorithm, pids))
+		//slog.Debug(fmt.Sprintf("PCP [%s] - PIDs de candidatos ordenados: %v",
+		//	globals.ServerConfig.Scheduler_algorithm, pids))
 
 		procesosExec := ObtenerExecOrdenado(exec)
 
@@ -35,8 +35,8 @@ func EjecutarPlanificadorCortoPlazo() {
 		for _, proceso := range procesosExec {
 			pidsExec = append(pidsExec, proceso.PID)
 		}
-		slog.Debug(fmt.Sprintf("PCP [%s] - Procesos en ejecución: %v",
-			globals.ServerConfig.Scheduler_algorithm, pidsExec))
+		// slog.Debug(fmt.Sprintf("PCP [%s] - Procesos en ejecución: %v",
+		//	globals.ServerConfig.Scheduler_algorithm, pidsExec))
 
 		for _, proceso := range candidatos {
 			// Intentar obtener una CPU disponible

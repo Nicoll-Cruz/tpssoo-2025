@@ -115,6 +115,8 @@ func CrearTablaJerarquica(cantNiveles, entradasPorNivel int) globals.TablaPagina
 }
 
 func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error) {
+
+	slog.Debug(fmt.Sprintf("AccederTablaPagina: PID %d, Entradas %v", pid, entradas))
 	globals.MutexProcesos.Lock()
 	proceso, ok := globals.Procesos[pid]
 	globals.MutexProcesos.Unlock()
@@ -153,6 +155,7 @@ func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error)
 			actual = entrada.Subtabla
 		}
 	}
+	slog.Debug(fmt.Sprintf("AccederTablaPagina: Entrada retornada - Presente: %v, Marco: %d", entrada.Presente, entrada.Marco))
 
 	return entrada, nil
 }

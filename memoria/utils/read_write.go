@@ -85,7 +85,7 @@ func EscribirMemoria(pid int, direccionFisica int, datos []byte) error {
 	copy(memoriaUsuario[direccionFisica:], bytesDatos)
 	globals.MutexMemoria.Unlock()
 
-	slog.Debug("Espacio de memoria actualizado: ", "RAM",memoriaUsuario)
+	// slog.Debug("Espacio de memoria actualizado: ", "RAM", memoriaUsuario)
 	// Actualizar metrica
 	globals.MutexProcesos.Lock()
 	proceso.Metricas.Escrituras++
