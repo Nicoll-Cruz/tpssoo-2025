@@ -153,7 +153,12 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	proceso := ioDispositivo.Ejecutando.Proceso
+	solicitud := ioDispositivo.Ejecutando
+	var proceso *globals.PCB = nil
+
+	if solicitud != nil {
+		proceso = solicitud.Proceso
+	}
 
 	switch data.Motivo {
 	case "FIN_IO":
