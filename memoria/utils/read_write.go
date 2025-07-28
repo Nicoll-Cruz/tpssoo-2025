@@ -18,6 +18,7 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	proceso, existe := globals.Procesos[pid]
 	globals.MutexProcesos.Unlock()
 
+
 	if !existe {
 		return nil, fmt.Errorf("proceso PID %d no existe", pid)
 	}
@@ -52,7 +53,8 @@ func LeerMemoria(pid int, direccionFisica int, tamanio int) ([]byte, error) {
 	globals.MutexProcesos.Lock()
 	proceso.Metricas.Lecturas++
 	globals.MutexProcesos.Unlock()
-
+	
+	
 	slog.Info(fmt.Sprintf("## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccionFisica, tamanio))
 
 	return datos, nil
@@ -85,7 +87,7 @@ func EscribirMemoria(pid int, direccionFisica int, datos []byte) error {
 	copy(memoriaUsuario[direccionFisica:], bytesDatos)
 	globals.MutexMemoria.Unlock()
 
-	// slog.Debug("Espacio de memoria actualizado: ", "RAM", memoriaUsuario)
+	slog.Debug("Espacio de memoria actualizado: ", "RAM", memoriaUsuario)
 	// Actualizar metrica
 	globals.MutexProcesos.Lock()
 	proceso.Metricas.Escrituras++

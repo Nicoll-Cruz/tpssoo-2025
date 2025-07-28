@@ -63,7 +63,8 @@ func LeerDeMemoria(pid int, dirFisica int, tam int) []byte {
 	desplazamiento := dirFisica % pageSize
 
 	// Paso 3: leer la página desde caché (o memoria si no está)
-	pagina := LeerPaginaEnCache(pid, numPagina, dirFisica, tam)
+	marco := globals.MarcoActual
+	pagina := LeerPaginaEnCacheConMarco(pid, numPagina, dirFisica, tam, marco)
 
 	// Paso 4: obtener el valor
 	if desplazamiento >= len(pagina) {
@@ -81,35 +82,12 @@ func LeerDeMemoria(pid int, dirFisica int, tam int) []byte {
 
 // Escribe un valor entero en la dirección lógica (con caché)
 func EscribirEnMemoria(pid int, dirFisica int, valor []byte) {
-	// Paso 1: traducir dirección lógica a física
-	//dirFisica, err := TraducirDireccionLogica(pid, dirLog)
-	/* if err != nil {
-		slog.Error("Error al traducir dirección lógica", "PID", pid, "dirLog", dirLog, "error", err)
-		return
-	} */
-
 	// Paso 2: calcular número de página y desplazamiento
 	pageSize := globals.TAM_PAGINA
 	numPagina := dirFisica / pageSize
 	//desplazamiento := dirFisica % pageSize
-	marco := numPagina
-
-	/* // Paso 3: obtener página desde caché (o traerla desde memoria si no está)
-		pagina := LeerPagina(pid, numPagina, dirFisica, pageSize)
-
-		 // Garantizar tamaño correcto
-	    if len(pagina) < pageSize {
-	        tmp := make([]byte, pageSize)
-	        copy(tmp, pagina)
-	        pagina = tmp
-	    }
-
-		// Paso 4: escribir en el desplazamiento
-		if desplazamiento >= len(pagina) {
-			slog.Warn("Desplazamiento fuera de rango en escritura", "desplazamiento", desplazamiento)
-			return
-		}
-		pagina[desplazamiento] = byte(valor) */
+	// Usar el marco obtenido de la traducción de direcciones
+	marco := globals.MarcoActual
 
 	// Paso 5: guardar página modificada en caché
 	EscribirPaginaEnCache(pid, numPagina, valor, marco, dirFisica)

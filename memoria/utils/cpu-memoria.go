@@ -75,6 +75,8 @@ func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	slog.Debug("Se leyó del EspacioDeUsuario: ", "DATOS: ", contenido)
+
 	// Respuesta correcta
 	respuesta := struct {
 		Datos []byte `json:"datos"`

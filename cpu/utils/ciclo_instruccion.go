@@ -69,11 +69,13 @@ func Decode(instruccion string, p globals.PedidoDeInstruccion) (globals.Instrucc
 
 	if decoded.Operacion == "READ" || decoded.Operacion == "WRITE" {
 		dirLog, _ := strconv.Atoi(partes[1])
-		dirFisica, err := TraducirDireccionLogica(p.PID, dirLog)
+		dirFisica, marco, err := TraducirDireccionLogicaConMarco(p.PID, dirLog)
 		if err != nil {
 			return globals.InstruccionDecodificada{}, err
 		}
 		decoded.DireccionFisica = dirFisica
+		// Guardamos el marco en una variable global temporal para usarlo en Execute
+		globals.MarcoActual = marco
 	}
 
 	return decoded, nil

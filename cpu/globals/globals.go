@@ -32,6 +32,9 @@ var TAM_PAGINA int
 var CANT_NIVELES int
 var CANT_ENTRADAS_TABLA int
 
+// Variable temporal para pasar el marco entre decode y execute
+var MarcoActual int
+
 // Estructura que espera la memoria
 type PedidoDeInstruccion struct {
 	PID int `json:"pid"`

@@ -22,6 +22,11 @@ func InicializarCache(entries int, algoritmo string) {
 
 // Leer una página desde la caché (si está). Si no traerla desde Memoria.
 func LeerPaginaEnCache(pid int, pagina int, dirFisica int, tam int) []byte {
+	return LeerPaginaEnCacheConMarco(pid, pagina, dirFisica, tam, dirFisica/globals.TAM_PAGINA)
+}
+
+// Versión extendida que recibe el marco correcto
+func LeerPaginaEnCacheConMarco(pid int, pagina int, dirFisica int, tam int, marco int) []byte {
 	globals.CacheMutex.Lock()
 	defer globals.CacheMutex.Unlock()
 
@@ -45,7 +50,7 @@ func LeerPaginaEnCache(pid int, pagina int, dirFisica int, tam int) []byte {
 
 	// Simular acceso a Memoria
 	contenido := LeerPaginaDesdeMemoria(pid, dirFisica, tam)
-	marco := dirFisica / globals.TAM_PAGINA
+	// Usar el marco que se pasa como parámetro
 	AgregarACache(pid, pagina, contenido, false, marco)
 
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
@@ -79,7 +84,7 @@ func EscribirPaginaEnCache(pid int, pagina int, contenido []byte, marco int, dir
 	}
 
 	slog.Info(fmt.Sprintf("PID: %d - Cache Miss - Pagina: %d", pid, pagina))
-	marco = pagina
+	// No modificamos el marco aquí, se debe pasar el correcto desde la traducción
 	AgregarACache(pid, pagina, contenido, true, marco)
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 }

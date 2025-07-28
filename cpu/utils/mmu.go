@@ -12,6 +12,12 @@ import (
 
 // Traduce una dirección lógica a física simulando MMU + TLB
 func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
+	dirFisica, _, err := TraducirDireccionLogicaConMarco(pid, dirLogica)
+	return dirFisica, err
+}
+
+// Versión extendida que también devuelve el marco físico
+func TraducirDireccionLogicaConMarco(pid int, dirLogica int) (int, int, error) {
 	// Paso 1: calcular número de página y desplazamiento
 	nroPagina := int(math.Floor(float64(dirLogica) / float64(globals.TAM_PAGINA))) //1)
 	desplazamiento := dirLogica % globals.TAM_PAGINA                               //2)
@@ -21,7 +27,7 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 		if marco, ok := BuscarEnTLB(pid, nroPagina); ok {
 			dirFisica := marco*globals.TAM_PAGINA + desplazamiento
 			slog.Info(fmt.Sprintf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina))
-			return dirFisica, nil
+			return dirFisica, marco, nil
 		}
 	}
 
@@ -52,7 +58,7 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 	//resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
 		slog.Error("Error al obtener marco desde Memoria", "error", err)
-		return 0, err
+		return 0, 0, err
 	}
 
 	var data struct {
@@ -62,7 +68,7 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 	err = json.Unmarshal(resp, &data)
 	if err != nil {
 		slog.Error("Error al parsear marco de Memoria", "error", err)
-		return 0, err
+		return 0, 0, err
 	}
 
 	marco := data.Marco
@@ -78,5 +84,5 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 
 	// Paso 7: devolver dirección física
 	dirFisica := marco*globals.TAM_PAGINA + desplazamiento
-	return dirFisica, nil
+	return dirFisica, marco, nil
 }
