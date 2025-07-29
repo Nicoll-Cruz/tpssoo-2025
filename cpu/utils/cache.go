@@ -164,7 +164,7 @@ func AgregarACache(pid int, pagina int, contenido []byte, modificado bool, marco
 	case "CLOCK":
 		reemplazoClock(pid, pagina, contenido, modificado, marco, dirFisica)
 	case "CLOCK-M":
-		reemplazoClockM(pid, pagina, contenido, modificado, marco)
+		reemplazoClockM(pid, pagina, contenido, modificado, marco, dirFisica)
 	default:
 		slog.Warn("Algoritmo de reemplazo desconocido, usando CLOCK por defecto")
 		reemplazoClock(pid, pagina, contenido, modificado, marco, dirFisica)
@@ -204,35 +204,41 @@ func reemplazoClock(pid int, pagina int, contenido []byte, modificado bool, marc
 }
 
 // CLOCK Mejorado (CLOCK-M)
-func reemplazoClockM(pid int, pagina int, contenido []byte, modificado bool, marco int) {
-	// Dos vueltas como máximo
-	for vueltas := 0; vueltas < 2; vueltas++ {
+func reemplazoClockM(pid int, pagina int, contenido []byte, modificado bool, marco int, dirFisica int) {
+	for vuelta := 0; vuelta < 2; vuelta++ {
 		for i := 0; i < globals.EntradasCache; i++ {
 			entrada := globals.Cache[globals.ClockPointer]
 
-			// Clase 1: U=0, M=0 → reemplazar directo
+			slog.Debug(fmt.Sprintf(
+				"CLOCK-M [vuelta %d] Ptr:%d -> Victima PID:%d Pag:%d U:%v M:%v DirFisica:%d",
+				vuelta, globals.ClockPointer, entrada.PID, entrada.Pagina, entrada.Usado, entrada.Modificado, entrada.DirFisica))
+
+			// Clase 1: U=0 M=0 → reemplazar directo
 			if !entrada.Usado && !entrada.Modificado {
-				reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco)
+				slog.Info(fmt.Sprintf("CLOCK-M >> Clase1 (U=0,M=0) -> reemplazando Pag:%d", entrada.Pagina))
+				reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco, dirFisica)
 				return
 			}
 
-			// Clase 2: U=0, M=1 → en segunda vuelta
-			if !entrada.Usado && entrada.Modificado && vueltas == 1 {
+			// Clase 2: U=0 M=1 → solo en la segunda vuelta
+			if !entrada.Usado && entrada.Modificado && vuelta == 1 {
+				slog.Info(fmt.Sprintf("CLOCK-M >> Clase2 (U=0,M=1) -> WriteBack Pag:%d", entrada.Pagina))
 				EscribirPaginaEnMemoria(entrada.PID, entrada.DirFisica, entrada.Contenido, entrada.Marco)
-				slog.Info(fmt.Sprintf("PID: %d - Memory Update Reemplazo Clock-M - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
-				reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco)
+				reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco, dirFisica)
 				return
 			}
 
-			// Clases 3 y 4: bajar bit de uso
+			// Clases 3 y 4: bajar bit de uso y avanzar
 			entrada.Usado = false
 			globals.ClockPointer = (globals.ClockPointer + 1) % globals.EntradasCache
 		}
 	}
+	slog.Warn("CLOCK-M >> No se encontró víctima después de 2 vueltas (esto no debería pasar)")
 }
 
+
 // Helper para reemplazo
-func reemplazarEntrada(vieja *globals.EntradaCache, pid int, pagina int, contenido []byte, modificado bool, marco int) {
+func reemplazarEntrada(vieja *globals.EntradaCache, pid int, pagina int, contenido []byte, modificado bool, marco int, dirFisica int) {
 	*vieja = globals.EntradaCache{
 		PID:        pid,
 		Pagina:     pagina,
@@ -240,6 +246,7 @@ func reemplazarEntrada(vieja *globals.EntradaCache, pid int, pagina int, conteni
 		Modificado: modificado,
 		Usado:      true,
 		Marco:      marco,
+		DirFisica: dirFisica,
 	}
 	slog.Debug(fmt.Sprintf("PID: %d - Cache Replace - Página: %d", pid, pagina))
 	globals.ClockPointer = (globals.ClockPointer + 1) % globals.EntradasCache
