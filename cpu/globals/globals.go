@@ -63,6 +63,7 @@ type EntradaCache struct {
 	Modificado bool
 	Usado      bool // Bit de uso (CLOCK y CLOCK-M)
 	Marco      int
+	DirFisica  int
 }
 
 var (

@@ -110,7 +110,7 @@ type EscrituraMemoria struct {
 
 type LecturaMemoria struct {
 	PID             int `json:"pid"`
-	DireccionFisica int `json:"direccion_fisica"`
+	DireccionFisica int `json:"direccionFisica"`
 	Tamanio         int `json:"tamanio"`
 }
 

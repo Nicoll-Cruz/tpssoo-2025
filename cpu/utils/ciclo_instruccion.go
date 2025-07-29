@@ -93,7 +93,7 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 		valorInt := hashString(valorTexto)
 		data := []byte(valorTexto)
 		EscribirEnMemoria(p.PID, instr.DireccionFisica, data)
-		slog.Info(fmt.Sprintf("## PID:%d - WRITE - Direccion fisica:%d - Dato:%s - Valor guardado:%d",
+		slog.Info(fmt.Sprintf("## PID:%d -Accion: WRITE - Direccion fisica:%d - Dato:%s - Valor guardado:%d",
 			p.PID, instr.DireccionFisica, valorTexto, valorInt))
 		return true
 
@@ -101,7 +101,7 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 		tam, _ := strconv.Atoi(instr.Parametros[1])
 		valor := LeerDeMemoria(p.PID, instr.DireccionFisica, tam)
 		valorLeido := string(valor)
-		slog.Info(fmt.Sprintf("## PID:%d - READ - Direccion fisica:%d - Tamaño:%d - Valor:%s",
+		slog.Info(fmt.Sprintf("## PID:%d - Accion: READ - Direccion fisica:%d - Tamaño:%d - Valor:%s",
 			p.PID, instr.DireccionFisica, tam, valorLeido))
 		return true
 

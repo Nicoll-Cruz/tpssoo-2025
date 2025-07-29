@@ -20,10 +20,10 @@ func InicializarCache(entries int, algoritmo string) {
 	slog.Debug(fmt.Sprintf("Cache inicializada - Entradas: %d - Algoritmo: %s", entries, algoritmo))
 }
 
-// Leer una página desde la caché (si está). Si no traerla desde Memoria.
+/* // Leer una página desde la caché (si está). Si no traerla desde Memoria.
 func LeerPaginaEnCache(pid int, pagina int, dirFisica int, tam int) []byte {
 	return LeerPaginaEnCacheConMarco(pid, pagina, dirFisica, tam, dirFisica/globals.TAM_PAGINA)
-}
+} */
 
 // Versión extendida que recibe el marco correcto
 func LeerPaginaEnCacheConMarco(pid int, pagina int, dirFisica int, tam int, marco int) []byte {
@@ -38,24 +38,50 @@ func LeerPaginaEnCacheConMarco(pid int, pagina int, dirFisica int, tam int, marc
 
 	// Buscar en caché
 	for _, entrada := range globals.Cache {
-		if entrada.PID == pid && entrada.Pagina == pagina {
+		if entrada.PID == pid && entrada.Pagina == pagina { //puede que necesite la validacion de dirFisica
 			entrada.Usado = true
-			slog.Info(fmt.Sprintf("PID: %d - Cache Hit - Pagina: %d", pid, pagina))
+			bytesLeidos := CalcularBytesLeidos(entrada, dirFisica, tam)
+			
 			time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
-			return entrada.Contenido
+			
+			slog.Info(fmt.Sprintf("PID: %d - Cache Hit Lectura - Pagina: %d", pid, pagina))
+
+			slog.Debug(fmt.Sprintf("Bytes leídos: %s", string(bytesLeidos)))		
+			
+			return bytesLeidos
 		}
 	}
 
-	slog.Info(fmt.Sprintf("PID: %d - Cache Miss - Pagina: %d", pid, pagina))
+	slog.Info(fmt.Sprintf("PID: %d - Cache Miss Lectura - Pagina: %d", pid, pagina))
 
 	// Simular acceso a Memoria
-	contenido := LeerPaginaDesdeMemoria(pid, dirFisica, tam)
+	dirFisica2 := marco * globals.TAM_PAGINA
+	contenido := LeerPaginaDesdeMemoria(pid, dirFisica2, globals.TAM_PAGINA)
+
+	slog.Debug(fmt.Sprintf("CONTENIDO LEÍDO: %v", string(contenido)))
+
 	// Usar el marco que se pasa como parámetro
-	AgregarACache(pid, pagina, contenido, false, marco)
+	AgregarACache(pid, pagina, contenido, false, marco, dirFisica)
 
+	bytesLeidos := CalcularBytesLeidos(globals.Cache[len(globals.Cache)-1], dirFisica, tam)
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
+	slog.Debug(fmt.Sprintf("PID: %d - Cache Add Lectura - Pagina: %d - Marco: %d", pid, pagina, marco))
+	return bytesLeidos
+}
 
-	return contenido
+
+func CalcularBytesLeidos(entrada *globals.EntradaCache, dirFisica int, tam int) []byte {
+	pageSize := globals.TAM_PAGINA
+	offset := dirFisica % pageSize
+
+	// Validar que no se salga del rango
+	if offset+tam >= len(entrada.Contenido) {
+		slog.Error(fmt.Sprintf("Offset fuera de rango: offset=%d, tam=%d, contenido_len=%d", offset, tam, len(entrada.Contenido)))
+		return nil // O manejar el error de otra forma
+	}
+
+	// Extraer exactamente los bytes solicitados
+	return entrada.Contenido[offset : offset+tam]
 }
 
 // Escribir en una página (modificando el contenido en caché)
@@ -73,19 +99,21 @@ func EscribirPaginaEnCache(pid int, pagina int, contenido []byte, marco int, dir
 	}
 
 	for _, entrada := range globals.Cache {
-		if entrada.PID == pid && entrada.Pagina == pagina {
+
+		//if entrada.PID == pid && entrada.Pagina == pagina {
+		if entrada.PID == pid && entrada.Pagina == pagina && entrada.DirFisica == dirFisica {
 			entrada.Contenido = contenido
 			entrada.Modificado = true
 			entrada.Usado = true
-			slog.Info(fmt.Sprintf("PID: %d - Cache Hit - Pagina: %d (actualizada)", pid, pagina))
+			slog.Info(fmt.Sprintf("PID: %d - Cache Hit Escritura - Pagina: %d (actualizada)", pid, pagina))
 			time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 			return
 		}
 	}
 
-	slog.Info(fmt.Sprintf("PID: %d - Cache Miss - Pagina: %d", pid, pagina))
+	slog.Info(fmt.Sprintf("PID: %d - Cache Miss Escritura - Pagina: %d", pid, pagina))
 	// No modificamos el marco aquí, se debe pasar el correcto desde la traducción
-	AgregarACache(pid, pagina, contenido, true, marco)
+	AgregarACache(pid, pagina, contenido, true, marco, dirFisica)
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 }
 
@@ -98,8 +126,8 @@ func LimpiarCache(pid int) {
 		entrada := globals.Cache[i]
 		if entrada.PID == pid {
 			if entrada.Modificado {
-				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido, entrada.Marco)
-				slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
+				EscribirPaginaEnMemoria(entrada.PID, entrada.DirFisica, entrada.Contenido, entrada.Marco)
+				slog.Info(fmt.Sprintf("PID: %d - Memory Update Limpiar Cache - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
 			}
 			globals.Cache = append(globals.Cache[:i], globals.Cache[i+1:]...)
 		} else {
@@ -109,9 +137,11 @@ func LimpiarCache(pid int) {
 }
 
 // Algoritmo de reemplazo
-func AgregarACache(pid int, pagina int, contenido []byte, modificado bool, marco int) {
+func AgregarACache(pid int, pagina int, contenido []byte, modificado bool, marco int, dirFisica int) {
+
 	if len(globals.Cache) < globals.EntradasCache {
 		// Espacio disponible
+		slog.Info(fmt.Sprintf("PID: %d - Antes Cache Add - Pagina: %d - dirFisica: %d", pid, pagina, dirFisica))
 		globals.Cache = append(globals.Cache, &globals.EntradaCache{
 			PID:        pid,
 			Pagina:     pagina,
@@ -119,32 +149,39 @@ func AgregarACache(pid int, pagina int, contenido []byte, modificado bool, marco
 			Modificado: modificado,
 			Usado:      true,
 			Marco:      marco,
+			DirFisica:  dirFisica,
 		})
-		slog.Info(fmt.Sprintf("PID: %d - Cache Add - Pagina: %d", pid, pagina))
+		// Log de la caché
+		for i, e := range globals.Cache {
+			slog.Debug(fmt.Sprintf("CACHE[%d] -> PID=%d, Pagina=%d, DirFisica=%d, Marco=%d, Modificado=%v, Usado=%v",
+				i, e.PID, e.Pagina, e.DirFisica, e.Marco, e.Modificado, e.Usado))
+		}
 		return
 	}
 
 	// Selección de víctima según el algoritmo configurado
 	switch globals.CacheReplacement {
 	case "CLOCK":
-		reemplazoClock(pid, pagina, contenido, modificado, marco)
+		reemplazoClock(pid, pagina, contenido, modificado, marco, dirFisica)
 	case "CLOCK-M":
 		reemplazoClockM(pid, pagina, contenido, modificado, marco)
 	default:
 		slog.Warn("Algoritmo de reemplazo desconocido, usando CLOCK por defecto")
-		reemplazoClock(pid, pagina, contenido, modificado, marco)
+		reemplazoClock(pid, pagina, contenido, modificado, marco, dirFisica)
 	}
+	slog.Info(fmt.Sprintf("PID: %d - Antes Cache Add - Pagina: %d - dirFisica: %d", pid, pagina, dirFisica))
 }
 
 // CLOCK tradicional
-func reemplazoClock(pid int, pagina int, contenido []byte, modificado bool, marco int) {
+func reemplazoClock(pid int, pagina int, contenido []byte, modificado bool, marco int, dirFisica int) {
 	for {
 		entrada := globals.Cache[globals.ClockPointer]
-
+		slog.Debug(fmt.Sprintf("La entrada elegida es: pid %d, pag %d, modificado %v, dirFisica %d, marco %d, usado %v", entrada.PID, entrada.Pagina, entrada.Modificado,
+			entrada.DirFisica, entrada.Marco, entrada.Usado))
 		if !entrada.Usado {
 			if entrada.Modificado {
-				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido, marco)
-				slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
+				EscribirPaginaEnMemoria(entrada.PID, entrada.DirFisica, entrada.Contenido, entrada.Marco)
+				slog.Info(fmt.Sprintf("PID: %d - Memory Update ReemplazoClock- Página: %d - Frame: %d - dirFisica: %d", entrada.PID, entrada.Pagina, entrada.Marco, entrada.DirFisica))
 			}
 
 			globals.Cache[globals.ClockPointer] = &globals.EntradaCache{
@@ -154,8 +191,9 @@ func reemplazoClock(pid int, pagina int, contenido []byte, modificado bool, marc
 				Modificado: modificado,
 				Usado:      true,
 				Marco:      marco,
+				DirFisica:  dirFisica,
 			}
-			slog.Debug(fmt.Sprintf("PID: %d - Cache Replace - Página: %d", pid, pagina))
+			slog.Debug(fmt.Sprintf("PID: %d - Cache Replace - Página: %d - DirFisica: %d", pid, pagina, dirFisica))
 			globals.ClockPointer = (globals.ClockPointer + 1) % globals.EntradasCache
 			return
 		}
@@ -180,8 +218,8 @@ func reemplazoClockM(pid int, pagina int, contenido []byte, modificado bool, mar
 
 			// Clase 2: U=0, M=1 → en segunda vuelta
 			if !entrada.Usado && entrada.Modificado && vueltas == 1 {
-				EscribirPaginaEnMemoria(entrada.PID, entrada.Pagina, entrada.Contenido, marco)
-				slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
+				EscribirPaginaEnMemoria(entrada.PID, entrada.DirFisica, entrada.Contenido, entrada.Marco)
+				slog.Info(fmt.Sprintf("PID: %d - Memory Update Reemplazo Clock-M - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
 				reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco)
 				return
 			}
@@ -238,7 +276,7 @@ func LeerPaginaDesdeMemoria(pid int, dirFisica int, tam int) []byte {
 		slog.Error("Error al decodificar contenido de página", "error", err)
 		return make([]byte, globals.TAM_PAGINA)
 	}
-
+	slog.Debug(fmt.Sprintf("PID: %d - LEYÓ DE MEMORIA - DirFisica: %d - Contenido: %v", pid, dirFisica, res.Contenido))
 	return res.Contenido
 
 }
@@ -248,10 +286,12 @@ func EscribirPaginaEnMemoria(pid int, dirFisica int, contenido []byte, marco int
 	port := strconv.Itoa(globals.ClientConfig.Port_memory)
 	url := fmt.Sprintf("http://%s:%s/escribir", ip, port)
 
+	slog.Debug(fmt.Sprintf("DEBUG >> Enviando a memoria: dirFisica=%d marco=%d", dirFisica, marco))
+
 	payload := map[string]interface{}{
-		"pid":       			      pid,
-		"direccionFisica": 	dirFisica,
-		"datos":            				contenido,
+		"pid":             pid,
+		"direccionFisica": dirFisica,
+		"datos":           contenido,
 	}
 
 	jsonData, _ := json.Marshal(payload)
@@ -264,6 +304,6 @@ func EscribirPaginaEnMemoria(pid int, dirFisica int, contenido []byte, marco int
 	defer resp.Body.Close()
 
 	numeroPagina := dirFisica / globals.TAM_PAGINA
-	slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", pid, numeroPagina, marco))
+	slog.Info(fmt.Sprintf("PID: %d - Memory Update Escribir en Mmeoria - Página: %d - Frame: %d", pid, numeroPagina, marco))
 
 }

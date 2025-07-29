@@ -57,7 +57,7 @@ func AsignarPaginaSwap() int {
 	}
 	//Si no hay lugar, agregamos nueva pagina al bitmap y lo devolvemos
 	globals.BitmapSwap = append(globals.BitmapSwap, true)
-	slog.Debug("Se asigna cuando o hay espacio en la bitmap", "pagina: ", len(globals.BitmapSwap)-1)
+	// slog.Debug("Se asigna cuando o hay espacio en la bitmap", "pagina: ", len(globals.BitmapSwap)-1)
 	return len(globals.BitmapSwap) - 1
 }
 
@@ -162,8 +162,8 @@ func CalcularNumeroPagina(nivelActual, indiceEntrada, nivelesTotales, entradasPo
 }
 
 func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase, pid int, file *os.File) error {
-	slog.Debug(fmt.Sprintf("SwappearTablaJerarquica: Nivel actual %d, Página base %d, PID %d", nivelActual, paginaBase, pid))
-	slog.Debug(fmt.Sprintf("Tabla tiene %d entradas", len(tabla)))
+	// slog.Debug(fmt.Sprintf("SwappearTablaJerarquica: Nivel actual %d, Página base %d, PID %d", nivelActual, paginaBase, pid))
+	// slog.Debug(fmt.Sprintf("Tabla tiene %d entradas", len(tabla)))
 
 	for i, entrada := range tabla {
 		slog.Debug(fmt.Sprintf("Procesando entrada %d de %d", i, len(tabla)))
@@ -183,7 +183,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 
 		if nivelActual == globals.ServerConfig.Number_of_levels {
 			//eliminar despues
-			slog.Debug("estoy en el ultimo nivel de la tabla", "pid", pid)
+			// slog.Debug("estoy en el ultimo nivel de la tabla", "pid", pid)
 
 			//swapear toda página con marco válido, aunque Presente sea false
 			if entrada.Marco >= 0 && entrada.Presente {
@@ -191,7 +191,6 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 					entrada.Presente = true // aseguramos flag
 				} */
 
-				slog.Debug(fmt.Sprintf("PASA POR ACA "))
 				// Obtener contenido de memoria
 				//globals.MutexMarcos.Lock()
 				inicio := entrada.Marco * globals.ServerConfig.Page_size
@@ -224,7 +223,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 				//globals.MutexMarcos.Unlock()
 
 				slog.Debug(fmt.Sprintf("PID %d - Página lógica %d swappeada en bloque %d", pid, paginaLogica, swapIndex))
-				slog.Debug(fmt.Sprintf("Simulando retardo de SWAP para PID %d", pid))
+				// slog.Debug(fmt.Sprintf("Simulando retardo de SWAP para PID %d", pid))
 				time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Swap_delay))
 			} else {
 				slog.Debug(fmt.Sprintf("PID %d - Página lógica %d no tiene marco asignado o no está presente", pid, paginaLogica))

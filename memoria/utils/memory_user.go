@@ -145,7 +145,7 @@ func AccederTablaPagina(pid int, entradas []int) (*globals.EntradaPagina, error)
 		
 		time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Memory_delay))
 
-		slog.Debug(fmt.Sprintf("PID: %d - Acceso tabla - Nivel %d - Entrada %d", pid, i+1, indice))
+		// slog.Debug(fmt.Sprintf("PID: %d - Acceso tabla - Nivel %d - Entrada %d", pid, i+1, indice))
 
 		// Si no es el Ultimo nivel, seguir recorriendo
 		if i < len(entradas)-1 {

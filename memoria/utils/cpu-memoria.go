@@ -56,41 +56,10 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 	))
 }
 
-// Devuelve un slice de bytes
-func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
-	var lectura globals.LecturaMemoria
-
-	if err := json.NewDecoder(r.Body).Decode(&lectura); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"error": "Solicitud inválida"})
-		return
-	}
-
-	contenido, err := LeerMemoria(lectura.PID, lectura.DireccionFisica, lectura.Tamanio)
-	if err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
-		return
-	}
-
-	slog.Debug("Se leyó del EspacioDeUsuario: ", "DATOS: ", contenido)
-
-	// Respuesta correcta
-	respuesta := struct {
-		Datos []byte `json:"datos"`
-	}{Datos: contenido}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(respuesta)
-}
-
 // nueva propuesta 2: tiene mas logs y mejor manejo de errores
 func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudMarco
-	//SIOSI
+	
 	slog.Debug("ObtenerMarco: INICIANDO SOLICITUD DE MARCO")
 	// Decodificar solicitud
 	
@@ -104,15 +73,15 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	proceso, ok := globals.Procesos[req.PID]
 	globals.MutexProcesos.Unlock()
 	
-	//SIOSI
-	slog.Debug(fmt.Sprintf("ObtenerMarco: PID %d, Proceso encontrado: %v", proceso.PID, ok))
+	// slog.Debug(fmt.Sprintf("ObtenerMarco: PID %d, Proceso encontrado: %v", proceso.PID, ok))
+	
 	if !ok || proceso == nil {
 		json.NewEncoder(w).Encode(globals.RespuestaMarco{Error: fmt.Sprintf("PID %d no encontrado en Memoria", req.PID)})
 		return
 	}
 
 	//SIOSI
-	slog.Debug(fmt.Sprintf("ObtenerMarco: Proceso encontrado - PID: %d, Nombre: %v", req.PID, req.Entradas))
+	slog.Debug(fmt.Sprintf("ObtenerMarco: Proceso encontrado - PID: %d, Entrada: %v", req.PID, req.Entradas))
 
 	// Validar entradas
 	if len(req.Entradas) == 0 {
@@ -180,6 +149,7 @@ func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	slog.Debug(fmt.Sprintf("Escribiendo en Memoria, PID: %d DirFisica: %d datos: %v %s", req.PID,req.DireccionFisica, req.Datos, string(req.Datos)))
 	if req.PID < 0 || req.DireccionFisica < 0 || len(req.Datos) == 0 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
@@ -205,4 +175,35 @@ func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	resp, _ := json.Marshal(respuesta)
 	w.Write(resp)
+}
+
+// Devuelve un slice de bytes
+func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
+	var lectura globals.LecturaMemoria
+
+	if err := json.NewDecoder(r.Body).Decode(&lectura); err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Solicitud inválida"})
+		return
+	}
+	slog.Debug(fmt.Sprintf("Leyendo en Memoria, PID: %d DirFisica: %d Tamnio: %v", lectura.PID,lectura.DireccionFisica, lectura.Tamanio))
+	contenido, err := LeerMemoria(lectura.PID, lectura.DireccionFisica, lectura.Tamanio)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		return
+	}
+
+	slog.Debug("Se leyó del EspacioDeUsuario: ", "DATOS: ", contenido)
+
+	// Respuesta correcta
+	respuesta := struct {
+		Datos []byte `json:"contenido"`
+	}{Datos: contenido}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(respuesta)
 }
