@@ -316,7 +316,7 @@ func LeerPaginaDesdeMemoria(pid int, dirFisica int, tam int) []byte {
 		slog.Error("Error al decodificar contenido de página", "error", err)
 		return make([]byte, globals.TAM_PAGINA)
 	}
-	slog.Debug(fmt.Sprintf("PID: %d - LEYÓ DE MEMORIA - DirFisica: %d - Contenido: %v", pid, dirFisica, res.Contenido))
+	slog.Debug(fmt.Sprintf("PID: %d - LEYÓ DE MEMORIA - DirFisica: %d - Contenido: %s", pid, dirFisica, string(res.Contenido)))
 	return res.Contenido
 
 }
