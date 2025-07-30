@@ -18,11 +18,11 @@ func TraducirDireccionLogica(pid int, dirLogica int) (int, error) {
 
 // Versión extendida que también devuelve el marco físico
 func TraducirDireccionLogicaConMarco(pid int, dirLogica int) (int, int, error) {
-	// Paso 1: calcular número de página y desplazamiento
+	// calcular número de página y desplazamiento
 	nroPagina := int(math.Floor(float64(dirLogica) / float64(globals.TAM_PAGINA))) //1)
 	desplazamiento := dirLogica % globals.TAM_PAGINA                               //2)
 
-	// Paso 2: buscar en la TLB solo si está habilitada
+	// buscar en la TLB solo si está habilitada
 	if globals.ClientConfig.Tlb_entries > 0 {
 		if marco, ok := BuscarEnTLB(pid, nroPagina); ok {
 			dirFisica := marco*globals.TAM_PAGINA + desplazamiento
@@ -33,7 +33,6 @@ func TraducirDireccionLogicaConMarco(pid int, dirLogica int) (int, int, error) {
 
 	slog.Info(fmt.Sprintf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina)) //obligatorio
 
-	// Paso 3: calcular entradas por nivel (paginación multinivel)
 	entradas := make([]int, globals.CANT_NIVELES)
 	for nivel := 1; nivel <= globals.CANT_NIVELES; nivel++ {
 		exp := globals.CANT_NIVELES - nivel
@@ -41,7 +40,7 @@ func TraducirDireccionLogicaConMarco(pid int, dirLogica int) (int, int, error) {
 		entradas[nivel-1] = (nroPagina / divisor) % globals.CANT_ENTRADAS_TABLA
 	}
 
-	// Paso 4: solicitar a Memoria el marco correspondiente
+	
 	ip := globals.ClientConfig.Ip_memory
 	port := globals.ClientConfig.Port_memory
 	//url := fmt.Sprintf("http://%s:%s/obtenerMarco", ip, port)
@@ -74,15 +73,15 @@ func TraducirDireccionLogicaConMarco(pid int, dirLogica int) (int, int, error) {
 	marco := data.Marco
 	slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nroPagina, marco)) //obligatorio
 
-	// Paso 5: actualizar TLB si está habilitada
+	
 	if globals.ClientConfig.Tlb_entries > 0 {
 		ActualizarTLB(pid, nroPagina, marco)
 	}
 
-	// Paso 6: simular delay por acceso a Memoria
+	
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 
-	// Paso 7: devolver dirección física
+	// Calcular dirección física
 	dirFisica := marco*globals.TAM_PAGINA + desplazamiento
 	return dirFisica, marco, nil
 }

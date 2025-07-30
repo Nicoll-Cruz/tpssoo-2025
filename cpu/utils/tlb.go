@@ -64,11 +64,14 @@ func ActualizarTLB(pid int, pagina int, marco int) {
 	tlbMutex.Lock()
 	defer tlbMutex.Unlock()
 
-	// Si ya existe, se reemplaza
-	for i, e := range tlb {
+	// Si ya existe, solo actualizar el marco sin cambiar la posición
+	for _, e := range tlb {
 		if e.PID == pid && e.Pagina == pagina {
-			tlb = append(tlb[:i], tlb[i+1:]...)
-			break
+			e.Marco = marco
+			e.Acceso = tlbAccessCounter // actualizar para LRU si es necesario
+			tlbAccessCounter++
+			slog.Debug(fmt.Sprintf("TLB actualizada - PID: %d, Página: %d, Marco: %d (entrada existente)", pid, pagina, marco))
+			return
 		}
 	}
 
@@ -86,6 +89,8 @@ func ActualizarTLB(pid int, pagina int, marco int) {
 			}
 			tlb = append(tlb[:minIdx], tlb[minIdx+1:]...)
 		} else { // FIFO por defecto
+			eliminada := tlb[0]
+			slog.Debug(fmt.Sprintf("TLB FIFO reemplazo - Eliminando PID: %d, Página: %d", eliminada.PID, eliminada.Pagina))
 			tlb = tlb[1:]
 		}
 	}
@@ -98,6 +103,8 @@ func ActualizarTLB(pid int, pagina int, marco int) {
 		Acceso: tlbAccessCounter,
 	})
 	tlbAccessCounter++
+	
+	slog.Debug(fmt.Sprintf("TLB nueva entrada - PID: %d, Página: %d, Marco: %d (total entradas: %d)", pid, pagina, marco, len(tlb)))
 }
 
 func LimpiarTLB(pid int) {

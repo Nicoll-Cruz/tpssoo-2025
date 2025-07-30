@@ -235,7 +235,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 			if err != nil {
 				return err
 			}
-			slog.Debug(fmt.Sprintf("SwappearTablaJerarquica: Procesando entrada %d en nivel %d", i, nivelActual))
+			//slog.Debug(fmt.Sprintf("SwappearTablaJerarquica: Procesando entrada %d en nivel %d", i, nivelActual))
 		}
 	}
 	return nil

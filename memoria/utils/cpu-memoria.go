@@ -80,7 +80,7 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	//SIOSI
+	
 	slog.Debug(fmt.Sprintf("ObtenerMarco: Proceso encontrado - PID: %d, Entrada: %v", req.PID, req.Entradas))
 
 	// Validar entradas
@@ -102,7 +102,7 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	
-	//SIOSI
+	
 	slog.Debug(fmt.Sprintf("ObtenerMarco: EntradaFinal - Presente: %v, Marco: %d", entradaFinal.Presente, entradaFinal.Marco))
 
 	//Si la página no está presente, asignar marco
@@ -119,8 +119,6 @@ func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 		entradaFinal.Marco = marco
 		entradaFinal.Presente = true
 		slog.Debug(fmt.Sprintf("Después de modificar: Marco: %d, Presente: %v", entradaFinal.Marco, entradaFinal.Presente))	
-
-		//entradaFinal.Modificado = false
 
 		slog.Debug(fmt.Sprintf("PID: %d - Página asignada - Marco: %d, presente: %v", req.PID, entradaFinal.Marco, entradaFinal.Presente))
 	} else {

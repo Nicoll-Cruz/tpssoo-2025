@@ -82,7 +82,6 @@ var EspacioDeMemoria []byte
 type EntradaPagina struct {
 	Marco      int          // Solo en el último nivel, ubicación en memoria física (-1 si está en SWAP)
 	Presente   bool         // Indica si está en memoria principal o en SWAP
-	Modificado bool         // Indica si la página fue escrita (modificada) mientras estuvo cargada en la CPU
 	Subtabla   TablaPaginas // Solo en niveles intermedios
 }
 
