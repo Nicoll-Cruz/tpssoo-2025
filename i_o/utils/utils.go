@@ -155,7 +155,7 @@ func ManejoDeDesconexion(nombre string) {
 		if err != nil {
 			slog.Error("Error al enviar DESCONECTADO al Kernel", "error", err)
 		} else {
-			slog.Warn(fmt.Sprintf("IO <%s> desconectado correctamente", nombre))
+			slog.Debug(fmt.Sprintf("IO <%s> desconectado correctamente", nombre))
 		}
 		os.Exit(0)
 	}()

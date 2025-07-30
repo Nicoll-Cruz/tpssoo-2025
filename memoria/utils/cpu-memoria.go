@@ -149,7 +149,7 @@ func EscribirEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Debug(fmt.Sprintf("Escribiendo en Memoria, PID: %d DirFisica: %d datos: %v %s", req.PID,req.DireccionFisica, req.Datos, string(req.Datos)))
+	slog.Debug(fmt.Sprintf("Escribiendo en Memoria, PID: %d DirFisica: %d datos: %s", req.PID,req.DireccionFisica, string(req.Datos)))
 	if req.PID < 0 || req.DireccionFisica < 0 || len(req.Datos) == 0 {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
@@ -196,7 +196,7 @@ func LeerEspacioUsuario(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Debug("Se leyó del EspacioDeUsuario: ", "DATOS: ", contenido)
+	//slog.Debug("Se leyó del EspacioDeUsuario: ", "DATOS: ", contenido)
 
 	// Respuesta correcta
 	respuesta := struct {

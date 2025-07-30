@@ -131,9 +131,9 @@ func intentarMoverProceso(proceso *globals.PCB) bool {
 		CambiarEstadoProceso(proceso, globals.Ready)
 
 		if estadoAnterior == globals.SuspReady {
-			slog.Info(fmt.Sprintf("## (%d) - Proceso desuspendido de swap a RAM", proceso.PID))
+			slog.Debug(fmt.Sprintf("## (%d) - Proceso desuspendido de swap a RAM", proceso.PID))
 		} else {
-			slog.Info(fmt.Sprintf("## (%d) - Proceso pasó a READY desde NEW", proceso.PID))
+			slog.Debug(fmt.Sprintf("## (%d) - Proceso pasó a READY desde NEW", proceso.PID))
 		}
 		return true
 	}

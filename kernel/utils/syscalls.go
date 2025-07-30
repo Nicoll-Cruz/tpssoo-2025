@@ -219,7 +219,7 @@ func IO(pid int, parametros []string) {
 			slog.Debug("Enviando a IO por Syscall IO")
 			go EnviarIO(ioDispositivo, solicitud)
 
-			slog.Info(fmt.Sprintf("## (%d) - IO asignado directamente a '%s'", pid, nombreIO))
+			slog.Debug(fmt.Sprintf("## (%d) - IO asignado directamente a '%s'", pid, nombreIO))
 			return
 		}
 	}

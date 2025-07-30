@@ -226,7 +226,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 				// slog.Debug(fmt.Sprintf("Simulando retardo de SWAP para PID %d", pid))
 				time.Sleep(time.Millisecond * time.Duration(globals.ServerConfig.Swap_delay))
 			} else {
-				slog.Debug(fmt.Sprintf("PID %d - Página lógica %d no tiene marco asignado o no está presente", pid, paginaLogica))
+				//slog.Debug(fmt.Sprintf("PID %d - Página lógica %d no tiene marco asignado o no está presente", pid, paginaLogica))
 			}
 
 		} else if entrada.Subtabla != nil {

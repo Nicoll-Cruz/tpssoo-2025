@@ -27,10 +27,10 @@ func IniciarConfiguracion(filePath string) *globals.ConfigCpu {
 
 	// Loguear deshabilitación de TLB y Cache
 	if config.Tlb_entries == 0 {
-		slog.Info("TLB deshabilitada (entries = 0)")
+		slog.Debug("TLB deshabilitada (entries = 0)")
 	}
 	if config.Cache_entries == 0 {
-		slog.Info("Cache deshabilitada (entries = 0)")
+		slog.Debug("Cache deshabilitada (entries = 0)")
 	}
 
 	return config
@@ -50,13 +50,13 @@ func IniciarProceso(respuesta http.ResponseWriter, solicitud *http.Request) {
 	err := decoder.Decode(&procesoAEjecutar)
 	if err != nil {
 
-		slog.Info("Error al decodificar mensaje" + err.Error())
+		slog.Debug("Error al decodificar mensaje" + err.Error())
 		respuesta.WriteHeader(http.StatusBadRequest)
 		respuesta.Write([]byte("error al decodificar mensaje"))
 		return
 	}
 
-	slog.Info("Me llego el proceso:", "PID", procesoAEjecutar.PID)
+	slog.Debug("Me llego el proceso:", "PID", procesoAEjecutar.PID)
 	CicloInstruccion(procesoAEjecutar)
 
 	respuesta.WriteHeader(http.StatusOK)
@@ -68,13 +68,13 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	var mensaje globals.Mensaje
 	err := decoder.Decode(&mensaje)
 	if err != nil {
-		slog.Info("Error al decodificar mensaje" + err.Error())
+		slog.Debug("Error al decodificar mensaje" + err.Error())
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("Error al decodificar mensaje"))
 		return
 	}
 
-	slog.Info("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
+	slog.Debug("Me llego un mensaje de un cliente", "Mensaje:", mensaje)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
@@ -87,12 +87,7 @@ func hashString(s string) int {
 	}
 	return hash
 } 
-/* func hashString(input string) []byte {
-    // Usa una función de hash que devuelva un []byte, como SHA256
-    hasher := sha256.New()
-    hasher.Write([]byte(input))
-    return hasher.Sum(nil)
-} */
+
 
 func EnviarConfiguracionCPU() error {
 
@@ -117,13 +112,6 @@ func EnviarConfiguracionCPU() error {
 
 	slog.Debug("Respuesta del Kernel", "body", string(resp))
 
-	/* // Procesar el cuerpo de la respuesta
-	var respuesta struct {
-		Status string `json:"status"`
-	}
-	err = json.Unmarshal(resp, &respuesta)
-	if err != nil {
-		return fmt.Errorf("Error al interpretar respuesta: %v", err)
-	} */
+
 	return nil
 }

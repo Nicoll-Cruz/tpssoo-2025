@@ -31,9 +31,9 @@ func InicializarTLB(entries int) {
 	tlbClock = 0
 	tlbAccessCounter = 0
 	if tlbEntries == 0 {
-		slog.Info("TLB deshabilitada (entries = 0)")
+		slog.Debug("TLB deshabilitada (entries = 0)")
 	} else {
-		slog.Info(fmt.Sprintf("TLB inicializada - Entradas: %d - Algoritmo: %s", tlbEntries, tlbReplacement))
+		slog.Debug(fmt.Sprintf("TLB inicializada - Entradas: %d - Algoritmo: %s", tlbEntries, tlbReplacement))
 	}
 }
 
@@ -113,5 +113,5 @@ func LimpiarTLB(pid int) {
 		}
 	}
 
-	slog.Info(fmt.Sprintf("TLB limpiada para PID: %d", pid))
+	slog.Debug(fmt.Sprintf("TLB limpiada para PID: %d", pid))
 }

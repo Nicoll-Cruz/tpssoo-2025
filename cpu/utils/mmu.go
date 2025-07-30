@@ -26,12 +26,12 @@ func TraducirDireccionLogicaConMarco(pid int, dirLogica int) (int, int, error) {
 	if globals.ClientConfig.Tlb_entries > 0 {
 		if marco, ok := BuscarEnTLB(pid, nroPagina); ok {
 			dirFisica := marco*globals.TAM_PAGINA + desplazamiento
-			slog.Info(fmt.Sprintf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina))
+			slog.Info(fmt.Sprintf("PID: %d - TLB HIT - Pagina: %d", pid, nroPagina)) //obligatorio
 			return dirFisica, marco, nil
 		}
 	}
 
-	slog.Info(fmt.Sprintf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina))
+	slog.Info(fmt.Sprintf("PID: %d - TLB MISS - Pagina: %d", pid, nroPagina)) //obligatorio
 
 	// Paso 3: calcular entradas por nivel (paginación multinivel)
 	entradas := make([]int, globals.CANT_NIVELES)
@@ -72,7 +72,7 @@ func TraducirDireccionLogicaConMarco(pid int, dirLogica int) (int, int, error) {
 	}
 
 	marco := data.Marco
-	slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nroPagina, marco))
+	slog.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nroPagina, marco)) //obligatorio
 
 	// Paso 5: actualizar TLB si está habilitada
 	if globals.ClientConfig.Tlb_entries > 0 {

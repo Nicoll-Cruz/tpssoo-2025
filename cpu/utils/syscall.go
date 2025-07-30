@@ -13,7 +13,7 @@ import (
 )
 
 func SyscallIO(p globals.PedidoDeInstruccion, instruccion string, parametros []string) {
-	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: IO", p.PID))
+	slog.Debug(fmt.Sprintf("## (%d) - Solicitó syscall: IO", p.PID))
 
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
@@ -42,7 +42,7 @@ func SyscallIO(p globals.PedidoDeInstruccion, instruccion string, parametros []s
 }
 
 func SyscallInitProc(p globals.PedidoDeInstruccion, instruccion string, parametros []string) {
-	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: INIT_PROC", p.PID))
+	slog.Debug(fmt.Sprintf("## (%d) - Solicitó syscall: INIT_PROC", p.PID))
 
 	ip := globals.ClientConfig.Ip_kernel
 	port := strconv.Itoa(globals.ClientConfig.Port_kernel)
@@ -93,7 +93,7 @@ func SyscallDumpMemory(p globals.PedidoDeInstruccion, instruccion string, parame
 	defer resp.Body.Close()
 
 	// Si todo va bien, el proceso se desbloquea. Si no, va a EXIT (eso lo resuelve Kernel)
-	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", p.PID))
+	slog.Debug(fmt.Sprintf("## (%d) - Solicitó syscall: DUMP_MEMORY", p.PID))
 }
 
 func SyscallExit(p globals.PedidoDeInstruccion, instruccion string, parametros []string) error {
@@ -118,7 +118,7 @@ func SyscallExit(p globals.PedidoDeInstruccion, instruccion string, parametros [
 	}
 	_ = json.Unmarshal(resp, &respuesta)
 	if respuesta.Mensaje == "OK" {
-		slog.Info("Proceso terminado correctamente")
+		slog.Debug("Proceso terminado correctamente")
 	}
 	log.Printf("Syscall EXIT enviada al Kernel para el PID: %d", p.PID)
 	return nil
