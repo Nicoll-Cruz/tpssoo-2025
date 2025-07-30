@@ -27,7 +27,7 @@ func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
 	globals.Interrupciones = append(globals.Interrupciones, data)
 	globals.InterruptMutex.Unlock()
 
-	slog.Info("## Llega interrupcion al puerto Interrupt")
+	slog.Info("## Llega interrupcion al puerto Interrupt") //obligatorio
 
 	respuesta := struct {
 		Status string `json:"status"`

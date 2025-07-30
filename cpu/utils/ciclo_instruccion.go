@@ -12,7 +12,7 @@ import (
 )
 
 func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
-	slog.Info(fmt.Sprintf("## PID: %d - FETCH - Program Counter: %d", proceso.PID, proceso.PC))
+	slog.Info(fmt.Sprintf("## PID: %d - FETCH - Program Counter: %d", proceso.PID, proceso.PC)) //obligatorio
 
 	// Armamos el request con PID y PC
 	req := globals.PedidoDeInstruccion{
@@ -51,7 +51,7 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 		return "EXIT", nil
 	}
 
-	slog.Info("Instruccion obtenida desde Memoria", "instr", res.Instruccion)
+	slog.Debug("Instruccion obtenida desde Memoria", "instr", res.Instruccion)
 	return res.Instruccion, nil
 }
 
@@ -83,7 +83,8 @@ func Decode(instruccion string, p globals.PedidoDeInstruccion) (globals.Instrucc
 
 // Execute
 func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodificada) bool {
-	slog.Info(fmt.Sprintf("## PID: %d - Ejecutando: %s - %v", p.PID, instr.Operacion, instr.Parametros))
+	slog.Info(fmt.Sprintf("## PID: %d - Ejecutando: %s - %v", p.PID, instr.Operacion, instr.Parametros)) //obligatorio
+
 	switch instr.Operacion {
 	case "NOOP":
 		return true
@@ -93,22 +94,22 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 		valorInt := hashString(valorTexto)
 		data := []byte(valorTexto)
 		EscribirEnMemoria(p.PID, instr.DireccionFisica, data)
-		slog.Info(fmt.Sprintf("## PID:%d -Accion: WRITE - Direccion fisica:%d - Dato:%s - Valor guardado:%d",
-			p.PID, instr.DireccionFisica, valorTexto, valorInt))
+		slog.Info(fmt.Sprintf("## PID:%d - Accion: ESCRIBIR - Direccion fisica:%d - Valor:%d",
+			p.PID, instr.DireccionFisica, valorInt)) //obligatorio
 		return true
 
 	case "READ":
 		tam, _ := strconv.Atoi(instr.Parametros[1])
 		valor := LeerDeMemoria(p.PID, instr.DireccionFisica, tam)
 		valorLeido := string(valor)
-		slog.Info(fmt.Sprintf("## PID:%d - Accion: READ - Direccion fisica:%d - Tamaño:%d - Valor:%s",
-			p.PID, instr.DireccionFisica, tam, valorLeido))
+		slog.Info(fmt.Sprintf("## PID:%d - Accion: LEER - Direccion fisica:%d - Valor:%s",
+			p.PID, instr.DireccionFisica, valorLeido)) //obligatorio
 		return true
 
 	case "GOTO":
 		nuevoPC, _ := strconv.Atoi(instr.Parametros[0])
 		p.PC = nuevoPC
-		slog.Info("GOTO ejecutado", "nuevo PC", nuevoPC)
+		slog.Debug("GOTO ejecutado", "nuevo PC", nuevoPC)
 		return true
 
 	case "IO":
@@ -167,7 +168,7 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 		// CHECK INTERRUPT
 		interrumpido, pidNuevo, pcNuevo = CheckInterrupt(proceso.PID, proceso.PC)
 		if interrumpido {
-			slog.Info(fmt.Sprintf("## PID: %d - Proceso interrumpido", proceso.PID))
+			slog.Debug(fmt.Sprintf("## PID: %d - Proceso interrumpido", proceso.PID))
 
 			break // Detenes el ciclo de instruccion
 		}

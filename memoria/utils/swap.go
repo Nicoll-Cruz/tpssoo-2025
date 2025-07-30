@@ -67,7 +67,7 @@ func LiberarPaginaSwap(indice int) {
 	defer globals.MutexSwap.Unlock()
 
 	if indice >= 0 && indice < len(globals.BitmapSwap) {
-		slog.Debug("s")
+
 		globals.BitmapSwap[indice] = false
 	}
 }
@@ -89,22 +89,22 @@ func LiberarPaginaSwap(indice int) {
 } */
 
 func EscribirEnSwap(file *os.File, indice int, datos []byte) error {
-    offset := int64(indice * globals.ServerConfig.Page_size)
-    requiredSize := offset + int64(len(datos))
+	offset := int64(indice * globals.ServerConfig.Page_size)
+	requiredSize := offset + int64(len(datos))
 
-    info, err := file.Stat()
-    if err != nil {
-        return fmt.Errorf("error al obtener información del archivo SWAP: %v", err)
-    }
+	info, err := file.Stat()
+	if err != nil {
+		return fmt.Errorf("error al obtener información del archivo SWAP: %v", err)
+	}
 
-    if info.Size() < requiredSize {
-        if err := file.Truncate(requiredSize); err != nil {
-            return err
-        }
-    }
+	if info.Size() < requiredSize {
+		if err := file.Truncate(requiredSize); err != nil {
+			return err
+		}
+	}
 
-    _, err = file.WriteAt(datos, offset)
-    return err
+	_, err = file.WriteAt(datos, offset)
+	return err
 }
 
 func LeerDesdeSwap(indice int) ([]byte, error) {
@@ -270,7 +270,7 @@ func Suspender(pid int) error {
 	}
 	//defer func() {
 	defer file.Close()
-	
+
 	//	globals.MutexSwapFile.Unlock()
 	//}()
 
@@ -318,7 +318,7 @@ func DesSuspender(pid int) error {
 	defer globals.MutexProcesos.Unlock()
 
 	proceso, existe := globals.Procesos[pid]
-	
+
 	if !existe {
 		return fmt.Errorf("proceso %d no encontrado", pid)
 	}
@@ -358,7 +358,6 @@ func DesSuspender(pid int) error {
 		}
 		defer file.Close()
 
-		
 		i := 0
 		for paginaLogica, swapIndex := range proceso.PaginasEnSwap {
 			// Leer desde SWAP
@@ -409,7 +408,7 @@ func DesSuspender(pid int) error {
 
 	proceso.PaginasEnSwap = make(map[int]int)
 	proceso.Estado = "DESUSPENDIDO"
-	proceso.Metricas.CantidadSubidadMP += cantPaginas
+	proceso.Metricas.CantidadSubidadMP++ //cantidad de des-suspensiones del proceso
 
 	slog.Debug(fmt.Sprintf("PID %d des-suspendido - %d páginas restauradas", pid, cantPaginas))
 	return nil

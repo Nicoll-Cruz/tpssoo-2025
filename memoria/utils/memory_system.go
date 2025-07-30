@@ -94,12 +94,12 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	if cantPaginas == 0 {
 		newProceso := &globals.Proceso{
 			PID:             proceso.PID,
-			TablaPaginas:    nil,							// no necesita tabla
+			TablaPaginas:    nil, // no necesita tabla
 			Instrucciones:   instrucciones,
-			Metricas:        &globals.MetricasProceso{}, 	// inicializar métricas
-			MarcosAsignados: nil,                        	// no tiene marcos
-			Estado:          "ACTIVO", 				// proceso suspendido o des-suspendido
-			PaginasEnSwap:   nil,                        	// no usa swap
+			Metricas:        &globals.MetricasProceso{}, // inicializar métricas
+			MarcosAsignados: nil,                        // no tiene marcos
+			Estado:          "ACTIVO",                   // proceso suspendido o des-suspendido
+			PaginasEnSwap:   nil,                        // no usa swap
 			TAMANIO:         0,
 		}
 
@@ -109,7 +109,7 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 		return nil
 	}
 
-	// Para los demas procesos 
+	// Para los demas procesos
 	// Verificar si hay marcos suficientes disponibles y asignarlos
 	marcosAsignados, err := AsignarFrame(cantPaginas)
 	if err != nil {
@@ -140,7 +140,6 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 	return nil
 }
 
-
 func EliminarProceso(pid int) error {
 	globals.MutexProcesos.Lock()
 	defer globals.MutexProcesos.Unlock()
@@ -153,6 +152,7 @@ func EliminarProceso(pid int) error {
 	// Liberar recursos según el estado del proceso
 	switch proceso.Estado {
 	case "DESUSPENDIDO", "ACTIVO":
+		slog.Debug("Liberar Marcos")
 		globals.MutexMarcos.Lock()
 		LiberarFramesBitmap(proceso.TablaPaginas)
 		LiberarFramesAsignados(proceso.PID)
@@ -160,13 +160,14 @@ func EliminarProceso(pid int) error {
 		proceso.MarcosAsignados = nil
 	case "SUSPENDIDO":
 		// Liberar bloques de SWAP si está suspendido
+		slog.Debug("Liberar Pagina Swap")
 		for _, swapIndex := range proceso.PaginasEnSwap {
 			LiberarPaginaSwap(swapIndex)
 		}
 	default:
 		return fmt.Errorf("proceso %d no está en estado DESUSPENDIDO o SUSPENDIDO", pid)
 	}
-	
+
 	// Log de destrucción del proceso
 	slog.Info(fmt.Sprintf(
 		"## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
