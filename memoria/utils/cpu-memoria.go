@@ -60,7 +60,7 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 func ObtenerMarco(w http.ResponseWriter, r *http.Request) {
 	var req globals.SolicitudMarco
 	
-	slog.Debug("ObtenerMarco: INICIANDO SOLICITUD DE MARCO")
+	// slog.Debug("ObtenerMarco: INICIANDO SOLICITUD DE MARCO")
 	// Decodificar solicitud
 	
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

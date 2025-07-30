@@ -105,7 +105,7 @@ func EnviarIO(ioDispositivo *globals.DispositivoIO, solicitud *globals.Solicitud
 	)
 
 	if err != nil {
-		slog.Error(fmt.Sprintf("Error al enviar a IO: %v", err))
+		slog.Debug(fmt.Sprintf("Error al enviar a IO: %v", err))
 
 		if solicitud.Proceso.EstadoActual == globals.Exit {
 			slog.Debug(fmt.Sprintf("Proceso %d ya está en estado EXIT, no se puede finalizar", solicitud.Proceso.PID))

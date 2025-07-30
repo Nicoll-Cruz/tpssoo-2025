@@ -34,7 +34,7 @@ func VerificarMemoria(peticion http.ResponseWriter, solicitud *http.Request) {
 		peticion.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(peticion).Encode(respuesta)
 
-		slog.Info(fmt.Sprintf("Creacion de Proceso: ## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
+		//slog.Info(fmt.Sprintf("## PID: %d - Proceso Creado - Tamanio: %d", proceso.PID, proceso.TAMANIO))
 	} else {
 		// No hay espacio
 		respuesta := globals.Respuesta{Status: "ERROR"}

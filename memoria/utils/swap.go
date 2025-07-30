@@ -166,7 +166,7 @@ func SwappearTablaJerarquica(tabla globals.TablaPaginas, nivelActual, paginaBase
 	// slog.Debug(fmt.Sprintf("Tabla tiene %d entradas", len(tabla)))
 
 	for i, entrada := range tabla {
-		slog.Debug(fmt.Sprintf("Procesando entrada %d de %d", i, len(tabla)))
+		//slog.Debug(fmt.Sprintf("Procesando entrada %d de %d", i, len(tabla)))
 		if entrada == nil {
 			slog.Error(fmt.Sprintf("Entrada nula en nivel %d, índice %d", nivelActual, i))
 			continue

@@ -105,7 +105,7 @@ func IniciarProceso(proceso globals.EspacioMemoriaProceso) error {
 
 		RegistrarProceso(newProceso)
 
-		slog.Info(fmt.Sprintf("## PID: %d - Proceso tamaño 0 creado (sin memoria asignada)", proceso.PID))
+		slog.Debug(fmt.Sprintf("## PID: %d - Proceso tamaño 0 creado (sin memoria asignada)", proceso.PID))
 		return nil
 	}
 

@@ -89,7 +89,6 @@ func EscribirMemoria(pid int, direccionFisica int, datos []byte) error {
 	// Actualizar metrica
 	globals.MutexProcesos.Lock()
 	proceso.Metricas.Escrituras++
-	proceso.Metricas.CantidadSubidadMP++
 	globals.MutexProcesos.Unlock()
 
 	slog.Info(fmt.Sprintf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccionFisica, tamanioDatos))
