@@ -92,7 +92,6 @@ func Exit(pid int) {
 
 	}
 
-
 }
 
 // MEMORIA //
@@ -101,6 +100,12 @@ func DumpMemory(pid int) {
 	if proceso == nil {
 		slog.Warn("DUMP_MEMORY - Proceso no encontrado")
 		return
+	}
+
+	if globals.ServerConfig.Scheduler_algorithm == "SJF" || globals.ServerConfig.Scheduler_algorithm == "SRT" {
+		globals.MutexColas.Lock()
+		ActualizarEstimacionSJF(proceso)
+		globals.MutexColas.Unlock()
 	}
 
 	CambiarEstadoProceso(proceso, globals.Blocked)
@@ -168,7 +173,7 @@ func IO(pid int, parametros []string) {
 	tipoDispositivo, existe := globals.DispositivosIO[nombreIO]
 	if !existe || len(tipoDispositivo.Dispositivos) == 0 {
 		slog.Debug(fmt.Sprintf("Respuesta IO - Dispositivo '%s' no encontrado", nombreIO))
-		FinalizarProceso(BuscarPCB(pid))
+		Exit(pid) //uso exit porque libera la cpu
 		return
 	}
 

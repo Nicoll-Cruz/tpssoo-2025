@@ -26,8 +26,8 @@ func EjecutarPlanificadorCortoPlazo() {
 		for _, candidato := range candidatos {
 			pids = append(pids, candidato.PID)
 		}
-		//slog.Debug(fmt.Sprintf("PCP [%s] - PIDs de candidatos ordenados: %v",
-		//	globals.ServerConfig.Scheduler_algorithm, pids))
+		slog.Debug(fmt.Sprintf("PCP [%s] - PIDs de candidatos ordenados: %v",
+			globals.ServerConfig.Scheduler_algorithm, pids))
 
 		procesosExec := ObtenerExecOrdenado(exec)
 
@@ -35,8 +35,8 @@ func EjecutarPlanificadorCortoPlazo() {
 		for _, proceso := range procesosExec {
 			pidsExec = append(pidsExec, proceso.PID)
 		}
-		// slog.Debug(fmt.Sprintf("PCP [%s] - Procesos en ejecución: %v",
-		//	globals.ServerConfig.Scheduler_algorithm, pidsExec))
+		slog.Debug(fmt.Sprintf("PCP [%s] - Procesos en ejecución: %v",
+			globals.ServerConfig.Scheduler_algorithm, pidsExec))
 
 		for _, proceso := range candidatos {
 			// Intentar obtener una CPU disponible
@@ -119,9 +119,9 @@ func InterrumpirCPU(actual *globals.PCB, elegido *globals.PCB) {
 
 	// Interrumpir el proceso en ejecución y esperar respuesta
 	interrupcionBody := map[string]interface{}{
-		"PidActual":   actual.PID,
-		"PidNuevo":    elegido.PID,
-		"PCNuevo":     elegido.PC, 
+		"PidActual": actual.PID,
+		"PidNuevo":  elegido.PID,
+		"PCNuevo":   elegido.PC,
 	}
 
 	jsonData, _ := json.Marshal(interrupcionBody)
@@ -168,47 +168,6 @@ func BuscarCPUPorProceso(proceso *globals.PCB) *globals.CPU {
 	}
 	return nil
 }
-
-/*
-// agregue el cpuid
-func HandlerDevolucionCPU(w http.ResponseWriter, r *http.Request) {
-	var data struct {
-		PID        int
-		PC         int
-		CPUID      int
-		Motivo     string
-		RafagaReal float64
-	}
-	json.NewDecoder(r.Body).Decode(&data)
-
-	proceso := BuscarPCB(data.PID)
-
-	// Liberar la CPU
-	LiberarCPU(data.CPUID)
-
-	switch data.Motivo {
-	case "IO":
-		slog.Debug(fmt.Sprintf("PCP [%s] - PID %d devuelto a Blocked por IO",
-			globals.ServerConfig.Scheduler_algorithm, proceso.PID))
-
-		// movi este bloque a
-		if globals.ServerConfig.Scheduler_algorithm == "SJF" || globals.ServerConfig.Scheduler_algorithm == "SRT" {
-			globals.MutexColas.Lock()
-			ActualizarEstimacionSJF(proceso)
-			globals.MutexColas.Unlock()
-		}
-		CambiarEstadoProceso(proceso, globals.Blocked)
-
-	case "EXIT":
-		FinalizarProceso(proceso)
-
-	case "DESALOJO":
-		globals.MutexColas.Lock()
-		proceso.DuracionEstimada -= TiempoEjecutado(proceso)
-		globals.MutexColas.Unlock()
-		CambiarEstadoProceso(proceso, globals.Ready)
-	}
-}*/
 
 ////////////////////////* CALCULO SJF *////////////////////////
 
