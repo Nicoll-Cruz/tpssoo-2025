@@ -113,9 +113,9 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	err := DesSuspender(proceso.PID)
 	if err != nil {
 		respuesta := globals.Respuesta{Status: "ERROR"}
-		peticion.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(peticion).Encode(respuesta)
-		
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(respuesta)
+
 		slog.Debug(fmt.Sprintf("No se pudo Des-suspender el proceso PID: %d", proceso.PID))
 		return
 	}
