@@ -112,8 +112,11 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	// Llamar a la lógica de des-suspensión
 	err := DesSuspender(proceso.PID)
 	if err != nil {
-		slog.Error(fmt.Sprintf("Error al des-suspender proceso %d: %v", proceso.PID, err))
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		respuesta := globals.Respuesta{Status: "ERROR"}
+		peticion.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(peticion).Encode(respuesta)
+		
+		slog.Debug(fmt.Sprintf("No se pudo Des-suspender el proceso PID: %d", proceso.PID))
 		return
 	}
 	slog.Debug("Des-suspender Exitoso antes de enviar a kernel")
