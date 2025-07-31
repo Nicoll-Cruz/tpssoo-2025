@@ -49,7 +49,7 @@ func EnviarConfiguracionIO(nombreIO string) {
 		"ip":     globals.ClientConfig.Ip_io,
 		"puerto": globals.ClientConfig.Port_io,
 	}
-	slog.Info(fmt.Sprintf("IO <%s> escuchando en puerto %d", nombreIO, globals.ClientConfig.Port_io))
+	slog.Debug(fmt.Sprintf("IO <%s> escuchando en puerto %d", nombreIO, globals.ClientConfig.Port_io))
 	jsonData, err := json.Marshal(handshake)
 	if err != nil {
 		slog.Error("Error al serializar el handshake IO:", "error", err)
@@ -69,7 +69,7 @@ func EnviarConfiguracionIO(nombreIO string) {
 		if err != nil {
 			slog.Error("No se pudo enviar handshake al Kernel", "error", err)
 		} else {
-			slog.Info("Handshake IO enviado correctamente al Kernel")
+			slog.Debug("Handshake IO enviado correctamente al Kernel")
 		}
 
 	}
@@ -88,7 +88,7 @@ func SimularIO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Debug("Paquete recibido", "PID", paquete.PID, "Tiempo:", paquete.TiempoIO)
+	slog.Debug(fmt.Sprintf("Proceso recibido PID: %d, Tiempo: %d", paquete.PID, paquete.TiempoIO))
 
 	// Validar que el PID no esté vacío y que el tiempo sea mayor a 0
 	if paquete.PID < 0 || paquete.TiempoIO <= 0 {
@@ -101,7 +101,7 @@ func SimularIO(w http.ResponseWriter, r *http.Request) {
 
 	IniciarsimulacionIO(paquete.TiempoIO)
 
-	// Construir la respuesta para el Kernel con el PID y estado "finalizado"
+	//respuesta para el Kernel de IO recibido
 	respuesta := map[string]interface{}{
 		"respuesta": "OK",
 	}
@@ -109,7 +109,7 @@ func SimularIO(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)                       // Código 200 → operación exitosa
 	json.NewEncoder(w).Encode(respuesta)               // Enviar respuesta al Kernel
 
-	slog.Info("## PID <" + strconv.Itoa(paquete.PID) + "> - Fin de IO")
+	slog.Info("## PID: <" + strconv.Itoa(paquete.PID) + "> - Fin de IO")
 	NotificarFinIO(globals.NombreIO, paquete.PID) // Notificar al Kernel que la I/O ha finalizado
 }
 

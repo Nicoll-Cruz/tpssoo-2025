@@ -51,7 +51,7 @@ func ObtenerInstruccion(w http.ResponseWriter, r *http.Request) {
 
 	//Log
 	slog.Info(fmt.Sprintf(
-		"Obtener instruccion: ## PID:%d - Obtener instruccion - PC:%d - Instruccion:%s",
+		"## PID:%d - Obtener instruccion - PC:%d - Instruccion:%s",
 		pedido.PID, pedido.PC, instruccion,
 	))
 }
