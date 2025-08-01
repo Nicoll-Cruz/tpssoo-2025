@@ -81,7 +81,7 @@ func EscribirEnMemoria(pid int, dirFisica int, valor []byte) {
 	//guardar página modificada en caché
 	EscribirPaginaEnCache(pid, numPagina, valor, marco, dirFisica)
 
-	//slog.Info(fmt.Sprintf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", pid, dirFisica, valor))
+	slog.Info(fmt.Sprintf("PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", pid, dirFisica, valor))
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 
 }
