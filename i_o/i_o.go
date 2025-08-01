@@ -5,26 +5,29 @@ import (
 	"i_o/globals"
 	"i_o/utils"
 	"os"
-
+	"fmt"
 	"log/slog"
 	"net/http"
 )
 
 func main() {
-	// Inicializamos el archivo de configuración .json para el seteo de variables globales.
-	globals.ClientConfig = utils.IniciarConfiguracion("ioConfig.json")
-
-	//Confuración del logger
-	general.ConfigurarLogger("entradaSalida.log", globals.ClientConfig.Log_level)
-
-	slog.AnyValue(globals.ClientConfig) //loggeamos el valor de la config
 
 	// Verificamos si se introdujo bien el parámetro
-	if len(os.Args) < 2 {
-		slog.Error("Falta el parámetro para iniciar la Entrada/Salida, se debe escribir el NOMBRE.")
+	if len(os.Args) < 3 {
+		slog.Error("Falta el parámetro para iniciar la Entrada/Salida, se debe escribir el NOMBRE y NOMBRE DEL CONFIG.")
 		os.Exit(1) // fin de la ejecución
 	}
 
+	// Inicializamos el archivo de configuración .json para el seteo de variables globales.
+	configPath := fmt.Sprintf("%sConfig.json", os.Args[2]) // ej: io1Config.json
+	globals.ClientConfig = utils.IniciarConfiguracion(configPath)
+
+	//Confuración del logger
+	logPath := fmt.Sprintf("%s.log", os.Args[2]) //io1.log
+	general.ConfigurarLogger(logPath, globals.ClientConfig.Log_level)
+
+	slog.AnyValue(globals.ClientConfig) //loggeamos el valor de la config
+	
 	globals.NombreIO = os.Args[1] //argumeto pasado por parametro: Nombre de la io
 
 	// Enviamos la configuración de IO al KERNEL, handshake
