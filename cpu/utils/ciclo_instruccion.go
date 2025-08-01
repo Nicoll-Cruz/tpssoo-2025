@@ -99,8 +99,11 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 	case "READ":
 		tam, _ := strconv.Atoi(instr.Parametros[1])
 		valor := LeerDeMemoria(p.PID, instr.DireccionFisica, tam)
-		valorLeido := string(valor)
-		
+		if valor == nil {
+			slog.Error("Error al leer de memoria, valor es nil", "PID", p.PID, "DireccionFisica", instr.DireccionFisica)
+			return false
+		}//valorLeido := string(valor)
+
 		return true
 
 	case "GOTO":
