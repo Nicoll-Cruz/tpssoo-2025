@@ -63,7 +63,7 @@ func ValidarEspacioMemoria(proceso globals.ProcesoMemoria) bool {
 		return true
 	}
 
-	slog.Warn("No hay memoria suficiente para PID", "pid", proceso.PID)
+	slog.Debug("No hay memoria suficiente para PID", "pid", proceso.PID)
 	return false
 }
 

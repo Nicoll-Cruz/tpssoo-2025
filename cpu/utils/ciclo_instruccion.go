@@ -94,16 +94,14 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 		valorInt := hashString(valorTexto)
 		data := []byte(valorTexto)
 		EscribirEnMemoria(p.PID, instr.DireccionFisica, data)
-		slog.Info(fmt.Sprintf("## PID:%d - Accion: ESCRIBIR - Direccion fisica:%d - Valor:%d",
-			p.PID, instr.DireccionFisica, valorInt)) //obligatorio
+		
 		return true
 
 	case "READ":
 		tam, _ := strconv.Atoi(instr.Parametros[1])
 		valor := LeerDeMemoria(p.PID, instr.DireccionFisica, tam)
 		valorLeido := string(valor)
-		slog.Info(fmt.Sprintf("## PID:%d - Accion: LEER - Direccion fisica:%d - Valor:%s",
-			p.PID, instr.DireccionFisica, valorLeido)) //obligatorio
+		
 		return true
 
 	case "GOTO":
