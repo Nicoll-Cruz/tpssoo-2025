@@ -80,14 +80,6 @@ func RecibirMensaje(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
-func hashString(s string) int {
-	hash := 0
-	for _, c := range s {
-		hash += int(c)
-	}
-	return hash
-} 
-
 
 func EnviarConfiguracionCPU() error {
 

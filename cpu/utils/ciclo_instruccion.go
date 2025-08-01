@@ -27,11 +27,11 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 		return "EXIT", nil
 	}
 
-	// Hacemos la peticion POST a Memoria (usando tu funcion EnviarMensaje)
+	// Hacemos la peticion POST a Memoria
 	bodyBytes, err := general.EnviarMensaje(
 		globals.ClientConfig.Ip_memory,
 		globals.ClientConfig.Port_memory,
-		reqBytes, // ahora enviamos el JSON correcto
+		reqBytes, 
 		"obtenerInstruccion",
 	)
 	if err != nil {
@@ -44,7 +44,7 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 		Instruccion string `json:"instruccion"`
 	}
 
-	// Parseamos el JSON recibido (Unmarshal)
+	// Parseamos el JSON recibido 
 	err = json.Unmarshal(bodyBytes, &res)
 	if err != nil {
 		slog.Error("Error al parsear el JSON de Memoria", "error", err)
@@ -91,7 +91,6 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 
 	case "WRITE":
 		valorTexto := instr.Parametros[1]
-		valorInt := hashString(valorTexto)
 		data := []byte(valorTexto)
 		EscribirEnMemoria(p.PID, instr.DireccionFisica, data)
 		
@@ -168,7 +167,7 @@ func CicloInstruccion(proceso globals.PedidoDeInstruccion) {
 		if interrumpido {
 			slog.Debug(fmt.Sprintf("## PID: %d - Proceso interrumpido", proceso.PID))
 
-			break // Detenes el ciclo de instruccion
+			break // Detiene el ciclo de instruccion
 		}
 
 		if !flagExecute {
