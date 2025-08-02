@@ -20,7 +20,7 @@ func ManejoSyscalls(w http.ResponseWriter, r *http.Request) {
 
 	json.NewDecoder(r.Body).Decode(&req)
 
-	slog.Info(fmt.Sprintf("## (<%d>) - Solicitó syscall : <%s>", req.PID, req.Instruccion))
+	slog.Info(fmt.Sprintf("## (%d) - Solicitó syscall : %s", req.PID, req.Instruccion))
 
 	proceso := BuscarPCB(req.PID)
 
@@ -152,7 +152,7 @@ func DumpMemory(pid int) {
 
 		CambiarEstadoProceso(proceso, globals.Ready)
 
-		slog.Info(fmt.Sprintf("DUMP_MEMORY OK - PID %d desbloqueado", pid))
+		slog.Debug(fmt.Sprintf("DUMP_MEMORY OK - PID %d desbloqueado", pid))
 	}()
 }
 
@@ -191,6 +191,7 @@ func IO(pid int, parametros []string) {
 	}
 
 	CambiarEstadoProceso(proceso, globals.Blocked)
+	slog.Info(fmt.Sprintf("## (%d) - Bloqueado por IO: %s", pid, nombreIO))
 
 	globals.MutexCPUs.Lock()
 	cpu := BuscarCPUPorProceso(proceso)
@@ -231,5 +232,4 @@ func IO(pid int, parametros []string) {
 
 	// No hay instancia libre, encolar
 	tipoDispositivo.ColaEspera = append(tipoDispositivo.ColaEspera, solicitud)
-	slog.Info(fmt.Sprintf("## (%d) - Bloqueado por IO: <%s> (en cola)", pid, nombreIO))
 }

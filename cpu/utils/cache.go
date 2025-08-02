@@ -38,7 +38,7 @@ func LeerPaginaEnCacheConMarco(pid int, pagina int, dirFisica int, tam int, marc
 
 	// Buscar en caché
 	for _, entrada := range globals.Cache {
-		if entrada.PID == pid && entrada.Pagina == pagina { //puede que necesite la validacion de dirFisica
+		if entrada.PID == pid && entrada.Pagina == pagina {
 			entrada.Usado = true
 			bytesLeidos := CalcularBytesLeidos(entrada, dirFisica, tam)
 
@@ -91,7 +91,6 @@ func LeerPaginaEnCacheConMarco(pid int, pagina int, dirFisica int, tam int, marc
 
 	time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 
-	slog.Info(fmt.Sprintf("PID: %d - Cache Add - Pagina: %d", pid, pagina)) //cache add lectura
 	return bytesLeidos
 }
 
@@ -130,14 +129,22 @@ func EscribirPaginaEnCache(pid int, pagina int, contenido []byte, marco int, dir
 	}
 
 	for _, entrada := range globals.Cache {
+		if entrada.PID == pid && entrada.Pagina == pagina {
+			/* offset := dirFisica % globals.TAM_PAGINA
 
-		//if entrada.PID == pid && entrada.Pagina == pagina {
-		if entrada.PID == pid && entrada.Pagina == pagina && entrada.DirFisica == dirFisica {
+			if offset+len(contenido) > len(entrada.Contenido) {
+				slog.Error(fmt.Sprintf("WRITE fuera de rango: offset %d + len %d > página (%d)", offset, len(contenido), len(entrada.Contenido)))
+				return
+			}
+
+			copy(entrada.Contenido[offset:], contenido)
+			*/
 			entrada.Contenido = contenido
+			entrada.DirFisica = dirFisica
 			entrada.Modificado = true
 			entrada.Usado = true
 
-			slog.Info(fmt.Sprintf("PID: %d - Cache Hit - Pagina: %d (actualizada)", pid, pagina)) //Cache hit escritura
+			slog.Info(fmt.Sprintf("PID: %d - Cache Hit - Pagina: %d (actualizada),", pid, pagina)) //Cache hit escritura
 			time.Sleep(time.Duration(globals.ClientConfig.Cache_delay) * time.Millisecond)
 			return
 		}
@@ -159,7 +166,7 @@ func LimpiarCache(pid int) {
 		if entrada.PID == pid {
 			if entrada.Modificado {
 				EscribirPaginaEnMemoria(entrada.PID, entrada.DirFisica, entrada.Contenido, entrada.Marco)
-				slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
+				// slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco))
 			}
 			globals.Cache = append(globals.Cache[:i], globals.Cache[i+1:]...)
 		} else {
@@ -202,6 +209,7 @@ func AgregarACache(pid int, pagina int, contenido []byte, modificado bool, marco
 		slog.Warn("Algoritmo de reemplazo desconocido, usando CLOCK por defecto")
 		reemplazoClock(pid, pagina, contenido, modificado, marco, dirFisica)
 	}
+
 	slog.Info(fmt.Sprintf("PID: %d - Cache Add - Pagina: %d", pid, pagina)) //obligatorio
 }
 
@@ -215,7 +223,7 @@ func reemplazoClock(pid int, pagina int, contenido []byte, modificado bool, marc
 		if !entrada.Usado {
 			if entrada.Modificado {
 				EscribirPaginaEnMemoria(entrada.PID, entrada.DirFisica, entrada.Contenido, entrada.Marco)
-				slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco)) //obligatorio
+				//slog.Info(fmt.Sprintf("PID: %d - Memory Update - Página: %d - Frame: %d", entrada.PID, entrada.Pagina, entrada.Marco)) //obligatorio
 			}
 
 			globals.Cache[globals.ClockPointer] = &globals.EntradaCache{
@@ -239,7 +247,7 @@ func reemplazoClock(pid int, pagina int, contenido []byte, modificado bool, marc
 
 // CLOCK Mejorado (CLOCK-M)
 func reemplazoClockM(pid int, pagina int, contenido []byte, modificado bool, marco int, dirFisica int) {
-	for vuelta := 0; vuelta < 2; vuelta++ {
+	for vuelta := 0; vuelta < 4; vuelta++ {
 		for i := 0; i < globals.EntradasCache; i++ {
 			entrada := globals.Cache[globals.ClockPointer]
 
@@ -247,23 +255,28 @@ func reemplazoClockM(pid int, pagina int, contenido []byte, modificado bool, mar
 				"CLOCK-M [vuelta %d] Ptr:%d -> Victima PID:%d Pag:%d U:%v M:%v DirFisica:%d",
 				vuelta, globals.ClockPointer, entrada.PID, entrada.Pagina, entrada.Usado, entrada.Modificado, entrada.DirFisica))
 
-			// Clase 1: U=0 M=0 → reemplazar directo
-			if !entrada.Usado && !entrada.Modificado {
-				slog.Debug(fmt.Sprintf("CLOCK-M >> Clase1 (U=0,M=0) -> reemplazando Pag:%d", entrada.Pagina))
-				reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco, dirFisica)
-				return
-			}
+			switch vuelta {
+			case 0, 2:
+				// Clase 1: U=0 M=0 → reemplazar directo
+				if !entrada.Usado && !entrada.Modificado && (vuelta%2 == 0) {
+					slog.Debug(fmt.Sprintf("CLOCK-M >> Clase1 (U=0,M=0) -> reemplazando Pag:%d", entrada.Pagina))
+					reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco, dirFisica)
+					return
+				}
 
-			// Clase 2: U=0 M=1 → solo en la segunda vuelta
-			if !entrada.Usado && entrada.Modificado && vuelta == 1 {
-				slog.Debug(fmt.Sprintf("CLOCK-M >> Clase2 (U=0,M=1) -> WriteBack Pag:%d", entrada.Pagina))
-				EscribirPaginaEnMemoria(entrada.PID, entrada.DirFisica, entrada.Contenido, entrada.Marco)
-				reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco, dirFisica)
-				return
+			case 1, 3:
+				// Clase 2: U=0 M=1 → solo en la segunda vuelta
+				if !entrada.Usado && entrada.Modificado && (vuelta%2 == 1) {
+					slog.Debug(fmt.Sprintf("CLOCK-M >> Clase2 (U=0,M=1) -> WriteBack Pag:%d", entrada.Pagina))
+					EscribirPaginaEnMemoria(entrada.PID, entrada.DirFisica, entrada.Contenido, entrada.Marco)
+					reemplazarEntrada(entrada, pid, pagina, contenido, modificado, marco, dirFisica)
+					return
+				}
+				entrada.Usado = false // Bajar bit de uso
 			}
 
 			// Clases 3 y 4: bajar bit de uso y avanzar
-			entrada.Usado = false
+			//entrada.Usado = false
 			globals.ClockPointer = (globals.ClockPointer + 1) % globals.EntradasCache
 		}
 	}
@@ -286,7 +299,6 @@ func reemplazarEntrada(vieja *globals.EntradaCache, pid int, pagina int, conteni
 }
 
 // Comunicación con Memoria
-
 func LeerPaginaDesdeMemoria(pid int, dirFisica int, tam int) []byte {
 	ip := globals.ClientConfig.Ip_memory
 	port := strconv.Itoa(globals.ClientConfig.Port_memory)

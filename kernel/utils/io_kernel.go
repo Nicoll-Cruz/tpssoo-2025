@@ -230,8 +230,8 @@ func ManejarRespuestaIO(w http.ResponseWriter, r *http.Request) {
 
 	// Cambiar estado del proceso fuera del MutexIO
 	if procesoADesbloquear != nil && data.Motivo == "FIN_IO" {
+		slog.Info(fmt.Sprintf("## (%d) finalizó IO en %s y pasa a %s", procesoADesbloquear.PID, tipoDispositivo.Nombre, nuevoEstado.String()))
 		CambiarEstadoProceso(procesoADesbloquear, nuevoEstado)
-		slog.Info(fmt.Sprintf("## (<%d>) finalizó IO en %s y pasa a READY/SUSP READY", procesoADesbloquear.PID, tipoDispositivo.Nombre))
 	}
 
 	//w.WriteHeader(http.StatusOK)

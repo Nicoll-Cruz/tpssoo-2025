@@ -154,7 +154,7 @@ func CambiarEstadoProceso(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
 func ActualizarMetricasYCambiarEstado(proceso *globals.PCB, nuevoEstado globals.Estado) {
 
-	slog.Info(fmt.Sprintf("## (<%d>) Pasa del estado <%s> al estado <%s>",
+	slog.Info(fmt.Sprintf("## (%d) Pasa del estado %s al estado %s",
 		proceso.PID,
 		proceso.EstadoActual.String(),
 		nuevoEstado.String()))
@@ -182,7 +182,7 @@ func AgregarACola(proceso *globals.PCB, estado globals.Estado) {
 	case globals.New:
 		globals.TodosLosProcesos.Procesos = append(globals.TodosLosProcesos.Procesos, proceso)
 		globals.ProcesosNew.Procesos = append(globals.ProcesosNew.Procesos, proceso)
-		slog.Info(fmt.Sprintf("## (<%d>) Se crea el proceso - Estado: NEW", proceso.PID))
+		slog.Info(fmt.Sprintf("## (%d) Se crea el proceso - Estado: NEW", proceso.PID))
 
 	case globals.Ready:
 		globals.ProcesosReady.Procesos = append(globals.ProcesosReady.Procesos, proceso)

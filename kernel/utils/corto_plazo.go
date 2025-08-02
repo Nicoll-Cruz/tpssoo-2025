@@ -58,7 +58,7 @@ func EjecutarPlanificadorCortoPlazo() {
 					procesosExec[0].PID, TiempoRestante(procesosExec[0])))
 
 				if proceso.DuracionEstimada < TiempoRestante(procesosExec[0]) {
-					slog.Info(fmt.Sprintf("## (<%d>) SRT - Desalojado por algoritmo SJF/SRT",
+					slog.Info(fmt.Sprintf("## (%d) SRT - Desalojado por algoritmo SRT",
 						procesosExec[0].PID,
 					))
 

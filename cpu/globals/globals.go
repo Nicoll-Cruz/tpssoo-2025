@@ -74,15 +74,13 @@ var (
 	ClockPointer     int
 )
 
-//var Interrupciones = make(map[int]bool) // PID → bool
+// var Interrupciones = make(map[int]bool) // PID → bool
 var InterruptMutex sync.Mutex
 
-
-type Interrupcion struct{
-	PidActual 	int 	`json:"pidActual"`
-	PidNuevo 	int		`json:"pidNuevo"`
-	PCNuevo 	int 	`json:"pcnuevo"`
+type Interrupcion struct {
+	PidActual int `json:"pidActual"`
+	PidNuevo  int `json:"pidNuevo"`
+	PCNuevo   int `json:"pcnuevo"`
 }
 
 var Interrupciones []Interrupcion
-

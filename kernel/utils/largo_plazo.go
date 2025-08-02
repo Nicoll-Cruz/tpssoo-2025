@@ -238,7 +238,7 @@ func FinalizarProceso(proceso *globals.PCB) {
 	CambiarEstadoProceso(proceso, globals.Exit)
 
 	// Imprimir métricas finales
-	slog.Info(fmt.Sprintf("## (<%d>) - Finaliza el proceso", proceso.PID))
+	slog.Info(fmt.Sprintf("## (%d) - Finaliza el proceso", proceso.PID))
 	LogMetricasEstado(proceso)
 
 	slog.Debug(fmt.Sprintf("NEW: %v", obtenerListaPIDs(globals.ProcesosNew.Procesos)))

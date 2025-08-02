@@ -10,7 +10,7 @@
     "cache_entries": 256,
     "cache_replacement": "CLOCK",
     "cache_delay": 1,
-    "log_level": "DEBUG",
+    "log_level": "INFO",
     "mensaje": "Hola, soy CPU"
 }
   

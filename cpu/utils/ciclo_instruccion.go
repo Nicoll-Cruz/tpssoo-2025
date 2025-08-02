@@ -31,7 +31,7 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 	bodyBytes, err := general.EnviarMensaje(
 		globals.ClientConfig.Ip_memory,
 		globals.ClientConfig.Port_memory,
-		reqBytes, 
+		reqBytes,
 		"obtenerInstruccion",
 	)
 	if err != nil {
@@ -44,7 +44,7 @@ func Fetch(proceso globals.PedidoDeInstruccion) (string, error) {
 		Instruccion string `json:"instruccion"`
 	}
 
-	// Parseamos el JSON recibido 
+	// Parseamos el JSON recibido
 	err = json.Unmarshal(bodyBytes, &res)
 	if err != nil {
 		slog.Error("Error al parsear el JSON de Memoria", "error", err)
@@ -92,8 +92,9 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 	case "WRITE":
 		valorTexto := instr.Parametros[1]
 		data := []byte(valorTexto)
+
 		EscribirEnMemoria(p.PID, instr.DireccionFisica, data)
-		
+
 		return true
 
 	case "READ":
@@ -102,7 +103,7 @@ func Execute(p *globals.PedidoDeInstruccion, instr globals.InstruccionDecodifica
 		if valor == nil {
 			slog.Error("Error al leer de memoria, valor es nil", "PID", p.PID, "DireccionFisica", instr.DireccionFisica)
 			return false
-		}//valorLeido := string(valor)
+		} //valorLeido := string(valor)
 
 		return true
 
